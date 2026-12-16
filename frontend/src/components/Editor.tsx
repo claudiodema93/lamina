@@ -36,7 +36,8 @@ function Editor({ plan, model, showModel, mode, params, values, set, messages, s
   const slice = plan?.slices.find(s => s.label === selected)
 
   // a new plan numbers its faces again; a part that is gone is not selected; a tool without its data puts itself away
-  useEffect(() => { setFaces(new Set()) }, [plan])
+  const [moved, setMoved] = useState<Edits['moved']>(null)   // a part being slid, until the plan cut with it arrives
+  useEffect(() => { setFaces(new Set()); setMoved(null) }, [plan])
   useEffect(() => { if (plan && !plan.partial && selected && !plan.slices.some(s => s.label === selected)) setSelected(null) }, [plan, selected])
   useEffect(() => { if (plan && !plan.partial && !plan.edges3d && tool !== 'select') setTool('select') }, [plan, tool])
 
@@ -60,7 +61,8 @@ function Editor({ plan, model, showModel, mode, params, values, set, messages, s
     seams, onSeams: s => set({ seams: s }),
     faces, onFaces: setFaces,
     removed, onRestore: i => set({ removed: removed.filter((_, j) => j !== i) }),
-  }), [selected, seams, faces, removed, set])
+    moved,
+  }), [selected, seams, faces, removed, set, moved])
 
   const tools: [Tool, ReactNode, string][] = [['select', <MousePointer2 />, 'V'], ['seams', <Scissors />, 'S'], ['faces', <Triangle />, 'F']]
   return (
@@ -84,7 +86,7 @@ function Editor({ plan, model, showModel, mode, params, values, set, messages, s
       <div className="absolute top-3 right-3 bottom-3 flex w-80 flex-col justify-start gap-3 overflow-y-auto pointer-events-none *:pointer-events-auto">
         {tool === 'select' && slice && plan && (
           <Inspector key={slice.label} slice={slice} plan={plan} mode={mode} params={params} values={values} set={set}
-            messages={messages} onClose={() => setSelected(null)} />
+            messages={messages} onClose={() => setSelected(null)} onMove={setMoved} />
         )}
         {tool === 'seams' && plan && <SeamPanel plan={plan} seams={seams} onClear={() => set({ seams: [] })} onDone={() => choose('select')} />}
         {tool === 'faces' && plan && (
@@ -112,11 +114,12 @@ function Panel({ title, icon, children, onClose, closeLabel }: { title: ReactNod
 // when it is let go (or the box is left), not at every step.
 function PartValue(mm: {
   label: string; unit: string; value: number; min: number; max: number; step: number; onCommit: (v: number) => void
+  onPreview?: (v: number) => void   // while it slides: the value, in mm or degrees
 }) {
   // a length is given in mm and shown, slid and typed in the unit on show
   const u = useUnit(), len = mm.unit === 'mm' && u !== 'mm'
-  const { label, unit, value, min, max, step, onCommit } = len
-    ? { ...mm, unit: u, value: inU(mm.value, u), min: inU(mm.min, u), max: inU(mm.max, u), step: niceStep(mm.step * UNIT[u]), onCommit: (v: number) => mm.onCommit(toMM(v, u)) }
+  const { label, unit, value, min, max, step, onCommit, onPreview } = len
+    ? { ...mm, unit: u, value: inU(mm.value, u), min: inU(mm.min, u), max: inU(mm.max, u), step: niceStep(mm.step * UNIT[u]), onCommit: (v: number) => mm.onCommit(toMM(v, u)), onPreview: mm.onPreview && ((v: number) => mm.onPreview!(toMM(v, u))) }
     : mm
   const [now, setNow] = useState(value)
   useEffect(() => setNow(value), [value])
@@ -125,9 +128,9 @@ function PartValue(mm: {
     <div className="grid gap-1.5">
       <label htmlFor={id} className="text-sm first-letter:uppercase">{label} <span className="text-muted-foreground">({unit})</span></label>
       <div className="flex items-center gap-3">
-        <Slider min={min} max={max} step={step} value={[now]} onValueChange={([v]) => setNow(v)} onValueCommit={([v]) => onCommit(v)} aria-label={label} />
+        <Slider min={min} max={max} step={step} value={[now]} onValueChange={([v]) => { setNow(v); onPreview?.(v) }} onValueCommit={([v]) => onCommit(v)} aria-label={label} />
         <Input id={id} type="number" className="h-8 w-20" step={step} value={now}
-          onChange={e => setNow(+e.target.value)} onBlur={() => now !== value && onCommit(now)}
+          onChange={e => { setNow(+e.target.value); onPreview?.(+e.target.value) }} onBlur={() => now !== value && onCommit(now)}
           onKeyDown={e => { if (e.key === 'Enter') onCommit(now) }} />
       </div>
     </div>
@@ -136,9 +139,9 @@ function PartValue(mm: {
 
 // The selected part and the values of its own: where it sits (offset, tilt, roll), how thick it is and, for the
 // techniques that have them, its wall and cut shift. Stored by its label in the settings of the same name.
-function Inspector({ slice, plan, mode, params, values, set, messages, onClose }: {
+function Inspector({ slice, plan, mode, params, values, set, messages, onClose, onMove }: {
   slice: Slice; plan: Plan; mode: string; params: Param[]; values: Values; set: (c: Values) => void
-  messages: Record<string, Said>; onClose: () => void
+  messages: Record<string, Said>; onClose: () => void; onMove: (m: Edits['moved']) => void
 }) {
   const { t } = useTranslation()
   const own = (k: string) => (values[k] as Record<string, number> | undefined) ?? {}
@@ -162,6 +165,9 @@ function Inspector({ slice, plan, mode, params, values, set, messages, onClose }
     }
     set(changes)
   }
+  // the part moves in the view as it slides; the server cuts it again when the slider is let go
+  const move = (k: 'offset' | 'tilt' | 'roll') => (v: number) =>
+    onMove({ label: L, k, by: v - (own(k)[L] ?? 0), pivot: (own('pivot')[L] as unknown as Pt | undefined) ?? sliceCentre(slice) })
   const reset = () => {
     const changes: Values = {}
     for (const k of ['offset', 'tilt', 'roll', 'thick', 'wall', 'cut_shift', 'pivot']) {
@@ -176,9 +182,9 @@ function Inspector({ slice, plan, mode, params, values, set, messages, onClose }
       {[...slice.errors.map(x => ['err', x]), ...slice.warnings.map(x => ['warn', x])].map(([k, x]) => (
         <p key={x} className={k === 'err' ? 'text-xs text-destructive' : 'text-xs text-warning'}>{said(x)}</p>
       ))}
-      <PartValue label={label('offset')} unit="mm" value={own('offset')[L] ?? 0} min={-ext / 2} max={ext / 2} step={0.5} onCommit={v => edit('offset', v)} />
-      <PartValue label={label('tilt')} unit="°" value={own('tilt')[L] ?? 0} min={-60} max={60} step={1} onCommit={v => edit('tilt', v)} />
-      <PartValue label={label('roll')} unit="°" value={own('roll')[L] ?? 0} min={-60} max={60} step={1} onCommit={v => edit('roll', v)} />
+      <PartValue label={label('offset')} unit="mm" value={own('offset')[L] ?? 0} min={-ext / 2} max={ext / 2} step={0.5} onCommit={v => edit('offset', v)} onPreview={move('offset')} />
+      <PartValue label={label('tilt')} unit="°" value={own('tilt')[L] ?? 0} min={-60} max={60} step={1} onCommit={v => edit('tilt', v)} onPreview={move('tilt')} />
+      <PartValue label={label('roll')} unit="°" value={own('roll')[L] ?? 0} min={-60} max={60} step={1} onCommit={v => edit('roll', v)} onPreview={move('roll')} />
       {!bound && <PartValue label={label('thick')} unit="mm" value={own('thick')[L] ?? value('thickness')} min={0.1} max={20} step={0.1}
         onCommit={v => edit('thick', v, value('thickness'))} />}
       {walled && !bound && !made && <PartValue label={label('wall')} unit="mm" value={own('wall')[L] ?? value('ring_wall')} min={0.5} max={100} step={0.5}

@@ -64,7 +64,7 @@ type Handlers = {
   onPointerLeave?: () => void
 }
 
-function Parts({ plan, lit, handlers }: { plan: Plan; lit: string | null; handlers: Handlers }) {
+function Parts({ plan, lit, handlers, moved }: { plan: Plan; lit: string | null; handlers: Handlers; moved?: Edits['moved'] }) {
   const parts = useMemo(() => {
     const out: Part[] = []
     for (const s of plan.slices) for (const p of s.pieces) {
@@ -74,11 +74,21 @@ function Parts({ plan, lit, handlers }: { plan: Plan; lit: string | null; handle
     return out
   }, [plan])
   useEffect(() => () => parts.forEach(p => p.geometry.dispose()), [parts])
+  // the part being slid, where the slider says, as the original page showed it (edit3d.js preview)
+  const shift = useMemo(() => {
+    const s = moved && plan.slices.find(x => x.label === moved.label)
+    if (!s || !moved) return null
+    const col = (i: number) => new THREE.Vector3(s.M[0][i], s.M[1][i], s.M[2][i]).normalize()
+    if (moved.k === 'offset') return new THREE.Matrix4().makeTranslation(col(2).multiplyScalar(moved.by))
+    const o = new THREE.Vector3(...moved.pivot), T = new THREE.Matrix4().makeTranslation(o)
+    return T.clone().multiply(new THREE.Matrix4().makeRotationAxis(col(moved.k === 'tilt' ? 0 : 1), (moved.by * Math.PI) / 180)).multiply(T.invert())
+  }, [moved, plan])
   useEffect(() => { for (const t of [STRIPES, ACROSS]) t.repeat.setScalar(20 / Math.max(...plan.bbox)) }, [plan])   // about 20 stripes across the model
   return (
     <group {...handlers}>
       {parts.map(p => (
-        <mesh key={p.key} geometry={p.geometry} userData={{ slice: p.slice }}>
+        <mesh key={p.key} geometry={p.geometry} userData={{ slice: p.slice }}
+          matrixAutoUpdate={!(shift && p.slice === moved?.label)} matrix={shift && p.slice === moved?.label ? shift : undefined}>
           <meshStandardMaterial color={p.bad ? BAD : COLORS[p.group] ?? 0xaaaaaa} roughness={0.7} metalness={0.05}
             emissive={p.slice === lit ? 0x664400 : 0x000000}
             map={p.bad ? null : p.group === 'Z' ? ACROSS : STRIPED.includes(p.group) ? STRIPES : null}
@@ -175,6 +185,8 @@ export type Edits = {
   seams: Pt[][]; onSeams: (seams: Pt[][]) => void
   faces: Set<number>; onFaces: (faces: Set<number>) => void
   removed: Pt[][]; onRestore: (i: number) => void
+  // a part being slid, before it is cut again: along its normal (offset, mm) or turned about its middle (tilt, roll, °)
+  moved?: { label: string; k: 'offset' | 'tilt' | 'roll'; by: number; pivot: Pt } | null
 }
 
 // Everything in the scene that a tool acts on, with the pointer routed to the tool in hand.
@@ -260,7 +272,7 @@ function Scene({ plan, tool, edits }: { plan: Plan; tool: Tool; edits: Edits }) 
   }
   return (
     <>
-      <Parts plan={plan} lit={tool === 'select' ? (edits.selected ?? hoverPart) : null} handlers={handlers} />
+      <Parts plan={plan} lit={tool === 'select' ? (edits.selected ?? hoverPart) : null} handlers={handlers} moved={edits.moved} />
       {tool === 'seams' && plan.edges3d && <EdgeLines plan={plan} seams={painting ?? edits.seams} hover={hoverEdge} />}
       {tool === 'faces' && plan.faces3d && <FaceLayer plan={plan} tris={tris} selected={edits.faces} removed={edits.removed} onRestore={edits.onRestore} />}
     </>
