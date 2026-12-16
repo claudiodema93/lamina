@@ -3,9 +3,11 @@
 
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
-use tauri::webview::DownloadEvent;
+use tauri::path::BaseDirectory;
+use tauri::webview::{DownloadEvent, NewWindowResponse};
 use tauri::{Manager, RunEvent, Url, WebviewUrl, WebviewWindowBuilder};
 use tauri_plugin_shell::process::{CommandChild, CommandEvent};
+use tauri_plugin_opener::OpenerExt;
 use tauri_plugin_shell::ShellExt;
 
 /// The engine process, kept so it is stopped when the app quits.
@@ -28,12 +30,14 @@ fn free_path(dir: &Path, name: &Path) -> PathBuf {
 fn main() {
     let app = tauri::Builder::default()
         .plugin(tauri_plugin_shell::init())
+        .plugin(tauri_plugin_opener::init())
         .manage(Engine(Mutex::new(None)))
         .setup(|app| {
             let data = app.path().app_data_dir()?;
+            let exe = format!("engine/lamina-engine{}", std::env::consts::EXE_SUFFIX);
             let (mut rx, child) = app
                 .shell()
-                .sidecar("lamina-engine")?
+                .command(app.path().resolve(exe, BaseDirectory::Resource)?)
                 .args([data.to_string_lossy().to_string(), "--exit-with-stdin".into()])
                 .spawn()?;
             *app.state::<Engine>().0.lock().unwrap() = Some(child);
@@ -43,6 +47,19 @@ fn main() {
                 .title("Lamina")
                 .inner_size(1400.0, 900.0)
                 .min_inner_size(900.0, 600.0)
+                // window.open and target=_blank: the page's own windows (a sheet, the assembly guide, both blob:) open
+                // here; a link elsewhere (GitHub, the guides) opens in the user's browser, as from any desktop app
+                .on_new_window({
+                    let app = app.handle().clone();
+                    move |url, _features| {
+                        let own = matches!(url.scheme(), "about" | "blob") || url.host_str() == Some("127.0.0.1");
+                        if own {
+                            return NewWindowResponse::Allow;
+                        }
+                        let _ = app.opener().open_url(url.as_str(), None::<&str>);
+                        NewWindowResponse::Deny
+                    }
+                })
                 .on_download(move |webview, event| {
                     match event {
                         DownloadEvent::Requested { url, destination } => {

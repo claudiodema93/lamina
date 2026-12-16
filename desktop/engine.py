@@ -22,8 +22,8 @@ def main():
     sock.bind(("127.0.0.1", 0))
     print(f"LAMINA_PORT={sock.getsockname()[1]}", flush=True)
     if watch:
-        # The app holds our stdin open: when it quits or crashes the pipe closes and this process goes with it. Killing
-        # the frozen binary is not enough, since PyInstaller's launcher runs Python as a child that outlives it.
+        # The app holds our stdin open: when it quits or crashes the pipe closes and this process goes with it, so
+        # the engine never outlives the app, even when the app cannot stop it itself.
         # Started only now: on Windows a read blocked on the pipe stalls anything else that touches stdin (imports do)
         threading.Thread(target=lambda: (sys.stdin.read(), os._exit(0)), daemon=True).start()
     # shortcut: no token on the API yet, same as `uvx lamina3d` on localhost; add one when the React client lands
