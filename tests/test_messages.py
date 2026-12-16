@@ -15,7 +15,8 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 
 def render(c) -> str:
     """The English sentence from {code, params}, as a page would make its own: a param that is a sentence, said first."""
-    return MESSAGES[c["code"]].format(**{k: render(v) if isinstance(v, dict) and "code" in v else v for k, v in c["params"].items()})
+    one = lambda v: render(v) if isinstance(v, dict) and "code" in v else v
+    return MESSAGES[c["code"]].format(**{k: "; ".join(map(one, v)) if k.endswith("_list") else one(v) for k, v in c["params"].items()})
 
 
 def test_every_code_said_is_in_the_catalogue_and_every_one_there_is_said():
@@ -32,6 +33,8 @@ def test_a_sentence_is_its_code_and_params():
     assert s.kind == "size" and coded(s)["params"]["tag"] == {"code": "region", "params": {"n": 2}}
     assert render(json.loads(json.dumps(coded(s)))) == s
     assert coded("a sentence with no code yet") is None
+    s = say("graze_moved", moved_list=[say("smoothed", moved="x"), "y"])     # a list param: each sentence coded, said with "; "
+    assert s.endswith("smoothing: x; y") and render(json.loads(json.dumps(coded(s)))) == s
 
 
 @pytest.mark.parametrize("example, mode, params", [

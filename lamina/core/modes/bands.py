@@ -36,6 +36,7 @@ from shapely.ops import substring, unary_union
 from . import Mode, Param, family_marks, register
 from ..checks import flag_flat_slot
 from ..geometry import as_multi, crossings, section_polygons, sheet_shadow, to_local
+from ..messages import say
 from ..model import Slice
 from ..notch import _clip_segments, slot_polygon
 from ..ring import ring as ring_of
@@ -160,15 +161,15 @@ class Bands(Mode):
         on = [f for f in FAMS if p[f]]
         self.joints, self.first, self.order, self.corners, self.pitch, self.moved = [], None, [], {}, {}, {}
         if len(on) < 2:
-            e = "band lattice: turn on at least two of x, y and z bands — one family alone has nothing to cross"
+            e = say("bands_one_family")
             ctx.errors.append(e)
-            ctx.fixes.append({"error": e, "options": [{"title": f"add {f} bands", "set": {f: True}} for f in FAMS if f not in on]})
+            ctx.fixes.append({"error": e, "options": [{"title": say("fix_add_bands", family=f), "set": {f: True}} for f in FAMS if f not in on]})
             return []
         mf = p["min_feature"]
         if p["ring_wall"] < mf:
-            e = f"band wall {p['ring_wall']:g} mm is thinner than min_feature ({mf:g} mm): the bands would break"
+            e = say("band_wall_thin", wall_mm=p["ring_wall"], min_mm=mf)
             ctx.errors.append(e)
-            ctx.fixes.append({"error": e, "options": [{"title": f"wall {2 * mf:g} mm", "set": {"ring_wall": 2 * mf}}]})
+            ctx.fixes.append({"error": e, "options": [{"title": say("fix_wall", wall_mm=2 * mf), "set": {"ring_wall": 2 * mf}}]})
         fams = {f: self.family(ctx, f) for f in on}
         fams = {f: v for f, v in fams.items() if v}
         joints = self.find_joints(ctx, fams)
@@ -316,7 +317,7 @@ class Bands(Mode):
                     _, nb, o, js = best
                     if b.label not in self.moved:          # why: its longest graze where the count put it
                         j = max(mine, key=lambda j: graze(j)[1] / wall(graze(j)[0]))
-                        why = f"its line with {(j.b if j.a is b else j.a).label} ran {graze(j)[1]:.0f} mm along {graze(j)[0].label}'s wall"
+                        why = say("graze_why", other=(j.b if j.a is b else j.a).label, run_mm=graze(j)[1], wall=graze(j)[0].label)
                         self.moved[b.label] = (o, why)
                     self.moved[b.label] = (o, self.moved[b.label][1])
                     v[i], joints = nb, [j for j in joints if j.a is not b and j.b is not b] + js
@@ -532,20 +533,18 @@ class Bands(Mode):
             w = max(ctx.override("wall", j.a.label, p["ring_wall"]), ctx.override("wall", j.b.label, p["ring_wall"]))
             if j.hi - j.lo > 3 * w:
                 for x, y in ((j.a, j.b), (j.b, j.a)):
-                    x.warnings.append(f"meets {y.label} at a shallow angle to the surface: the joint is {j.hi - j.lo:.0f} mm long, "
-                                      f"over 3 × the wall — loose and weak there: move one of them (offset)")
+                    x.warnings.append(say("band_shallow", other=y.label, long_mm=j.hi - j.lo))
         for b in bands:                                      # two slots closer than a full wall: what is between them snaps
             cs = b.cuts                                      # (unless a corner is cut off there: then it is cut anyway)
             cornered = {frozenset((id(P.slots[b.label]), id(Q.slots[b.label]))) for (P, Q), (c, *_) in self.corners.get(b.label, {}).items() if c}
             close = any(0 < cs[i].distance(cs[k]) < mf and frozenset((id(cs[i]), id(cs[k]))) not in cornered
                         for i in range(len(cs)) for k in range(i + 1, len(cs)))
             if close:
-                b.warnings.append(f"two of its slots are closer than {mf:g} mm: the wall between them would snap — move it (offset) or a band it crosses")
+                b.warnings.append(say("band_slots_close", min_mm=mf))
         if not p["band_cuts"]:
             for b in bands:
                 if b.group.lower() != self.first and self.cut_points(b):
-                    b.errors.append("cannot slide in whole: its joints with the bands placed before it slide in different ways — "
-                                    "turn on `cut locked bands`, or delete it")
+                    b.errors.append(say("band_locked"))
 
     # ---------------------------------------------------------------- pieces
     def cut(self, ctx, sl):
@@ -580,25 +579,22 @@ class Bands(Mode):
             steps, locked = self.solved(ctx, bands)
             for q, o in locked.items():
                 if p["band_cuts"] or not self.cut_points(q.band):     # with cutting off, flag() has said so already
-                    q.band.errors.append(f"{q.label} cannot slide in: " + (f"{o.label} is in its way" if o else "no way along its slots is clear")
-                                         + " — move one of them (offset), or change the assembly order")
+                    q.band.errors.append(say("piece_blocked_by", part=q.label, other=o.label) if o else say("piece_blocked", part=q.label))
             for b, lab, corner in self.alone:
                 if corner:
                     P, Q = sorted(corner, key=lambda j: j.a.label)
-                    b.warnings.append(f"{lab} is the corner between its slots for {P.a.label} and {Q.a.label}, cut off: there both bands "
-                                      "box it in, and the pieces beside it can only slide in without it — it has no joint: glue it in last")
+                    b.warnings.append(say("corner_cut_off", part=lab, a=P.a.label, b=Q.a.label))
                 else:
-                    b.warnings.append(f"{lab} has no joint: only glue at its cuts holds it — move the band or one it crosses (offset) to give it one")
+                    b.warnings.append(say("piece_no_joint", part=lab))
             ctx.view["steps"] = {lab: n for lab, (n, _) in steps.items()}
         n = sum(len(b.cut_to or as_multi(b.profile).geoms) for b in later)
         cuts = sum(len(self.cut_points(b)) for b in later)
         corners = sum(c for cs in self.corners.values() for c, *_ in cs.values())
-        ctx.notes_extra = [(f"assembly: {' → '.join(f.upper() for f in self.order)} — the {self.first.upper()} bands go in whole, then the "
-                           f"other {n} pieces one at a time, each slid in along its slots, in an order worked out piece by piece; "
-                           f"{cuts} cut(s) let the locked bands in" + ("" if p["band_cuts"] else " (cutting is off)")
-                           + (f"; {corners} corner(s) between two slots cut off, glued in last" if corners else "")
-                           + ("" if not self.moved else " · moved off a grazing joint (`move grazing bands`): "
-                              + "; ".join(f"{lab} {o:+.1f} mm, {why}" for lab, (o, why) in self.moved.items())))]
+        ctx.notes_extra = [say("assembly", order=" → ".join(f.upper() for f in self.order), first=self.first.upper(), count=n, cuts=cuts,
+                               off="" if p["band_cuts"] else say("assembly_cutting_off"),
+                               corners=say("assembly_corners", count=corners) if corners else "")]
+        if self.moved:
+            ctx.notes_extra.append(say("graze_moved", moved_list=[say("band_moved", part=lab, by_mm=o, why=why) for lab, (o, why) in self.moved.items()]))
 
     def parts(self, bands):
         """Every band's pieces as lamina/core/slidein.py takes them, labelled as plan.build will label them, each with the ways
@@ -768,16 +764,13 @@ class Bands(Mode):
             geom = as_multi(geom.difference(got[1]))
             made += 1
         if missed:
-            sl.warnings.append(f"{missed} of the {len(points)} cut(s) it needs to slide in found no clean place between its joints (slots in the way, "
-                               "or a solid wall): it cannot go in as it is — cut it there by hand, or move it or a band it crosses (offset)")
+            sl.warnings.append(say("band_cuts_missed", count=missed, needed=len(points)))
         geom, more, plain, stuck = shorten(sl, p, p["max_length"], rings.values(), geom, joint)
         made += more; glued += plain
         if stuck:
-            sl.warnings.append(f"{stuck} piece(s) longer than `max_length` or too big for the sheet found no clean place to be cut "
-                               "(slots close together all along): cut by hand, or move a band it crosses (offset)")
+            sl.warnings.append(say("band_stuck", count=stuck))
         if glued:
-            sl.warnings.append(f"{glued} of its {made} cut(s) are plain butt joints — no room for a tongue or tab there (joints close "
-                               "together, or a narrow wall), or the piece slides along the cut, not into it: glue those")
+            sl.warnings.append(say("band_butt_joints", count=glued, made=made))
         return (list(as_multi(geom).geoms) if made or corners else None), list(rings.values())
 
     @staticmethod

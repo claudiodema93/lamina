@@ -12,6 +12,7 @@ from shapely.ops import unary_union
 from . import Mode, Param, register, MAX_SLICES, spacing_params, drawn
 from ..model import Slice
 from ..geometry import rot_about, as_multi, circle, crossings, section_polygons, plane_plane_line, to_local, rect_along, sheet_shadow
+from ..messages import say
 from ..notch import cut_slots
 
 COINCIDENT = math.cos(math.radians(3))     # two planes this close in angle are the same sheet, not a crossing
@@ -108,7 +109,7 @@ class Radial(Mode):
             a, b = (np.asarray(v, float) for v in seg)
             u = b - a; L = float(np.linalg.norm(u))
             if L < 1e-6:
-                ctx.errors.append(f"axis {i + 1} has no length: give it a start and an end (they are the same point)")
+                ctx.errors.append(say("axis_no_length", axis=i + 1))
                 continue
             u = u / L
             out.append(((a + b) / 2, u, L / 2, self.perp(u)))
@@ -236,19 +237,17 @@ class Radial(Mode):
         elif n_sp and kind == "plane":
             spines, ang0 = [n_s], 0.0
             if n_sp > 1:
-                ctx.errors.append(f"spine: axes side by side on one plane share exactly one plane — cut 1 instead of {n_sp}. Put every axis on one line for a fan of spines")
+                ctx.errors.append(say("spine_one_plane", count=n_sp))
             # each fan starts on the spine, so it takes the place of one fan plane instead of crossing every half-slice
             axes = [(O, u, h, np.cross(n_s, u) / np.linalg.norm(np.cross(n_s, u))) for O, u, h, _ in axes]
         elif n_sp:
-            msg = (f"spine: the axes are not on one plane ({off:.0f} mm off it) — no single sheet passes through all of them, so "
-                   f"nothing joins one fan to the next. Move an axis, or one of its ends, until they lie on one plane")
+            msg = say("spine_axes_apart", off_mm=off)
             ctx.errors.append(msg)
-            ctx.fixes = [{"error": msg, "options": [{"title": f"put the axes on one plane (moves each end by up to {off:.0f} mm)", "set": {"axes": flat},
-                                                     "note": "every axis end moved onto the plane nearest to all of them; the spine then runs through every axis"}]}]
+            ctx.fixes = [{"error": msg, "options": [{"title": say("fix_axes_one_plane", off_mm=off), "set": {"axes": flat},
+                                                     "note": say("fix_axes_one_plane_note")}]}]
         nr = p["ring_count"] if p["rings"] == "count" else max(1, int(2 * min(a[2] for a in axes) // p["ring_spacing"]))
         if len(axes) * (2 * n + nr) > MAX_SLICES:
-            ctx.errors.append(f"{len(axes)} axes × ({2 * n} half-slices + {nr} rings) is over the {MAX_SLICES} this "
-                              f"can plan: fewer radial planes, fewer rings, or fewer axes")
+            ctx.errors.append(say("radial_too_many", axes=len(axes), halves=2 * n, rings=nr, most=MAX_SLICES))
             return []
         halves, rings, ring_i = [], [], 0
         ctx.view["core_d_min"] = 0.0
@@ -264,9 +263,9 @@ class Radial(Mode):
             core_r = (p["core_d"] or need) / 2
             ctx.view["core_d_min"] = max(ctx.view["core_d_min"], need)
             if p["core_d"] and p["core_d"] < need - 1e-6:
-                ctx.errors.append(f"core_d = {p['core_d']:g} mm is too small: {2 * len(fan)} half-slices of {t:g} mm collide at the axis — core_d must be ≥ {need:.0f} mm (or fewer radial planes, or thinner material)")
+                ctx.errors.append(say("core_too_small", core_mm=p["core_d"], halves=2 * len(fan), t_mm=t, need_mm=need))
             if p["hole_d"] and p["hole_d"] > 2 * core_r - 2 * p["min_feature"]:
-                ctx.errors.append(f"hole_d = {p['hole_d']:g} mm leaves no wall between the ring hole and the slots — must be ≤ {2 * core_r - 2 * p['min_feature']:.0f} mm")
+                ctx.errors.append(say("ring_hole_too_big", hole_mm=p["hole_d"], most_mm=2 * core_r - 2 * p["min_feature"]))
             tag = f"R{i + 1}" if several else "R"
             for k, radial, nrm in fan:
                 for half, sgn in (("a", 1), ("b", -1)):
@@ -311,7 +310,7 @@ class Radial(Mode):
                 cut_slots(x, y, ctx, toward, rt, crossing=cr)
         self._slot_spines(ctx, spine_sl, rings, axes, r, t)
         if not rings:
-            ctx.errors.append("no ring slices — nothing holds the half-slices")
+            ctx.errors.append(say("no_rings"))
         ctx.cover_r = max(max(a[2] for a in axes) / max(1, nr), math.pi * max(ctx.ext) / (4 * n)) + t
         # in the order they go in, which the guide, the steps slider and the build video follow (bug 096). A ring's slots
         # open outward and a half-slice's toward the axis, so rings cannot stand alone. With one axis, the half-slice
@@ -377,8 +376,7 @@ class Radial(Mode):
                     cut_slots(ring, sp, ctx, tuple(-sgn * d), 1 - r, through=True)
                     held.add(ring.lobe)
             for i in sorted({g.lobe for g in rings} - held):
-                ctx.errors.append(f"spine: no ring of lobe {i + 1} can reach the spine without cutting it apart — "
-                                  f"move that axis so one of its rings sits nearer the neck, or add a ring")
+                ctx.errors.append(say("spine_unreached", lobe=i + 1))
 
     @staticmethod
     def fit(p):
@@ -392,4 +390,4 @@ class Radial(Mode):
             return None
         O, u = self._axes(ctx)[0][:2]
         z = float(np.dot(np.asarray(point) - O, u))
-        return {"title": f"add a ring slice at {ctx.p['axis']} = {z:.0f} mm", "set": {"ring_count": ctx.p["ring_count"] + 1}, "note": "rings are spread evenly; for an exact position use offset on the nearest ring"}
+        return {"title": say("fix_add_ring", axis=ctx.p["axis"], at_mm=z), "set": {"ring_count": ctx.p["ring_count"] + 1}, "note": say("fix_add_ring_note")}

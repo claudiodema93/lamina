@@ -510,8 +510,8 @@
             {
                 "code": "reportOptionalMemberAccess",
                 "range": {
-                    "startColumn": 102,
-                    "endColumn": 107,
+                    "startColumn": 109,
+                    "endColumn": 114,
                     "lineCount": 1
                 }
             },

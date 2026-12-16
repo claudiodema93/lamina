@@ -4,7 +4,8 @@ translations are keyed by the same codes, with the same placeholders.
 say(code, **params) gives an Issue (lamina.core.model): a str holding the English sentence, so the plan, the page,
 the cut files' README and every test read it as before, which also carries `code` and `params` for a page that
 translates it (the slice's `messages`, collect below). A param that is itself a said sentence (a remedy, "region 2")
-is a message of its own, translated on its own. Lengths are in mm and named `*_mm`, so a page shows them in its unit.
+is a message of its own, translated on its own; a param named `*_list` is a list of them, said one after another
+with "; ". Lengths are in mm and named `*_mm`, so a page shows them in its unit.
 
 A template keeps the sentence exactly as it was written before it had a code: the page still finds a sentence's
 one-click fixes by its text, and the tests read the texts."""
@@ -187,6 +188,55 @@ MESSAGES: dict[str, str] = {
                   "take one standoff, whose pin is as long as the layer is thick. Or use thicker sheet",
     "pins_short_random": "{count} standoff pin(s) in shared holes are {long_mm:g} mm long: half the layer. No print has "
                          "confirmed a pin this short yet: print one to check. For longer pins, use thicker sheet",
+    # ---- radial fans (lamina/core/modes/radial.py)
+    "axis_no_length": "axis {axis} has no length: give it a start and an end (they are the same point)",
+    "spine_one_plane": "spine: axes side by side on one plane share exactly one plane — cut 1 instead of {count}. Put every "
+                       "axis on one line for a fan of spines",
+    "spine_axes_apart": "spine: the axes are not on one plane ({off_mm:.0f} mm off it) — no single sheet passes through all of "
+                        "them, so nothing joins one fan to the next. Move an axis, or one of its ends, until they lie on one plane",
+    "fix_axes_one_plane": "put the axes on one plane (moves each end by up to {off_mm:.0f} mm)",
+    "fix_axes_one_plane_note": "every axis end moved onto the plane nearest to all of them; the spine then runs through every axis",
+    "radial_too_many": "{axes} axes × ({halves} half-slices + {rings} rings) is over the {most} this can plan: fewer radial "
+                       "planes, fewer rings, or fewer axes",
+    "core_too_small": "core_d = {core_mm:g} mm is too small: {halves} half-slices of {t_mm:g} mm collide at the axis — core_d "
+                      "must be ≥ {need_mm:.0f} mm (or fewer radial planes, or thinner material)",
+    "ring_hole_too_big": "hole_d = {hole_mm:g} mm leaves no wall between the ring hole and the slots — must be ≤ {most_mm:.0f} mm",
+    "no_rings": "no ring slices — nothing holds the half-slices",
+    "spine_unreached": "spine: no ring of lobe {lobe} can reach the spine without cutting it apart — move that axis so one of "
+                       "its rings sits nearer the neck, or add a ring",
+    "fix_add_ring": "add a ring slice at {axis} = {at_mm:.0f} mm",
+    "fix_add_ring_note": "rings are spread evenly; for an exact position use offset on the nearest ring",
+    # ---- band lattices (lamina/core/modes/bands.py)
+    "bands_one_family": "band lattice: turn on at least two of x, y and z bands — one family alone has nothing to cross",
+    "fix_add_bands": "add {family} bands",
+    "band_wall_thin": "band wall {wall_mm:g} mm is thinner than min_feature ({min_mm:g} mm): the bands would break",
+    "fix_wall": "wall {wall_mm:g} mm",
+    "band_shallow": "meets {other} at a shallow angle to the surface: the joint is {long_mm:.0f} mm long, over 3 × the wall — "
+                    "loose and weak there: move one of them (offset)",
+    "band_slots_close": "two of its slots are closer than {min_mm:g} mm: the wall between them would snap — move it (offset) "
+                        "or a band it crosses",
+    "band_locked": "cannot slide in whole: its joints with the bands placed before it slide in different ways — turn on `cut "
+                   "locked bands`, or delete it",
+    "piece_blocked_by": "{part} cannot slide in: {other} is in its way — move one of them (offset), or change the assembly order",
+    "piece_blocked": "{part} cannot slide in: no way along its slots is clear — move one of them (offset), or change the "
+                     "assembly order",
+    "corner_cut_off": "{part} is the corner between its slots for {a} and {b}, cut off: there both bands box it in, and the "
+                      "pieces beside it can only slide in without it — it has no joint: glue it in last",
+    "piece_no_joint": "{part} has no joint: only glue at its cuts holds it — move the band or one it crosses (offset) to give it one",
+    "assembly": "assembly: {order} — the {first} bands go in whole, then the other {count} pieces one at a time, each slid in "
+                "along its slots, in an order worked out piece by piece; {cuts} cut(s) let the locked bands in{off}{corners}",
+    "assembly_cutting_off": " (cutting is off)",
+    "assembly_corners": "; {count} corner(s) between two slots cut off, glued in last",
+    "graze_moved": "moved off a grazing joint (`move grazing bands`): {moved_list}",
+    "band_moved": "{part} {by_mm:+.1f} mm, {why}",
+    "graze_why": "its line with {other} ran {run_mm:.0f} mm along {wall}'s wall",
+    "band_cuts_missed": "{count} of the {needed} cut(s) it needs to slide in found no clean place between its joints (slots in "
+                        "the way, or a solid wall): it cannot go in as it is — cut it there by hand, or move it or a band it "
+                        "crosses (offset)",
+    "band_stuck": "{count} piece(s) longer than `max_length` or too big for the sheet found no clean place to be cut (slots "
+                  "close together all along): cut by hand, or move a band it crosses (offset)",
+    "band_butt_joints": "{count} of its {made} cut(s) are plain butt joints — no room for a tongue or tab there (joints close "
+                        "together, or a narrow wall), or the piece slides along the cut, not into it: glue those",
     # ---- interlocked grids and curves (lamina/core/modes/interlocked.py, curve.py)
     "fix_add_1st": "add a 1st-family slice at {at_mm:g} mm",
     "fix_add_2nd": "add a 2nd-family slice at {at_mm:g} mm",
@@ -245,7 +295,8 @@ MESSAGES: dict[str, str] = {
 
 def say(code: str, kind: str = "", about: dict | None = None, **params) -> Issue:
     """The sentence `code` says with `params`, as an Issue: `kind` and `about` are what the fixes read (Issue)."""
-    said = Issue(MESSAGES[code].format(**params), kind, **(about or {}))
+    text = {k: "; ".join(v) if k.endswith("_list") else v for k, v in params.items()}   # a list of sentences, said one after another
+    said = Issue(MESSAGES[code].format(**text), kind, **(about or {}))
     said.code, said.params = code, params
     return said
 
@@ -255,7 +306,8 @@ def coded(said) -> dict | None:
     coded too. None for a sentence that has no code yet (it reads the English text)."""
     if not getattr(said, "code", ""):
         return None
-    return {"code": said.code, "params": {k: coded(v) or v if isinstance(v, str) else v for k, v in said.params.items()}}
+    one = lambda v: coded(v) or v if isinstance(v, str) else v
+    return {"code": said.code, "params": {k: [one(x) for x in v] if k.endswith("_list") else one(v) for k, v in said.params.items()}}
 
 
 def collect(plan: dict) -> dict:
