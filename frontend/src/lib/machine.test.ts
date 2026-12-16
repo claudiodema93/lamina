@@ -1,7 +1,7 @@
 // node --test: what picking a machine, a material or a kind sets
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { changed, kindOf, pickMaterial, setKind, settle, useMachine, type Mine } from './machine.ts'
+import { changed, kindOf, pickMaterial, setKind, settle, pickMachine, type Mine } from './machine.ts'
 
 const m: Mine = { materials: {}, machines: {}, sheets: [], thick: {} }
 const base = () => ({ thickness: 1.5, sheet: [600, 400], gap: 3, kerf: 0, slot_offset: 0, tool_d: 0, printed: false, material: '', connect: 'tab' })
@@ -13,7 +13,7 @@ test('a fresh page cuts cardboard on a CO2 laser', () => {
 
 test('a router sets its bit, a gap of two bits and a material it cuts', () => {
   const s: Record<string, unknown> = { ...base(), material: 'cardboard', machine: 'co2' }, was = { ...s }
-  useMachine('router', s, m, 3)
+  pickMachine('router', s, m, 3)
   const c = changed(s, was)
   assert.equal(c.tool_d, 3.175); assert.equal(c.gap, 6.35); assert.equal(c.material, 'plywood'); assert.equal(c.thickness, 9)
 })

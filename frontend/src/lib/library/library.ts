@@ -26,7 +26,7 @@ const byRev=(a,b)=>{const [x,y]=num(a.rev),[u,v]=num(b.rev);return u-x||v-y};   
 
 // rows: the index entries of the last listing (each with its file's size and mtime); last: them grouped
 let store=browserStore(), rows=[], last=[], first=null, saving=null, persisted=false;
-export function useStore(s){store=s;rows=[];last=[];first=null}
+export function setStore(s){store=s;rows=[];last=[];first=null}
 const here=()=>({kind:store.kind,label:store.label});
 const sameStore=()=>ST.saved?.store?.kind===store.kind&&ST.saved.store.label===store.label;
 
@@ -64,7 +64,7 @@ export async function entries(){
   let changed=files.length!==idx.size;
   // an entry is trusted while its file's size and mtime are unchanged: a library of big models opens without reading them
   const out=[];for(const f of files){let e=idx.get(f.file);if(!sane(e)||e.size!==f.size||e.mtime!==f.mtime){e=await readEntry(s,f);changed=true}out.push(e)}
-  if(s!==store)return last;   // useStore() overtook this listing: it is not the current store's, and changes nothing
+  if(s!==store)return last;   // setStore() overtook this listing: it is not the current store's, and changes nothing
   rows=out;
   if(changed)await idxPut(s,rows);
   return group();
@@ -74,7 +74,7 @@ export const revsOf=name=>last.find(p=>p.name===name)?.revs.map(r=>r.rev)||[];
 // is known, and is listed again on the next call
 export const listed=()=>first??=entries().catch(()=>{first=null;return last});
 
-// the cached listing first, then the index, read again before it is changed: a listing made before useStore() is not this store's.
+// the cached listing first, then the index, read again before it is changed: a listing made before setStore() is not this store's.
 // Ordered so that an index that cannot be written leaves the page's own listing right
 async function reindex(file,entry){
   rows=rows.filter(e=>e.file!==file);if(entry)rows.push(entry);group();
@@ -285,7 +285,7 @@ const countBrowser=()=>browserStore().list().then(l=>{inBrowser=l.length},()=>{}
 function guarded(s,dir){const g={...s};
   for(const k of ['list','read','write','removeIf'])g[k]=(...a)=>s[k](...a).catch(e=>{if(e?.name!=='NotAllowedError')throw e;if(store===g)linked(dir,false);throw new Error(LOST)});
   return g}
-function linked(dir,ok){kept=dir;reach=!dir?'browser':ok?'folder':'needs-permission';useStore(!dir?browserStore():ok?guarded(folderStore(dir),dir):lost(dir));return reach}
+function linked(dir,ok){kept=dir;reach=!dir?'browser':ok?'folder':'needs-permission';setStore(!dir?browserStore():ok?guarded(folderStore(dir),dir):lost(dir));return reach}
 // the private file system (the tests) has no permission calls: there, absent means granted. A folder deleted or moved
 // away lists nothing: not reachable either
 const allowed=ask=>{try{return Promise.resolve(ask()).then(p=>p===undefined||p==='granted')}catch(e){return Promise.resolve(false)}};
@@ -296,10 +296,10 @@ const reachable=(dir,asked)=>asked.then(ok=>ok&&dir.entries().next().then(()=>tr
 // is blocked): not taken for "this browser", or a save would land there while the projects are elsewhere. Every call
 // rejects, with the reason, until a reload reads it
 const shut=e=>{const why=`The library could not be opened (${e?.message||e?.name||e}). Reload the page.`, no=()=>Promise.reject(new Error(why));
-  kept=null;reach='unknown';useStore({kind:'unknown',label:'the library',problem:why,list:no,read:no,write:no,removeIf:no});return reach};
+  kept=null;reach='unknown';setStore({kind:'unknown',label:'the library',problem:why,list:no,read:no,write:no,removeIf:no});return reach};
 // a folder linked here before is no longer the library: its files stay in it, and the folder line says so (as unlink
 // does). A browser that refuses its database has none to tell
-const served=async info=>{kept=null;reach='server';useStore(serverStore(info));
+const served=async info=>{kept=null;reach='server';setStore(serverStore(info));
   left=(await kvGet('folder').catch(()=>null))?.name||'';await countBrowser();return reach};
 export function restoreStore(){left='';
   const p=fetch('api/project').then(r=>r.ok?r.json():Promise.reject(new Error(`the server answered ${r.status}`)))

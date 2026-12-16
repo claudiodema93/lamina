@@ -61,7 +61,7 @@ export function pickMaterial(n: string, s: S, m: Mine, gapDefault: number) {
   s.printed = x.family === 'print'
 }
 const FITS = { laser: 'card', router: 'plywood', printer: 'PETG' }
-export function useMachine(k: string, s: S, m: Mine, gapDefault: number) {
+export function pickMachine(k: string, s: S, m: Mine, gapDefault: number) {
   const x = machineOf(k, m); if (!x) return
   applyMachine(k, s, m, gapDefault)
   const n = [s.material, FITS[kindOfMachine(k, m)], x.cuts[0]].find(c => x.cuts.includes(baseOf(c, m)))
@@ -77,7 +77,7 @@ export function setKind(k: Kind, s: S, m: Mine, last: Last, gapDefault: number, 
     last[from] = { machine: s.machine, material: s.material, thickness: s.thickness, sheet: [...(s.sheet ?? [])] }
     const back = machineOf(last[g]?.machine, m) ? last[g] : null
     if (back) Object.assign(s, structuredClone(back))
-    useMachine(back?.machine ?? { laser: 'co2', router: 'router', printer: 'fdm' }[g], s, m, gapDefault)
+    pickMachine(back?.machine ?? { laser: 'co2', router: 'router', printer: 'fdm' }[g], s, m, gapDefault)
   }
   if (standoff) {
     if (k === 'mix') { if (s.connect !== 'standoff') last.connect = { v: s.connect }; s.connect = 'standoff' }

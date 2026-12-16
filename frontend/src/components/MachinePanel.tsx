@@ -12,7 +12,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip
 import { MACHINES, MATERIALS } from '@/lib/catalog'
 import {
   applyMachine, baseOf, changed, density, family, keep, kindOf, type Kind, type Last, machineOf, machinesOfKind, materials, matOf,
-  mine, pickMaterial, type S, sameSheet, setKind, settle, sheets, thicknesses, useMachine,
+  mine, pickMaterial, type S, sameSheet, setKind, settle, sheets, thicknesses, pickMachine,
 } from '@/lib/machine'
 import { inU } from '@/lib/units'
 import { useUnit } from '@/lib/unit-context'
@@ -61,7 +61,7 @@ export function MachinePanel({ params, values, set, standoff }: Props) {
           keep('slicer_machines', m.machines); set('machine', n)
         }} />}
         remove={m.machines[s.machine] ? () => { delete m.machines[s.machine]; keep('slicer_machines', m.machines); apply(x => applyMachine(matOf(x.material, m).machine, x, m, gap)) } : undefined}>
-        <Select value={s.machine} onValueChange={k => apply(x => useMachine(k, x, m, gap))}>
+        <Select value={s.machine} onValueChange={k => apply(x => pickMachine(k, x, m, gap))}>
           <SelectTrigger size="sm" className="w-full min-w-0"><SelectValue /></SelectTrigger>
           <SelectContent>{machinesOfKind(s.machine, m).map(k => <SelectItem key={k} value={k}>{t(`make.machines.${k}`, { defaultValue: machineOf(k, m)!.name })}</SelectItem>)}</SelectContent>
         </Select>
