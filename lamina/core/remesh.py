@@ -3,6 +3,7 @@ from __future__ import annotations
 import math
 import numpy as np
 import trimesh
+from .messages import say
 
 REMESH_FACES = 120000      # about how many faces a remesh may have: plenty of detail, and every later section stays quick
 
@@ -108,8 +109,8 @@ def moved_note(before, after, samples=10000, both=True):
     d = distance_to(after, pick(before))
     if both:
         d = np.concatenate([d, distance_to(before, pick(after))])
-    mm = lambda x: f"{x:.1f}" if x >= 0.1 else f"{x:.2f}"
-    return f"the surface moved up to {mm(d.max())} mm; 95% of it within {mm(np.percentile(d, 95))} mm"
+    mm = lambda x: round(float(x), 1 if x >= 0.1 else 2)
+    return say("surface_moved", max_mm=mm(d.max()), p95_mm=mm(np.percentile(d, 95)))
 
 
 def field(mesh, inside, pitch, origin, inner, outer):
@@ -192,6 +193,5 @@ def modify_form(mesh, p, notes, fine=False):
     if h:
         f = np.minimum(f, h - f)
     out = surface(f, pitch, origin)
-    notes.append(f"modify form: remeshed at {pitch:.2f} mm ({len(out.faces)} faces) — detail finer than about "
-                 f"{pitch:.1f} mm is lost" + ("" if fine else "; every modify form value at 0 keeps the model as drawn"))
+    notes.append(say("remeshed_fine" if fine else "remeshed", pitch_mm=pitch, faces=len(out.faces)))
     return out

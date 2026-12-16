@@ -14,6 +14,7 @@ from shapely.geometry import LineString, Polygon
 from shapely.ops import nearest_points, unary_union
 
 from .geometry import as_multi
+from .messages import say
 from .labels import mark_box, mark_rot, mark_size
 from .split import MAX_PIECES, NECK, fits_rotated, give_way, joint_marks, min_tab, tab
 
@@ -174,8 +175,7 @@ def shorten(sl, p, limit, rings, geom, joint=None):
         # pieces than a strip does, so four times as many
         n = math.ceil(rg.L / max(1e-3, min(limit or math.inf, max(sheet) - 2 * margin)))   # a sheet all margin: no room at all
         if n > 4 * MAX_PIECES:
-            sl.errors.append(f"a ring {rg.L:.0f} mm round would be cut into {n} pieces: use a bigger sheet"
-                             + (" or a longer `max_length`" if limit else "") + ", a smaller model, or fewer, larger parts")
+            sl.errors.append(say("ring_many_limit" if limit else "ring_many", round_mm=rg.L, count=n))
             continue
         todo, done = None, set()
         over = lambda piece, spans: (limit > 0 and sum(b - a for a, b in spans) > limit, not fits_rotated(piece, sheet, margin, grain))

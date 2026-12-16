@@ -6,6 +6,7 @@ import shapely
 from lxml import etree
 from shapely.geometry import Polygon, LineString
 from shapely.ops import polygonize, unary_union
+from .messages import say
 
 PX_MM = 25.4 / 96
 UNIT_MM = {"mm": 1.0, "cm": 10.0, "in": 25.4, "pt": 25.4 / 72, "pc": 25.4 / 6, "px": PX_MM}
@@ -270,11 +271,11 @@ def _dxf_rings(text, notes):
 
 def _note_ignored(notes, open, text, image):
     if open:
-        notes.append(f"{open} open line(s) ignored: only closed outlines are used")
+        notes.append(say("svg_open_lines", count=open))
     if text:
-        notes.append("text ignored")
+        notes.append(say("svg_text"))
     if image:
-        notes.append(f"{image} image ignored")
+        notes.append(say("svg_image", count=image))
 
 
 # --- rings to the plate ------------------------------------------------------------------------------------------
@@ -300,7 +301,7 @@ def _plate(rings, notes) -> Polygon:
         else:
             holes.append(p)
     if outside:
-        notes.append(f"{outside} closed outline(s) outside the plate ignored")
+        notes.append(say("svg_outside", count=outside))
     if nested:
-        notes.append(f"{nested} closed outline(s) inside a hole ignored")
+        notes.append(say("svg_nested", count=nested))
     return Polygon(plate.exterior, [h.exterior for h in holes])

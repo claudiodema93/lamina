@@ -13,7 +13,7 @@ import shapely
 from shapely.geometry import Polygon, LineString
 from shapely.ops import unary_union
 from .geometry import as_multi, crossings, plane_plane_line, sheet_shadow, to_local, to_world, rect_along, circle
-from .model import Issue
+from .messages import say
 
 RELIEF_ROOM = 0.05   # mm on the radius: a relief exactly the bit's size leaves the bit no room, and CAM skips it
 GIVE_STEP = 0.2      # mm along the line between the cuts across it that measure two sheets' overlap
@@ -238,6 +238,4 @@ def _give(a, b, p0, d, met, p):
             return x.label, (b if x is a else a).label, area
     vol, area = sum(m[0] for m in met), min(o[0] for o in options)
     for x, y in ((a, b), (b, a)):
-        x.errors.append(Issue(f"meets {y.label} near the surface with no slot between them: their sheets overlap ({vol:.1f} mm³), "
-                              f"and {area:.0f} mm² would have to come off one of them — move one (offset) or delete one",
-                              "collide", other=y.label))
+        x.errors.append(say("sheets_overlap", "collide", {"other": y.label}, other=y.label, vol=vol, area=area))

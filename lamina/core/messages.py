@@ -101,6 +101,33 @@ MESSAGES: dict[str, str] = {
     "past_the_edge": "{part} is laid past the edge of sheet {sheet} (to {x_mm:.0f} × {y_mm:.0f} mm on {w_mm:g} × {h_mm:g}), "
                      "though it fits the sheet turned: the cut file would run off the sheet. Please report it; a slightly "
                      "bigger sheet or another face size lays it out again",
+    # ---- the model as it was read (lamina/core/mesh.py, remesh.py, vector.py)
+    "model_tiny": "the model is only {across_mm:.3g} mm across — saved in metres or centimetres? Set size to its real size "
+                  "in mm (100 mm cube: size 100)",
+    "mesh_mended": "mesh was not watertight: mended (vertices merged, duplicate faces dropped, holes filled) and sliced as modelled",
+    "open_surface": "open surface (not a closed solid): panelled as it is — its boundary edges stay open and carry no joints, "
+                    "and a hole in the surface stays a hole",
+    "mesh_remeshed": "mesh is not watertight and could not be mended — remeshed on a fine grid and smoothed (set shrinkwrap to "
+                     "choose the resolution)",
+    "remeshed": "modify form: remeshed at {pitch_mm:.2f} mm ({faces} faces) — detail finer than about {pitch_mm:.1f} mm is "
+                "lost; every modify form value at 0 keeps the model as drawn",
+    "remeshed_fine": "modify form: remeshed at {pitch_mm:.2f} mm ({faces} faces) — detail finer than about {pitch_mm:.1f} mm "
+                     "is lost",
+    "surface_moved": "the surface moved up to {max_mm:g} mm; 95% of it within {p95_mm:g} mm",
+    "and_moved": "{said}; {moved}",
+    "smoothed": "smoothing: {moved}",
+    "svg_open_lines": "{count} open line(s) ignored: only closed outlines are used",
+    "svg_text": "text ignored",
+    "svg_image": "{count} image ignored",
+    "svg_outside": "{count} closed outline(s) outside the plate ignored",
+    "svg_nested": "{count} closed outline(s) inside a hole ignored",
+    # ---- parts that meet (lamina/core/notch.py) and rings cut into pieces (lamina/core/ringcut.py)
+    "sheets_overlap": "meets {other} near the surface with no slot between them: their sheets overlap ({vol:.1f} mm³), and "
+                      "{area:.0f} mm² would have to come off one of them — move one (offset) or delete one",
+    "ring_many": "a ring {round_mm:.0f} mm round would be cut into {count} pieces: use a bigger sheet, a smaller model, or "
+                 "fewer, larger parts",
+    "ring_many_limit": "a ring {round_mm:.0f} mm round would be cut into {count} pieces: use a bigger sheet or a longer "
+                       "`max_length`, a smaller model, or fewer, larger parts",
     # ---- how many slices, and the curve that spaces them (lamina/core/modes/__init__.py)
     "too_many_slices": "{count} slices of {t_mm:g} mm along {room_mm:.0f} mm of model — more than the {most} that can be cut. A "
                        "model this big is usually a units slip (lifesize, or saved in centimetres): set `size` to the real size, "

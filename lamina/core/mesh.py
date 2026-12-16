@@ -4,6 +4,7 @@ import math
 import pathlib
 import numpy as np
 import trimesh
+from .messages import say
 from .progress import progress
 from .remesh import modify_form, moved_note
 
@@ -233,8 +234,7 @@ def _prepare(path, params, notes, surface):
     if any(rot):
         move(trimesh.transformations.euler_matrix(*np.radians(rot[:3]), "sxyz"))
     if max(mesh.extents) < 5:                         # Blender writes metres: a 100 mm cube arrives 0.1 mm across
-        notes.append(f"the model is only {max(mesh.extents):.3g} mm across — saved in metres or centimetres? Set size "
-                     "to its real size in mm (100 mm cube: size 100)")
+        notes.append(say("model_tiny", across_mm=max(mesh.extents)))
     # Folded panels are cut from the surface itself, so an open edge is the input and not a defect: a clothing
     # pattern, a mask, a shell with a neck hole is panelled around its boundary. Mending first closed exactly those
     # into solids — the decision has to come before the repair, not after it fails: that is `surface`.
@@ -247,16 +247,15 @@ def _prepare(path, params, notes, surface):
     if not mesh.is_winding_consistent:                # a patch wound the wrong way: turned, so that inside is one thing
         trimesh.repair.fix_normals(mesh)
     if not tight and mesh.is_watertight:
-        notes.append("mesh was not watertight: mended (vertices merged, duplicate faces dropped, holes filled) and sliced as modelled")
+        notes.append(say("mesh_mended"))
     if surface and not mesh.is_watertight:
-        notes.append("open surface (not a closed solid): panelled as it is — its boundary edges stay open and carry "
-                     "no joints, and a hole in the surface stays a hole")
+        notes.append(say("open_surface"))
     auto = not mesh.is_watertight and not surface and not params["shrinkwrap"]
     sized = mesh.extents.copy()                       # before modify form grows it: what a scale acts on (the cap's fix)
     before, first = mesh, len(notes)
     if params["shrinkwrap"] or params["hollow"] or params["thicken"] or params["round"] or auto:
         if auto:                                      # the finest grid, and smoothed: a scan's noise goes with its holes
-            notes.append("mesh is not watertight and could not be mended — remeshed on a fine grid and smoothed (set shrinkwrap to choose the resolution)")
+            notes.append(say("mesh_remeshed"))
         progress("modify form: remeshing", 0.06)
         mesh = modify_form(mesh, params, notes, fine=auto)
     if params["smooth"] or auto:                      # Taubin: a volume-preserving Laplacian, so pointy vertices soften and nothing shrinks
@@ -265,9 +264,9 @@ def _prepare(path, params, notes, surface):
     if mesh is not before:                            # modify form or smooth changed the surface: say how far
         moved = moved_note(before, mesh, both=not params["hollow"])
         if len(notes) > first:
-            notes[-1] += "; " + moved
+            notes[-1] = say("and_moved", said=notes[-1], moved=moved)
         else:
-            notes.append("smoothing: " + moved)
+            notes.append(say("smoothed", moved=moved))
     move(trimesh.transformations.translation_matrix(-mesh.bounds.mean(0)))
     mesh.metadata["sized_extents"] = sized
     # what the user marks on the model and keeps by its place (the removed faces of a folded model) is kept in the file's
