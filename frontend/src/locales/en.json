@@ -217,7 +217,7 @@
     "lines": "Click the model: a straight dowel through the whole stack goes there; click one to take it away. Alt+click does the same with any tool.",
     "dowels": "Click a layer: a dowel of yours goes there, through every layer it fits; click one to take it away. Alt+click does the same with any tool.",
     "radial": "Click the model: a new axis goes through there, parallel to the nearest one; move it to the lobe's centre in Axes. Alt+click does the same with any tool.",
-    "drag": "Drag a coloured sphere to move it: an axis end (yellow), a curve point (blue), a branch end (green). It moves across the screen: turn the view with the right button to move it the third way."
+    "drag": "Drag a coloured sphere to move it: an axis end (yellow), a curve point (blue), a branch end (green); drag the dashed line to move a whole axis or branch. It moves across the screen: turn the view with the right button to move it the third way."
   },
   "removeItem": "Remove {{item}}",
   "noneYet": "None yet",
@@ -249,6 +249,8 @@
   "handle": {
     "axis": "Axis end: drag it",
     "curve": "Curve point: drag it",
-    "branch": "Branch end: drag it"
+    "branch": "Branch end: drag it",
+    "axisLine": "Axis: drag it whole",
+    "branchLine": "Branch: drag it whole"
   }
 }

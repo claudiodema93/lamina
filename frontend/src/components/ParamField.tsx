@@ -21,9 +21,9 @@ const IN_VIEW: Record<string, string> = { edges: 'edges', faces: 'faces', facese
 const LISTS: Record<string, true> = { labels: true, chips: true, points: true, lines3: true }   // lists, also set in the 3D view
 const UNIT: Record<string, string> = { mm: ' (mm)', deg: ' (°)' }
 
-type Props = { scope: string; param: Param; value: unknown; onChange: (v: unknown) => void; hint?: number[]; plain?: boolean; axes?: number[] }   // axes: the stored index each box shows (lib/size.ts)   // plain: the box without its slider
+type Props = { scope: string; param: Param; value: unknown; onChange: (v: unknown) => void; hint?: number[]; plain?: boolean; axes?: number[]; onDrop?: (i: number) => void }   // onDrop: a row taken away, when more than the list changes   // axes: the stored index each box shows (lib/size.ts)   // plain: the box without its slider
 
-export function ParamField({ scope, param: p, value, onChange, hint, plain, axes }: Props) {
+export function ParamField({ scope, param: p, value, onChange, hint, plain, axes, onDrop }: Props) {
   const { t } = useTranslation()
   const key = `${scope}.${p.name}`, id = `p_${p.name}`
   const v = value === undefined ? p.default : value
@@ -52,7 +52,7 @@ export function ParamField({ scope, param: p, value, onChange, hint, plain, axes
       </div>
     )
   } else if (p.type in LISTS) {
-    input = <ListField kind={p.type} value={(Array.isArray(v) ? v : []) as unknown[]} onChange={onChange} shown={shown} typed={typed} label={label} />
+    input = <ListField kind={p.type} value={(Array.isArray(v) ? v : []) as unknown[]} onChange={onChange} onDrop={onDrop} shown={shown} typed={typed} label={label} />
   } else if (!FORM.has(p.type)) input = <p className="text-xs text-muted-foreground">{t('notYet')}</p>
   else if (p.type === 'bool') input = <Switch id={id} aria-describedby={described} checked={!!v} onCheckedChange={onChange} />
   else if (p.type === 'choice')
@@ -125,11 +125,11 @@ export function ParamField({ scope, param: p, value, onChange, hint, plain, axes
 
 // A list a form can show whole: part names (labels), positions (chips), points [u, v] and lines [[x, y, z], [x, y, z]].
 // Each entry can be taken out; a position, a point or a line can be typed in. Lengths in the unit on show.
-function ListField({ kind, value, onChange, shown, typed, label }: {
-  kind: string; value: unknown[]; onChange: (v: unknown) => void; shown: (mm: number) => number; typed: (x: number) => number; label: string
+function ListField({ kind, value, onChange, onDrop, shown, typed, label }: {
+  kind: string; value: unknown[]; onChange: (v: unknown) => void; onDrop?: (i: number) => void; shown: (mm: number) => number; typed: (x: number) => number; label: string
 }) {
   const { t } = useTranslation()
-  const drop = (i: number) => onChange(value.filter((_, k) => k !== i))
+  const drop = (i: number) => (onDrop ? onDrop(i) : onChange(value.filter((_, k) => k !== i)))
   const cross = (i: number, what: string) => (
     <Button variant="ghost" size="icon" className="size-6 shrink-0 cursor-pointer" aria-label={t('removeItem', { item: what })} onClick={() => drop(i)}><X className="size-3.5" /></Button>
   )

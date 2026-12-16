@@ -49,3 +49,19 @@ test('handles: a curve point dropped is read back into its plane, in order', asy
 test('curve: a click on a branch takes it away', () => {
   assert.deepEqual(pointAt(plan, 'curve', from({ branches: [[[0, 0, -7], [0, 0, -20]]] }), [0, 1, -15], 'R-1'), { branches: [] })
 })
+
+test('a line taken away takes its parts\' edits; a later one\'s move down a number', async () => {
+  const { dropLine } = await import('./points.ts')
+  const v = from({ branches: [[[0, 0, 0], [1, 1, 1]], [[2, 2, 2], [3, 3, 3]], [[4, 4, 4], [5, 5, 5]]],
+    offset: { 'R1-2': 1, 'R2-1': 2, 'R3-4': 3, 'J-3': 4, 'B-1-3': 5, 'B-2-3': 6, 'X-1': 7 }, skip: ['R2-5', 'R3-1'] })
+  assert.deepEqual(dropLine(plan, v, 'branches', 1), {
+    branches: [[[0, 0, 0], [1, 1, 1]], [[4, 4, 4], [5, 5, 5]]],
+    offset: { 'R1-2': 1, 'R2-4': 3, 'J-2': 4, 'B-1-2': 5, 'X-1': 7 }, skip: ['R2-1'],
+  })
+})
+
+test('a whole radial axis moved stays on the plane the others share', async () => {
+  const { moveLine } = await import('./points.ts')
+  const two = { ...plan, axes3d: [[[0, 0, -30], [0, 0, 30]], [[20, 0, -30], [20, 0, 30]], [[-20, 0, -30], [-20, 0, 30]]] } as Plan
+  assert.deepEqual((moveLine(two, 'radial', from({}), 'axes', 1, [5, 8, 2]).axes as number[][][])[1], [[25, 0, -28], [25, 0, 32]])
+})

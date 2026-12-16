@@ -7,6 +7,7 @@ import { ParamField } from '@/components/ParamField'
 import { SizingField } from '@/components/SizingField'
 import { SpacingGraph } from '@/components/SpacingGraph'
 import { widths } from '@/lib/spacing'
+import { dropLine } from '@/lib/points'
 import { TechniquePicker } from '@/components/TechniquePicker'
 import { Separator } from '@/components/ui/separator'
 import type { Plan } from '@/lib/plan'
@@ -87,7 +88,9 @@ export function SettingsSidebar({ modes, mode, onMode, source, plan, onChoose, v
             ? <SizingField scale={scale} size={size} values={values} set={set} hint={plan?.bbox} axes={axes} />
             : p.type === 'curve' ? spacing(p)
             : <ParamField scope={scope(p)} param={p} value={values[p.name]} onChange={v => set(p.name, v)}
-                {...(p.name === 'size' ? { hint: plan?.bbox, axes } : {})} />}
+                {...(p.name === 'size' ? { hint: plan?.bbox, axes } : {})}
+                {...(plan && (p.name === 'axes' || p.name === 'branches')   // its parts' own edits go with it (lib/points.ts)
+                  ? { onDrop: (i: number) => { for (const [k, v] of Object.entries(dropLine(plan, value, p.name, i))) set(k, v) } } : {})} />}
         </div>
       )
     })

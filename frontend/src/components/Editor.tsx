@@ -14,7 +14,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip
 import { ViewBar } from '@/components/ViewBar'
 import { EDGE, LOOK, Viewer3D, type Edits, type Look, type Tool } from '@/components/Viewer3D'
 import { sentence, ui } from '@/i18n'
-import { handles, moveHandle, pointAt } from '@/lib/points'
+import { handles, moveHandle, moveLine, pointAt } from '@/lib/points'
 import { edgeKind, faceTriangles, sliceCentre, synthetic, toFile, type Plan, type Pt, type Slice } from '@/lib/plan'
 import type { Said } from '@/lib/say'
 
@@ -72,6 +72,7 @@ function Editor({ plan, model, showModel, mode, params, values, set, messages, s
     moved,
     handles: tool === 'points' && plan && !plan.partial ? handles(plan, mode, value) : [],
     onHandle: (id, P) => { if (plan) set(moveHandle(plan, mode, value, id, P)) },
+    onLine: (name, i, by) => { if (plan) set(moveLine(plan, mode, value, name, i, by)) },
     onPoint: (P, label, shift) => {
       const changes = plan && pointAt(plan, mode, value, P, label, shift)
       if (changes) set(changes)

@@ -84,9 +84,8 @@ export function pointAt(plan: Seen, mode: string, value: (name: string) => unkno
   if (mode === 'radial') return { axes: parallelAxis(plan, (value('axes') as number[][][]) ?? [], P) }
   if (mode === 'curve' && plan.axes && plan.mid) {
     const near = Math.max(...plan.bbox) * 0.04, branches = (value('branches') as number[][][]) ?? []
-    // shortcut: the parts' own edits (offset, tilt…) keep their labels, so a later branch's go to the one before it; the original renumbered them
     const b = branches.findIndex(([s0, e0]) => toSegment(P, s0, e0) < near)   // a click on a branch takes it away
-    if (b >= 0) return { branches: branches.filter((_, k) => k !== b) }
+    if (b >= 0) return dropLine(plan, value, 'branches', b)
     const idx = PLANE_IDX[String(value('plane') ?? 'xz')] ?? PLANE_IDX.xz, Q = P.map((v, i) => v - plan.mid![i])
     const pt = idx.map(i => r1(dot(Q, plan.axes![i])))
     const now = (value('curve') as number[][])?.length ? (value('curve') as number[][]) : plan.curve_pts ?? []
@@ -100,7 +99,6 @@ export function pointAt(plan: Seen, mode: string, value: (name: string) => unkno
 
 // ---- handles: the points the points tool lets you drag in the 3D view (a radial axis's ends, the curve's points, a
 // branch's ends), each with where it is now; `moveHandle` says what a drop at P sets.
-// shortcut: ends only; the original page also dragged a whole axis by its line
 export type Handle = { id: string; at: Pt; kind: 'axis' | 'curve' | 'branch' }
 const lines = (plan: Seen, value: (n: string) => unknown, name: string) =>
   (((value(name) as number[][][])?.length ? value(name) : plan.axes3d) ?? []) as number[][][]
@@ -140,4 +138,35 @@ export function moveHandle(plan: Seen, mode: string, value: (n: string) => unkno
   }
   list[i][e] = rnd(to)
   return { [name]: list }
+}
+
+// A whole axis or branch moved by `by` (mm), both ends: a radial one onto the plane the other axes share, so the spine
+// through every axis survives the drag.
+export function moveLine(plan: Seen, mode: string, value: (n: string) => unknown, name: string, i: number, by: number[]): Values {
+  const list = lines(plan, value, name).map(l => l.map(q => rnd(q)))
+  const sp = mode === 'radial' ? sharedPlane(list.filter((_, k) => k !== i).flat(), plan.bbox, add(list[i][0], by)) : null
+  list[i] = list[i].map(q => { const P = add(q, by); return rnd(sp ? add(P, sp[0], -dot(sub(P, sp[1]), sp[0])) : P) })
+  return { [name]: list }
+}
+
+// Line i (a radial axis or a curve branch) taken away with the per-part edits made for its parts: a later line's parts
+// move down a number (R3-2 → R2-2, J-4 → J-3, B-2-4 → B-2-3) and their edits go with them; its own are dropped.
+const PER_PART = ['offset', 'tilt', 'roll', 'thick', 'wall', 'cut_shift', 'pivot', 'grow']
+export function dropLine(plan: Seen, value: (n: string) => unknown, name: string, i: number): Values {
+  const n = i + 1, re = (x: number) => (x > n ? x - 1 : x)
+  const rename = (l: string): string | null => {
+    let m = l.match(/^(J-|[RK])(\d+)(-.*)?$/)
+    if (m) return +m[2] === n ? null : m[1] + re(+m[2]) + (m[3] ?? '')
+    m = l.match(/^B-(\d+)-(\d+)$/)
+    if (m) return +m[1] === n || +m[2] === n ? null : `B-${re(+m[1])}-${re(+m[2])}`
+    return l
+  }
+  const out: Values = { [name]: lines(plan, value, name).filter((_, k) => k !== i) }
+  for (const k of PER_PART) {
+    const v = value(k) as Record<string, unknown> | undefined
+    if (v && Object.keys(v).length) out[k] = Object.fromEntries(Object.entries(v).flatMap(([l, x]) => { const r = rename(l); return r ? [[r, x]] : [] }))
+  }
+  const skip = value('skip') as string[] | undefined
+  if (skip?.length) out.skip = skip.flatMap(l => { const r = rename(l); return r ? [r] : [] })
+  return out
 }

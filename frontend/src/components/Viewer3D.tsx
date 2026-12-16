@@ -254,53 +254,76 @@ export type Edits = {
   removed: Pt[][]; onRestore: (i: number) => void
   onPoint: (P: Pt, slice: string, shift: boolean) => void   // the points tool, or Alt+click: a point put or taken where the model was clicked
   handles: Handle[]; onHandle: (id: string, P: Pt) => void   // the points tool: ends and points to drag (lib/points.ts)
+  onLine: (name: string, i: number, by: Pt) => void            // …and a whole axis or branch, moved by `by`
   // a part being slid, before it is cut again: along its normal (offset, mm) or turned about its middle (tilt, roll, °)
   moved?: { label: string; k: 'offset' | 'tilt' | 'roll'; by: number; pivot: Pt } | null
 }
 
-// The points tool's handles: a sphere a point, the axes and branches drawn between their ends. A drag moves the sphere
-// on a plane facing the camera through its centre (orbit to reach the third direction); the drop is what is kept.
+// The points tool's handles: a sphere a point, the axes and branches drawn between their ends. A drag moves a sphere —
+// or a whole axis or branch, by its line — on a plane facing the camera through where it was taken (orbit to reach the
+// third direction); the drop is what is kept.
 const HUE = { axis: '#f5b84a', curve: '#4f8cff', branch: '#5fcf80' }
-function Handles({ plan, handles, onHandle }: { plan: Plan; handles: Handle[]; onHandle: Edits['onHandle'] }) {
+const UP = new THREE.Vector3(0, 1, 0)
+type Drag = { id: string; plane: THREE.Plane; from: THREE.Vector3; by: Pt }
+function Handles({ plan, handles, onHandle, onLine }: { plan: Plan; handles: Handle[]; onHandle: Edits['onHandle']; onLine: Edits['onLine'] }) {
   const { t } = useTranslation()
   const { camera } = useThree()
-  const [drag, setDrag] = useState<{ id: string; at: Pt; plane: THREE.Plane } | null>(null)
-  const [hover, setHover] = useState<string | null>(null)
+  const [drag, setDrag] = useState<Drag | null>(null)
+  const [hover, setHover] = useState<{ id: string; at: Pt; kind: Handle['kind'] | 'line' } | null>(null)
   const r = Math.max(...plan.bbox) * 0.018
-  const at = (h: Handle) => (drag?.id === h.id ? drag.at : h.at)
+  const lineOf = (h: Handle) => h.id.replace(/:\d+$/, '')
+  const moving = (h: Handle) => drag && (drag.id === h.id || drag.id === lineOf(h))
+  const at = (h: Handle): Pt => (moving(h) ? (h.at.map((v, k) => v + drag!.by[k]) as Pt) : h.at)
   const ends = new Map<string, Handle[]>()
-  for (const h of handles) if (h.kind !== 'curve') { const k = h.id.replace(/:\d+$/, ''); ends.set(k, [...(ends.get(k) ?? []), h]) }
+  for (const h of handles) if (h.kind !== 'curve') ends.set(lineOf(h), [...(ends.get(lineOf(h)) ?? []), h])
+  // the pointer, the same for a sphere and a line: press takes, move slides, release keeps
+  const grip = (id: string, done: (by: Pt) => void) => ({
+    onPointerDown: (e: ThreeEvent<PointerEvent>) => {
+      if (e.button !== 0) return
+      e.stopPropagation(); (e.target as Element).setPointerCapture(e.pointerId)
+      setDrag({ id, from: e.point.clone(), by: [0, 0, 0], plane: new THREE.Plane().setFromNormalAndCoplanarPoint(camera.getWorldDirection(new THREE.Vector3()), e.point) })
+    },
+    onPointerMove: (e: ThreeEvent<PointerEvent>) => {
+      if (drag?.id !== id) return
+      e.stopPropagation()
+      const P = e.ray.intersectPlane(drag.plane, new THREE.Vector3())
+      if (P) setDrag({ ...drag, by: P.sub(drag.from).toArray() as Pt })
+    },
+    onPointerUp: (e: ThreeEvent<PointerEvent>) => {
+      if (drag?.id !== id) return
+      e.stopPropagation(); (e.target as Element).releasePointerCapture(e.pointerId)
+      if (Math.hypot(...drag.by) > 1e-6) done(drag.by)
+      setDrag(null)
+    },
+    onClick: (e: ThreeEvent<MouseEvent>) => e.stopPropagation(),
+  })
   return (
     <group>
-      {[...ends.values()].map(([a, b]) => b && <Line key={a.id} points={[at(a), at(b)]} color={HUE[a.kind]} lineWidth={2} dashed dashSize={r * 1.5} gapSize={r} depthTest={false} renderOrder={3} />)}
+      {[...ends.entries()].map(([key, [a, b]]) => {
+        if (!b) return null
+        const A = vec(at(a)), B = vec(at(b)), d = B.clone().sub(A), lit = hover?.id === key || drag?.id === key
+        return (
+          <group key={key}>
+            <Line points={[at(a), at(b)]} color={HUE[a.kind]} lineWidth={lit ? 4 : 2} dashed={!lit} dashSize={r * 1.5} gapSize={r} depthTest={false} renderOrder={3} />
+            <mesh position={A.clone().lerp(B, 0.5)} quaternion={new THREE.Quaternion().setFromUnitVectors(UP, d.clone().normalize())}
+              onPointerOver={e => { e.stopPropagation(); setHover({ id: key, at: [e.point.x, e.point.y, e.point.z], kind: 'line' }) }} onPointerOut={() => setHover(null)}
+              {...grip(key, by => { const [name, i] = key.split(':'); onLine(name, +i, by) })}>
+              <cylinderGeometry args={[r * 0.7, r * 0.7, Math.max(d.length() - 2.4 * r, r), 8]} />
+              <meshBasicMaterial transparent opacity={0} depthWrite={false} />
+            </mesh>
+          </group>
+        )
+      })}
       {handles.map(h => (
         <mesh key={h.id} position={at(h)} renderOrder={4}
-          onPointerOver={e => { e.stopPropagation(); setHover(h.id) }} onPointerOut={() => setHover(null)}
-          onPointerDown={e => {
-            if (e.button !== 0) return
-            e.stopPropagation(); (e.target as Element).setPointerCapture(e.pointerId)
-            const n = camera.getWorldDirection(new THREE.Vector3())
-            setDrag({ id: h.id, at: h.at, plane: new THREE.Plane().setFromNormalAndCoplanarPoint(n, vec(h.at)) })
-          }}
-          onPointerMove={e => {
-            if (drag?.id !== h.id) return
-            e.stopPropagation()
-            const P = e.ray.intersectPlane(drag.plane, new THREE.Vector3())
-            if (P) setDrag({ ...drag, at: [P.x, P.y, P.z] })
-          }}
-          onPointerUp={e => {
-            if (drag?.id !== h.id) return
-            e.stopPropagation(); (e.target as Element).releasePointerCapture(e.pointerId)
-            if (drag.at !== h.at) onHandle(h.id, drag.at)
-            setDrag(null)
-          }}
-          onClick={e => e.stopPropagation()}>
-          <sphereGeometry args={[hover === h.id || drag?.id === h.id ? r * 1.35 : r, 20, 14]} />
+          onPointerOver={e => { e.stopPropagation(); setHover({ id: h.id, at: h.at, kind: h.kind }) }} onPointerOut={() => setHover(null)}
+          {...grip(h.id, by => onHandle(h.id, h.at.map((v, k) => v + by[k]) as Pt))}>
+          <sphereGeometry args={[hover?.id === h.id || drag?.id === h.id ? r * 1.35 : r, 20, 14]} />
           <meshBasicMaterial color={HUE[h.kind]} depthTest={false} transparent opacity={0.95} />
         </mesh>
       ))}
-      {hover && !drag && <Html position={handles.find(h => h.id === hover)?.at} center style={{ pointerEvents: 'none', transform: 'translateY(-1.6rem)' }}>
-        <span className="rounded bg-card px-1.5 py-0.5 text-xs whitespace-nowrap text-card-foreground shadow">{t(`handle.${handles.find(h => h.id === hover)?.kind}`)}</span>
+      {hover && !drag && <Html position={hover.at} center style={{ pointerEvents: 'none', transform: 'translateY(-1.6rem)' }}>
+        <span className="rounded bg-card px-1.5 py-0.5 text-xs whitespace-nowrap text-card-foreground shadow">{t(`handle.${hover.kind === 'line' ? (hover.id.startsWith('axes') ? 'axisLine' : 'branchLine') : hover.kind}`)}</span>
       </Html>}
     </group>
   )
@@ -402,7 +425,7 @@ function Scene({ plan, tool, edits, look }: { plan: Plan; tool: Tool; edits: Edi
   return (
     <>
       <Parts plan={plan} lit={tool === 'select' ? (edits.selected ?? hoverPart) : tool === 'points' ? hoverPart : null} handlers={handlers} moved={edits.moved} look={tool === 'select' ? look : LOOK} />
-      {tool === 'points' && <Handles plan={plan} handles={edits.handles} onHandle={edits.onHandle} />}
+      {tool === 'points' && <Handles plan={plan} handles={edits.handles} onHandle={edits.onHandle} onLine={edits.onLine} />}
       {tool === 'seams' && plan.edges3d && <EdgeLines plan={plan} seams={painting ?? edits.seams} hover={hoverEdge} />}
       {tool === 'faces' && plan.faces3d && <FaceLayer plan={plan} tris={tris} selected={edits.faces} removed={edits.removed} onRestore={edits.onRestore} />}
     </>
