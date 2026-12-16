@@ -207,7 +207,7 @@ class FoldedSlice(Slice):
     taken_tabs: int = -1
     thin: list = field(default_factory=list)        # printed: the glue tabs, printed only as thick as the hinge skin
     seam_tags: list = field(default_factory=list)   # printed: [(x, y, number)] a seam number with no room on the panel, on a tag
-                                                    # beside it (core.solid) at (x, y), out from its seam, where the nester keeps room
+                                                    # beside it (lamina.core.solid) at (x, y), out from its seam, where the nester keeps room
     thin_t: float = 0.0                             # … and that thickness
     tab_t: list = field(default_factory=list)       # the thickness of each of `tab_facets` when it is not the sheet's (a thin printed tab)
     facet_t: list | None = None                     # per facet, that thickness or None
@@ -218,7 +218,7 @@ class FoldedSlice(Slice):
     papers: list | None = None                      # per facet, (the pane over its window in the facet's frame, its thickness, how far its outer face lies from the facet's) or None
 
     def piece_extra(self, pc):
-        """What a folded panel carries beyond its outline. Printed, for core.solid to cut: a groove per fold and mitred
+        """What a folded panel carries beyond its outline. Printed, for lamina.core.solid to cut: a groove per fold and mitred
         seam edge, and its glue tabs with the thickness they keep. And where its fold and seam edges lie on the sheet,
         for the page to mark and pick. (A folded net is one piece.)"""
         return {**({"grooves": [g.json() for g in self.grooves]} if self.grooves else {}), **({"rails": [r.json() for r in self.rails]} if self.rails else {}),
@@ -549,7 +549,7 @@ class Folded(Mode):
                     s.back = d                            # holes, slots and numbers are measured from the new edge
         self.corners(owner)
 
-        def small(geom):                                      # as core.checks reads a part: any region too small or too thin
+        def small(geom):                                      # as lamina.core.checks reads a part: any region too small or too thin
             return geom.is_empty or any(max(d) < p["min_part"] or min(d) < p["min_feature"] for d in map(min_dims, geom.geoms))
         for sl in slices:
             trims = [g for f in sl.pn.faces for g in self.face_trims.get(f, ())]
@@ -691,7 +691,7 @@ class Folded(Mode):
             if sl.facets:
                 sl.facets = [(self.sunk(M), g) for M, g in sl.facets]
         if self.hinged and slices:
-            try:                                              # core.solid cuts the grooves with it; the browser build has no wheel for it
+            try:                                              # lamina.core.solid cuts the grooves with it; the browser build has no wheel for it
                 import manifold3d  # noqa: F401
             except ImportError:                               # a note: nothing is wrong with the model (Marcel, bug 079)
                 ctx.notes_extra = " · ".join(x for x in [ctx.notes_extra, "this build cannot cut the fold grooves into the print files "
@@ -1128,7 +1128,7 @@ class Folded(Mode):
         rot = math.degrees(math.atan2(d[1], d[0])) % 180
         if rot > 90:
             rot -= 180                                                      # never upside down in the panel's frame
-        # A printed panel's number is cut into the panel as its name is (core.solid), PRINT_MARK tall, the least whose
+        # A printed panel's number is cut into the panel as its name is (lamina.core.solid), PRINT_MARK tall, the least whose
         # strokes print; never on a tab, which prints only as thick as the hinge skin; and as far off a fold as its
         # groove opens on the face (up to the sheet's thickness, at a right-angle fold)
         printed = p["printed"]

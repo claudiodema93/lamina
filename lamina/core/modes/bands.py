@@ -1,6 +1,6 @@
 """Band lattice: the model cut into rings — bands — along any of x, y and z, half-lapped where two bands cross.
 
-Each band is a section with only a wall left inside its outline (core/ring.py). Where two bands cross, the line their
+Each band is a section with only a wall left inside its outline (lamina/core/ring.py). Where two bands cross, the line their
 planes meet on runs through both walls in short stretches — usually two per pair, one on each side of the model —
 and each stretch is one joint: a slot in each band, from opposite ends, meeting in the middle (`notch_ratio`). Where
 the line runs along a wall instead of through it, the slot would split that wall lengthwise: such a band is first
@@ -22,7 +22,7 @@ else the band is cut along one joint's line up to its slot, the earlier band cla
 
 A puzzle tab mates only pressed in from above, and a band's piece arrives in its own plane, held there by its slots: so
 a later band's cuts are rejoined by a straight tongue along the way the later piece at the cut slides in, which needs
-the order the pieces go in. `lattice` cuts every band plainly, asks core/slidein.py for that order, cuts again with
+the order the pieces go in. `lattice` cuts every band plainly, asks lamina/core/slidein.py for that order, cuts again with
 the tongues, and checks the order once more on the pieces as cut — a piece that cannot get in is an error."""
 from __future__ import annotations
 import itertools
@@ -601,7 +601,7 @@ class Bands(Mode):
                               + "; ".join(f"{lab} {o:+.1f} mm, {why}" for lab, (o, why) in self.moved.items())))
 
     def parts(self, bands):
-        """Every band's pieces as core/slidein.py takes them, labelled as plan.build will label them, each with the ways
+        """Every band's pieces as lamina/core/slidein.py takes them, labelled as plan.build will label them, each with the ways
         it can slide in: inward along its joints with bands placed before it; where those leave it open (a joint solid
         right across, or none), either way along the lines of its joints, or else of its band's. A joint is held by
         the piece its slot is cut in — two, where a cut runs along the joint to the slot. A corner cut off
@@ -660,7 +660,7 @@ class Bands(Mode):
         other — sliding toward it, or along the cut — and no cut where neither can: straight across a curved wall,
         between pieces that slide in square to each other, a cut can face away from both. Nor where a piece, as it
         slides in, would pass through the band of a joint either side: the wall between two joints, cut there, swept
-        along each piece's way past those bands' strips as core/slidein.py sweeps them (a cut square across the wall
+        along each piece's way past those bands' strips as lamina/core/slidein.py sweeps them (a cut square across the wall
         near a joint whose band the other piece slides away from leaves a corner of that piece in the band's path)."""
         comps = list(b.raw.geoms); span = ctx.span
         reach = 2 * ctx.override("wall", b.label, ctx.p["ring_wall"]) + b.thickness

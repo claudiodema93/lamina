@@ -612,10 +612,10 @@ def n041_section(app):                      # the vase cut in half across y, the
     app.p.evaluate("() => { const s = document.querySelector('#section'); s.value = 0; s.dispatchEvent(new Event('input', {bubbles: true})) }")
 
 
-def n041_kerf_test(app):                    # the new row in Export step 1, over the sheet it cuts (drawn by core.calibrate)
+def n041_kerf_test(app):                    # the new row in Export step 1, over the sheet it cuts (drawn by lamina.core.calibrate)
     sys.path.insert(0, str(ROOT))
-    from core.calibrate import kerf_items
-    from core.export import svg_doc
+    from lamina.core.calibrate import kerf_items
+    from lamina.core.export import svg_doc
     app.example("vase", "stacked")
     app.tab("export")
     row = app.grab("#x_fit", [("#kerf_go a", "")])   # no label: above the ring it hides the fit test's row, and the row says "kerf test"
@@ -892,7 +892,7 @@ def n043_split_joints(app):                 # the cube's 180 mm layer split on a
     sys.path.insert(0, str(ROOT))
     from shapely.affinity import translate
     from shapely.geometry import LineString, Polygon, box
-    from core.plan import build
+    from lamina.core.plan import build
     S, PULL, WIN, OX, GAP = 7.2, 3.0, (40, 26), 6, 12        # px per mm; mm each piece is moved off the cut; window in mm; page margin and gap in px
     BLUE, ORANGE = "#0072B2", "#E69F00"
     cube = ROOT / "examples" / "cube.stl"
@@ -1107,7 +1107,7 @@ def travel_picture(plan, items, words, width=440):   # one sheet from the export
 
 def n043_cut_path(app):                     # the vase's sheet, its cut order before (the plan's order) and now (the file's)
     sys.path.insert(0, str(ROOT))
-    from core import export
+    from lamina.core import export
     app.example("vase", "stacked")
     plan = app.p.evaluate("() => __t.plan()")
     keep = export.travel_order
@@ -1145,8 +1145,8 @@ def n043_fewer_points(app):                 # the bowl's outline close up, built
     import os
     sys.path.insert(0, str(ROOT))
     os.environ["LAMINA_NO_REUSE"] = "1"      # a slice is not taken from an earlier run with the other tolerance
-    from core import geometry
-    from core.plan import build
+    from lamina.core import geometry
+    from lamina.core.plan import build
     rings = {}
     for tol in (0.0001, 0.02):               # 0.4.2's tolerance, then 0.4.3's
         geometry.SECTION_TOLERANCE = tol
@@ -1198,10 +1198,10 @@ def n043_full_hd(app):                      # the video link ringed on the Expor
     save("0.4.3-full-hd", out)
 
 
-def n043_band_fit_test(app):                # the sphere's band lattice: the Export tab's fit test row, over the sheet it cuts (core.solid.fit_plan)
+def n043_band_fit_test(app):                # the sphere's band lattice: the Export tab's fit test row, over the sheet it cuts (lamina.core.solid.fit_plan)
     sys.path.insert(0, str(ROOT))
-    from core.export import items_for_sheet, svg_doc
-    from core.solid import fit_plan
+    from lamina.core.export import items_for_sheet, svg_doc
+    from lamina.core.solid import fit_plan
     app.example("sphere", "bands")
     app.tab("export")
     row = app.grab("#x_fit", [("#dlfit a", "")])

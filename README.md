@@ -157,7 +157,7 @@ open a new terminal, or start it with `uv tool run lamina3d`.
 git clone https://github.com/marcelfarres/lamina.git
 cd lamina
 uv sync                                          # add --extra cad for STEP / BREP import
-uv run uvicorn web.app:app --reload --port 8000  # then open http://localhost:8000
+uv run uvicorn lamina.web.app:app --reload --port 8000  # then open http://localhost:8000
 ```
 
 ### Or run it as a server
@@ -281,13 +281,13 @@ Without Docker, set `LAMINA_LIBRARY` to the folder before Lamina starts; the fol
 a clone, on macOS and Linux (or `lamina3d` in place of `uv run uvicorn …` for the installed tool):
 
 ```bash
-LAMINA_LIBRARY=~/lamina-projects uv run uvicorn web.app:app --port 8000
+LAMINA_LIBRARY=~/lamina-projects uv run uvicorn lamina.web.app:app --port 8000
 ```
 
 Windows (PowerShell):
 
 ```powershell
-$env:LAMINA_LIBRARY="$HOME\lamina-projects"; uv run uvicorn web.app:app --port 8000
+$env:LAMINA_LIBRARY="$HOME\lamina-projects"; uv run uvicorn lamina.web.app:app --port 8000
 ```
 
 ### Updating
@@ -369,14 +369,14 @@ it ([examples/presets.json](examples/presets.json) — the shape standing the ri
 test keeps that true). The same pipeline runs headless, so it can be scripted:
 
 ```bash
-uv run python -m core.plan examples/egg.stl --mode interlocked --set nx=5 ny=4 thickness=3 --out out/egg
-uv run python -m core.export out/egg.json --out out/egg_cut --fmt svg dxf pdf eps --labels
-uv run python -m core.export out/egg.json --out out/egg_pieces --per-piece                  # one file per part
-uv run python -m core.solid out/egg.json --out out/egg.stl                                  # assembled solid; --part X-3 for one part
-uv run python -m core.solid out/egg.json --out out/egg.step                                 # the same as STEP: true solids for CAD
-uv run python -m core.solid out/egg.json --out out/egg.step --body                          # one solid: the whole model fused
-uv run python -m core.solid out/egg.json --proto out/egg_proto --scale 0.5 --labels groove  # scaled 3D-print prototype set
-uv run python -m core.plan examples/egg.stl --mode folded --list-params                     # every parameter with its help text
+uv run python -m lamina.core.plan examples/egg.stl --mode interlocked --set nx=5 ny=4 thickness=3 --out out/egg
+uv run python -m lamina.core.export out/egg.json --out out/egg_cut --fmt svg dxf pdf eps --labels
+uv run python -m lamina.core.export out/egg.json --out out/egg_pieces --per-piece                  # one file per part
+uv run python -m lamina.core.solid out/egg.json --out out/egg.stl                                  # assembled solid; --part X-3 for one part
+uv run python -m lamina.core.solid out/egg.json --out out/egg.step                                 # the same as STEP: true solids for CAD
+uv run python -m lamina.core.solid out/egg.json --out out/egg.step --body                          # one solid: the whole model fused
+uv run python -m lamina.core.solid out/egg.json --proto out/egg_proto --scale 0.5 --labels groove  # scaled 3D-print prototype set
+uv run python -m lamina.core.plan examples/egg.stl --mode folded --list-params                     # every parameter with its help text
 ```
 
 ## What it does
@@ -504,7 +504,7 @@ does not slip through. It carries the most signal for stacked and folded work; d
 - **Holding bridges** (`bridges`, `bridge_width`): a few short stretches of each outline left uncut, so a part stays
   in the sheet while the rest is cut and is snapped out by hand afterwards. They sit on straight edges, spread evenly,
   and never on a slot, a tab, a tooth or the end of a fold: the outline's shape shows where those are
-  (`core/bridges.py`). The gap in the cut is the width plus the kerf, so the material left is the width asked for.
+  (`lamina/core/bridges.py`). The gap in the cut is the width plus the kerf, so the material left is the width asked for.
   Off by default.
 - **Identical pieces once**: in per-piece mode a shape that occurs several times is exported one time, with the
   quantity last in the file name and on the label. A per-piece file is named design, part, material, thickness,
@@ -550,7 +550,7 @@ does not slip through. It carries the most signal for stacked and folded work; d
   **cut-file fit test** (Downloads) is at 1:1 for the real machine and predicts the model's fit; the **print fit test**
   (Prototyping) dials in the print's own **print slot offset**, in printed millimetres whatever the scale, which the
   prototype set uses in place of the job's.
-- **Kerf test** (Export tab, step 1, for a laser, plasma or knife; `core/calibrate.py`): seven squares and a plate
+- **Kerf test** (Export tab, step 1, for a laser, plasma or knife; `lamina/core/calibrate.py`): seven squares and a plate
   with seven square holes, each pair drawn for one kerf around the job's (0.05 mm steps for a laser, 0.25 for a
   plasma). The square grows by half the kerf and its hole shrinks by half, as Lamina compensates a part, so cut with
   the true kerf that pair comes out exactly to size and fits snug. Its value is the kerf to type in.
@@ -686,12 +686,12 @@ and in the browser version.
 flowchart LR
     subgraph IN["1 – 4 · slice and check"]
         direction TB
-        APP["web/static/index.html: the form and the live three.js view<br/>→ web/app.py (FastAPI), or the CLI: python -m core.plan<br/>→ core/plan.py · build()"]
-        S1["1 · Load the model<br/>core/mesh.py: load, size, mend, keep for the next slice<br/>core/remesh.py: modify form"]
-        S2["2 · Place slices and slots<br/>core/modes/*.py: one file per technique<br/>→ Slice objects: a frame + cuts (+ facets)"]
-        S3["3 · Section<br/>core/geometry.py: mesh section → shapely polygons<br/>cuts taken out, slivers left out"]
-        S4["4 · Check<br/>core/checks.py: physical checks, one-click fixes"]
-        HELP[["used by the techniques in step 2<br/>core/notch.py: slots where families cross<br/>core/unfold.py: mesh → flat panels<br/>core/ring.py, core/ringcut.py: rings, bands<br/>core/slidein.py: the order band pieces go in<br/>core/modes/connectors.py: dowels, pegs, spacers"]]
+        APP["web/static/index.html: the form and the live three.js view<br/>→ lamina/web/app.py (FastAPI), or the CLI: python -m lamina.core.plan<br/>→ lamina/core/plan.py · build()"]
+        S1["1 · Load the model<br/>lamina/core/mesh.py: load, size, mend, keep for the next slice<br/>lamina/core/remesh.py: modify form"]
+        S2["2 · Place slices and slots<br/>lamina/core/modes/*.py: one file per technique<br/>→ Slice objects: a frame + cuts (+ facets)"]
+        S3["3 · Section<br/>lamina/core/geometry.py: mesh section → shapely polygons<br/>cuts taken out, slivers left out"]
+        S4["4 · Check<br/>lamina/core/checks.py: physical checks, one-click fixes"]
+        HELP[["used by the techniques in step 2<br/>lamina/core/notch.py: slots where families cross<br/>lamina/core/unfold.py: mesh → flat panels<br/>lamina/core/ring.py, lamina/core/ringcut.py: rings, bands<br/>lamina/core/slidein.py: the order band pieces go in<br/>lamina/core/modes/connectors.py: dowels, pegs, spacers"]]
         APP -- "model + parameters" --> S1 --> S2 --> S3 --> S4
         S1 -. "preview mesh" .-> APP
         S4 -- "a part floats, autofix = add:<br/>add a crossing slice, build again<br/>(the first build and 2 fix rounds at most)" --> S2
@@ -700,12 +700,12 @@ flowchart LR
 
     subgraph OUT["5 – 7 · cut and nest"]
         direction TB
-        S5["5 · Cut into pieces<br/>core/split.py: oversize parts get puzzle tabs<br/>a locked band: its technique cuts it (core/ringcut.py)"]
-        S6["6 · Nest on sheets<br/>core/nest.py: outline nesting<br/>core/nofit.py: where a part may go<br/>core/labels.py: where each label goes"]
-        S7["7 · Finish<br/>core/identical.py: one part in several copies<br/>coverage of the model measured"]
+        S5["5 · Cut into pieces<br/>lamina/core/split.py: oversize parts get puzzle tabs<br/>a locked band: its technique cuts it (lamina/core/ringcut.py)"]
+        S6["6 · Nest on sheets<br/>lamina/core/nest.py: outline nesting<br/>lamina/core/nofit.py: where a part may go<br/>lamina/core/labels.py: where each label goes"]
+        S7["7 · Finish<br/>lamina/core/identical.py: one part in several copies<br/>coverage of the model measured"]
         PLAN[("plan.json")]
-        EXP(["core/export.py<br/>SVG, DXF, PDF, EPS"])
-        SOL(["core/solid.py, core/step.py<br/>STL, 3MF, STEP"])
+        EXP(["lamina/core/export.py<br/>SVG, DXF, PDF, EPS"])
+        SOL(["lamina/core/solid.py, lamina/core/step.py<br/>STL, 3MF, STEP"])
         VIEW(["browser<br/>3D view"])
         S5 --> S6 --> S7 --> PLAN
         PLAN --> EXP
@@ -716,11 +716,11 @@ flowchart LR
     IN --> OUT
 ```
 
-- **`core/progress.py` times every stage.** The page shows each stage on its progress bar, and `plan.json` keeps the
+- **`lamina/core/progress.py` times every stage.** The page shows each stage on its progress bar, and `plan.json` keeps the
   times in `timing`.
 - **All geometry is computed in Python** (trimesh sections → shapely polygons). The browser only extrudes finished
   polygons; the STL export extrudes the same polygons with trimesh.
-- **A construction technique is one file** in `core/modes/` (see `interlocked.py`, about 50 lines): declare `Param`s and
+- **A construction technique is one file** in `lamina/core/modes/` (see `interlocked.py`, about 50 lines): declare `Param`s and
   return `Slice` objects (frame + thickness + optional clip + cuts, or a ready `raw` profile for synthetic parts).
   Sections, per-slice edits, checks, splitting, nesting, export and the web form are shared and automatic.
 - Labels follow Slicer: `Axis-Slice` (`X-3`, `Z-6`), split pieces `Axis-Slice-Part` (`X-3-1`).
@@ -769,10 +769,11 @@ After an upgrade, run `uv run playwright install chromium` again.
 
 ```bash
 uv run ruff check                       # lint (pyflakes, bugbear, bandit, pyupgrade); the test workflow runs it first
+uv run basedpyright                     # types: no error beyond the known ones in .basedpyright/baseline.json
 uv run pytest tests -n auto             # pipeline, nesting, checks, export, the web API, the browser build's code path,
                                         # and every slider end / choice / toggle of every technique (tests/test_params.py);
                                         # -n auto spreads it over every core: about 4 min on 12, 32 in one process
-uv run --with pytest-cov pytest --cov=core --cov=web --cov-report=term-missing   # coverage: 88 % of core + web
+uv run --with pytest-cov pytest --cov=lamina --cov-report=term-missing   # coverage: 88 % of lamina/
 uv run python tests/browser_env.py working-files/jobs   # the whole matrix without the compiled extras Pyodide lacks
 uv run playwright install chromium
 LAMINA_UI=1 uv run pytest tests/ui   # the app itself, driven like a person: every parameter, undo, no number cut off (20 min)
@@ -781,7 +782,7 @@ python deploy/build_site.py
 LAMINA_E2E=1 uv run pytest tests/test_e2e_site.py   # the built site, end to end, in Chromium
 uv run python tests/test_unfold.py      # folded-panel correctness: refold, area, seams, joints (a few minutes)
 uv run python tests/run_matrix.py       # regression matrix of model × mode × feature → working-files/matrix/contact.png
-uv run python -m core.testmodels examples/   # regenerate the synthetic example shapes
+uv run python -m lamina.core.testmodels examples/   # regenerate the synthetic example shapes
 uv run python scripts/media/record.py [scene …]   # re-record the landing-page stills and clips (needs node + ffmpeg)
 ```
 
@@ -792,7 +793,7 @@ the version people download.
 ## Folder layout
 
 ```text
-core/        planner, modes, unfold, notch, checks, nest, split, export, solid
+lamina/core/        planner, modes, unfold, notch, checks, nest, split, export, solid
 web/         FastAPI app + single-page UI: static/index.html (markup), static/js/ (one module per concern), static/app.css; vendored three.js
 examples/    38 test models: synthetic shapes, a scanned head, a porcelain horse statue, animals and the bunny (terms in examples/README.md)
 docs/        index.html + media/ (the GitHub Pages site), roadmap.md, folded-panels.md, original-slicer-reference.md
@@ -820,7 +821,7 @@ it writes to is one constant at the top of that file; a fork changes that line.
 
 ## Contributing
 
-Issues and pull requests are welcome. A new construction technique is one file in `core/modes/`; checks, nesting
+Issues and pull requests are welcome. A new construction technique is one file in `lamina/core/modes/`; checks, nesting
 and export come for free. Run the tests above before opening a pull request, and say which example and settings
 you checked the change on. A merged pull request is credited to you in the release notes of the version it ships
 in, and in the list below.

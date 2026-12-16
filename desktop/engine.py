@@ -10,12 +10,12 @@ def main():
     watch = "--exit-with-stdin" in sys.argv
     if watch:
         sys.argv.remove("--exit-with-stdin")
-    # web/app.py keeps jobs under the folder it starts in, and an installed app's own folder is not writable
+    # lamina/web/app.py keeps jobs under the folder it starts in, and an installed app's own folder is not writable
     data = sys.argv[1] if len(sys.argv) > 1 else "."
     os.makedirs(data, exist_ok=True)
     os.chdir(data)
     import uvicorn
-    from web.app import app
+    from lamina.web.app import app
 
     # bound here and handed to uvicorn, so the port printed is the one served: no window for another process to take it
     sock = socket.socket()

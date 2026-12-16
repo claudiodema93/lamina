@@ -4,7 +4,7 @@ or, for a band's piece that slides in, a straight tongue along the way it slides
 Shared by the band lattice (a locked band's cuts, and pieces too long) and stacked ring slices (pieces too long).
 The length of a piece is measured along the band — the stretch of its outline it takes — and a piece that does not
 fit the sheet is always cut further, whatever the limit, so a ring never reaches the sheet-sized strip cuts of
-core/split.py, which cut across the hollow. Each cut is placed clear of the slice's own cuts (slots, dowel holes) by
+lamina/core/split.py, which cut across the hollow. Each cut is placed clear of the slice's own cuts (slots, dowel holes) by
 `min_feature`, as near as it can to where it should be, and with a tab where one fits."""
 from __future__ import annotations
 import math

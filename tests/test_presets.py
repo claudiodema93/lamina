@@ -6,7 +6,7 @@ import pathlib
 import numpy as np
 import pytest
 
-from core.plan import build
+from lamina.core.plan import build
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 EXAMPLES = ROOT / "examples"

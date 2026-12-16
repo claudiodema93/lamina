@@ -2,7 +2,7 @@
 the kerf so it is typed in, not guessed.
 
 Seven squares and a plate with seven square holes, each pair drawn for one kerf value around the job's: the square
-grown by half of it and its hole shrunk by half of it, the way core.nest compensates a part. Cut with the real kerf K,
+grown by half of it and its hole shrunk by half of it, the way lamina.core.nest compensates a part. Cut with the real kerf K,
 the pair drawn for K comes out both exactly the nominal size, so its square fits its hole snug; pairs drawn for more
 than K do not go in, pairs for less are loose. The snug one names the kerf. Each square carries its value on it, each
 hole has its value under it.
@@ -52,7 +52,7 @@ def kerf_items(plan):
 
 
 def kerf_test(plan, out_dir, fmts=("svg", "dxf"), labels=True):
-    """The kerf test's files in `out_dir`, with a README.txt; returns the paths (as core.export.export does)."""
+    """The kerf test's files in `out_dir`, with a README.txt; returns the paths (as lamina.core.export.export does)."""
     out_dir = pathlib.Path(out_dir); out_dir.mkdir(parents=True, exist_ok=True)
     p = plan["params"]; u = p.get("units", "mm"); font = p.get("font", 4.0)
     items, W, H = kerf_items(plan)

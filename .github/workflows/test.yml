@@ -32,6 +32,9 @@ jobs:
           python-version: ${{ matrix.python }}    # over .python-version
       - run: uv sync --frozen
       - run: uv run ruff check
+      # no new type error (the known ones: .basedpyright/baseline.json). One Python, the repo's: the list is per version
+      - run: uv run basedpyright
+        if: matrix.python == '3.12' && matrix.os == 'ubuntu-latest'
       - run: uv run pytest tests -q -n auto     # every core (pytest-xdist): 32 min in one process, 4 on 12 cores
 
   # The app in a real browser: every parameter driving the slicer, the tables, undo, and nothing on screen cut off

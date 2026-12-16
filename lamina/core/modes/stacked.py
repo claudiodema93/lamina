@@ -242,7 +242,7 @@ class Stacked(Mode):
 
     def cut(self, ctx, sl):
         """plan.build's hook: a ring slice longer than `max_length`, or too big for the sheet, cut across its wall into
-        pieces (core/ringcut.py) — or None for the usual splitting. With `split_joint` marks, each cut is a butt joint
+        pieces (lamina/core/ringcut.py) — or None for the usual splitting. With `split_joint` marks, each cut is a butt joint
         with its marks at the middle of the wall."""
         if getattr(sl, "ring", None) is None:           # a solid slice, a peg or spacer, a plaque's plate
             return None

@@ -1,5 +1,5 @@
 """The geometry of the polygon nester, which knows nothing of pieces: a part cut into convex pieces, the Minkowski sums
-that make the no-fit polygons, and `Sheet`, one sheet's raster and no-fit cache (see core/nest.py)."""
+that make the no-fit polygons, and `Sheet`, one sheet's raster and no-fit cache (see lamina/core/nest.py)."""
 from __future__ import annotations
 import math
 import threading

@@ -90,7 +90,7 @@ export function folderStore(dir){
 // server that hangs cannot hold the library's queue for ever.
 // ponytail: fixed times, so a project of hundreds of MB over a slow link times out; one that grows with the size if that matters
 export const WAIT={list:20000,file:60000};
-// the folder the server keeps (web/app.py's api/library): info is api/project's `library`, {name, problem}. The server
+// the folder the server keeps (lamina/web/app.py's api/library): info is api/project's `library`, {name, problem}. The server
 // checks a write's condition and a removeIf under its lock. `problem` is what the server says is wrong with its folder
 // ('' when nothing), as of the last listing, for the folder line: a write it refuses rejects with its own reason (a 503
 // for one file is not the folder's trouble, and would hide the line's buttons until the next listing)

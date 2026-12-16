@@ -1,6 +1,6 @@
 """Construction-technique plug-ins.
 
-To add a mode: create core/modes/<name>.py with a subclass of Mode, decorate it with @register.
+To add a mode: create lamina/core/modes/<name>.py with a subclass of Mode, decorate it with @register.
 It declares its parameters (rendered automatically by the CLI and the web UI) and returns Slice objects
 with frames + cuts (or a ready-made profile for synthetic parts such as pegs, spacers, strips, ribs, panels).
 Everything downstream (sections, checks, splitting, packing, export, 3D data) is shared.

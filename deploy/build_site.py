@@ -1,5 +1,5 @@
 """Assemble the static site in _site/: the landing page (docs/) plus app/ — the UI and everything its Python needs to
-run in the browser (core + web zipped, the bundled models, the pure-Python packages pinned to uv.lock). Publish it
+run in the browser (the lamina package zipped, the bundled models, the pure-Python packages pinned to uv.lock). Publish it
 anywhere that serves files: GitHub Pages, a Hugging Face static Space, `python -m http.server`."""
 import json, os, pathlib, re, shutil, subprocess, zipfile
 
@@ -19,7 +19,7 @@ from sitemap import sitemap                                           # deploy/s
 py = app / "static" / "py"; py.mkdir()
 
 with zipfile.ZipFile(py / "core.zip", "w", zipfile.ZIP_DEFLATED) as z:
-    for f in [*ROOT.glob("core/**/*.py"), *ROOT.glob("web/*.py")]:
+    for f in ROOT.glob("lamina/**/*.py"):
         z.write(f, f.relative_to(ROOT))
 
 ex = py / "examples"; ex.mkdir()

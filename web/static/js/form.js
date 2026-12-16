@@ -149,7 +149,7 @@ $('#tabs').addEventListener('click',e=>{
 });
 $('#tabs').addEventListener('keydown',e=>{const t=e.target;if(!t.dataset.chip||e.key!=='Enter')return;const p=allParams().find(p=>p.name===t.dataset.chip);const raw=t.value.trim();if(!raw)return;
   const v=p.type==='chips'?fromU(p,+raw):raw; if(p.type==='chips'&&isNaN(v))return; setVal(p.name,[...(state[p.name]||[]),v]);renderFields()});
-// basic / all: basic holds back the settings marked `advanced` (core/modes ALL_ONLY) until they are asked for; the
+// basic / all: basic holds back the settings marked `advanced` (lamina/core/modes ALL_ONLY) until they are asked for; the
 // choice is kept in the browser. It only hides rows: the values, and so the result, are the same either way
 function setLevel(v){try{localStorage.setItem('lamina.level',v)}catch{}   // no storage (a private window): the choice lasts for the visit
   opened.clear();for(const s of $$('.sec.all'))s.classList.remove('all');

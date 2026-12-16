@@ -1,6 +1,6 @@
 """Cut-file export from plan.json: SVG, DXF, PDF, EPS — per sheet or one file per piece.
 
-    uv run python -m core.export working-files/egg.json --fmt svg dxf pdf eps --labels --out working-files/egg_cut/
+    uv run python -m lamina.core.export working-files/egg.json --fmt svg dxf pdf eps --labels --out working-files/egg_cut/
 
 Layers / colours follow Slicer's Cut Layout convention:
   OUTER   blue    #0055ff   outer silhouette of each part
@@ -8,7 +8,7 @@ Layers / colours follow Slicer's Cut Layout convention:
   SCORE   yellow  #d4a800   fold lines (folded panels): solid = mountain, dashed = valley, seen from the face up (dotted = perforate) — score, do not cut
   GUIDE   orange  #ff8800   the next layer's outline engraved on the slice below it (stacked, `next_outline`) — engrave, do not cut
   LABEL   red     #ff0000   part labels + leader lines + sheet border (engrave / do not cut). Every text is drawn in a
-                            single-stroke font (core.font): open polylines the laser engraves in one pass, in every format
+                            single-stroke font (lamina.core.font): open polylines the laser engraves in one pass, in every format
 In the SVG each part is one group (<g class="piece" data-label="…">) holding its own layers, labels and marks, so it can
 be moved as a unit in a vector editor; the colours above are on each part's layer groups, which is what laser software sorts by.
 In the PDF each part is one form XObject, which an editor opens as one group.
@@ -587,7 +587,7 @@ def key_text(plan):
         for name, e in rods.items():
             out.append(f"{name:<10}{e['lo']:<10}{e['hi']:<10}{e['length'] * f:<12.3g}{e['d'] * f:.3g} {u}")
     if plan.get("standoffs"):
-        from .solid import standoff_text                # here, not at the top: core.solid imports this module
+        from .solid import standoff_text                # here, not at the top: lamina.core.solid imports this module
         out += ["", *standoff_text(plan, f, u)]
     return "\n".join(out) + "\n"
 
@@ -655,7 +655,7 @@ def export(plan, out_dir, fmts=("svg", "dxf"), labels=True, per_piece=False, bor
     if plan.get("standoffs"):                       # the printed connectors travel with the cut files
         from .solid import standoff_files
         written += standoff_files(plan, out_dir, design)
-    if readme:                                      # what is in the folder and how to cut it (core.readme)
+    if readme:                                      # what is in the folder and how to cut it (lamina.core.readme)
         from .readme import write_readme
         written = write_readme(plan, out_dir, written, estimate=estimate)
     return written

@@ -3,7 +3,7 @@ so its solid has planar faces only: top, bottom and one wall per outline segment
 browser build has none): the file is written as text. A CAD program then shows two clean faces per part where the
 STL shows its triangles. Curved edges stay the polylines they are in the cut files: one narrow wall per segment.
 
-    uv run python -m core.solid working-files/egg.json --out working-files/egg.step [--part X-3]
+    uv run python -m lamina.core.solid working-files/egg.json --out working-files/egg.step [--part X-3]
 """
 from __future__ import annotations
 from typing import NamedTuple
@@ -270,7 +270,7 @@ class _Step:
 def step_text(plan, part=None, name="lamina", lumps=None, meshes=()) -> str:
     """The assembled model (or the one part labelled `part`) as a STEP file: one solid per flat piece of a part,
     named with the part's label, each where it sits in the assembly, then the parts given as closed meshes, `meshes`
-    [(label, V, F)] (a standoff), each as its solid. With `lumps` (core.solid.one_body: the model fused, a closed mesh
+    [(label, V, F)] (a standoff), each as its solid. With `lumps` (lamina.core.solid.one_body: the model fused, a closed mesh
     per piece of it that touches no other) one solid per lump instead, named after the model."""
     s = _Step()
     shape, context, frame = s.product(_text(name))

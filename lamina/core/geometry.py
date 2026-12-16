@@ -16,9 +16,9 @@ try:
 except ImportError:                                       # the browser build has none
     HAVE_RTREE = False
 
-# Jobs that change nothing another job reads — a part's turns on a sheet (core/nest.py), each part's label on the part
-# itself (core/labels.py), each slice's own checks (core/checks.py) — run side by side: their time is GEOS calls, and
-# shapely lets the GIL go in those (not on a lone geometry's overlay: see _fit_block in core/labels.py). `each` is map:
+# Jobs that change nothing another job reads — a part's turns on a sheet (lamina/core/nest.py), each part's label on the part
+# itself (lamina/core/labels.py), each slice's own checks (lamina/core/checks.py) — run side by side: their time is GEOS calls, and
+# shapely lets the GIL go in those (not on a lone geometry's overlay: see _fit_block in lamina/core/labels.py). `each` is map:
 # the results in order, a job's exception raised at its own place. One pool for them all, shared by the builds a server
 # runs at once, so a job must never wait on `each` itself: it would wait for a thread it holds. Four threads: a part's
 # four turns; on a busy 6-core machine six fitted labels and checked slices 0–11 % faster than four (bunny,

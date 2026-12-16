@@ -1,4 +1,4 @@
-"""Web UI + API.  Run from the repo root:   uv run uvicorn web.app:app --reload --port 8000
+"""Web UI + API.  Run from the repo root:   uv run uvicorn lamina.web.app:app --reload --port 8000
 
 Every request carries a client id — a random secret the browser tab keeps — and everything that client makes lives
 under working-files/jobs/<client>/, so several people can use one server without seeing each other's work.
@@ -36,12 +36,12 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.staticfiles import StaticFiles
 from fastapi.responses import FileResponse, JSONResponse, Response, StreamingResponse
-from core import progress as build_progress
-from core.plan import build, MODES, swap_in
-from core.mesh import CAD_SUFFIXES
-from core.export import design_name, export, key_text, measure_sheets, svg_doc, items_for_sheet, sheet_title
-from core.calibrate import kerf_test
-from core.solid import fit_plan, fit_set, fit_sheets, proto_plan, proto_set, solid_bytes, standoff_files
+from lamina.core import progress as build_progress
+from lamina.core.plan import build, MODES, swap_in
+from lamina.core.mesh import CAD_SUFFIXES
+from lamina.core.export import design_name, export, key_text, measure_sheets, svg_doc, items_for_sheet, sheet_title
+from lamina.core.calibrate import kerf_test
+from lamina.core.solid import fit_plan, fit_set, fit_sheets, proto_plan, proto_set, solid_bytes, standoff_files
 
 HERE = pathlib.Path(__file__).resolve().parent
 # Jobs go under the folder Lamina is started from: the repo, /app in Docker and the browser, the starter's own folder.
@@ -49,9 +49,16 @@ JOBS = pathlib.Path("working-files", "jobs").resolve()
 JOBS.mkdir(parents=True, exist_ok=True)
 
 
+ROOT = HERE.parent.parent  # the repo, the Docker image's /app, the browser build's folder, the frozen engine's
+
+
 def bundled(name):
-    """examples/ and CHANGELOG.md sit beside web/ in the repo; the installed package (uvx lamina3d) carries them inside web/."""
-    return HERE / name if (HERE / name).exists() else HERE.parent / name
+    """examples/, CHANGELOG.md and the page (web/static) sit at the repo's root; the installed package (uvx lamina3d)
+    carries them inside lamina/web/, beside this file."""
+    return HERE / pathlib.Path(name).name if (HERE / pathlib.Path(name).name).exists() else ROOT / name
+
+
+STATIC = bundled("web/static")
 
 
 EXAMPLES = bundled("examples")
@@ -178,7 +185,7 @@ def _report(text, frac, artifact=None):
 
 
 def _parts(plan):
-    """The parts, cut and not yet nested (core.progress.parts), beside the job for the 3D view: it draws them while
+    """The parts, cut and not yet nested (lamina.core.progress.parts), beside the job for the 3D view: it draws them while
     the sheets are laid out, nearly half of a slice. Announced at once, in the stage under way: the next stage comes
     only once the nesting is done. A newer slice of the page stops this one here, before its parts are written."""
     _superseded()
@@ -231,12 +238,12 @@ app.add_middleware(GZipMiddleware, minimum_size=100_000, compresslevel=1)
 
 
 app.mount("/jobs", StaticFiles(directory=JOBS), name="jobs")
-app.mount("/static", StaticFiles(directory=HERE / "static"), name="static")
+app.mount("/static", StaticFiles(directory=STATIC), name="static")
 
 
 @app.get("/")
 def index():
-    return FileResponse(HERE / "static" / "index.html")
+    return FileResponse(STATIC / "index.html")
 
 
 @app.get("/changelog.md")
@@ -784,7 +791,7 @@ def job_proto(client: str, job: str, scale: float = 1.0, size: float = 0.0, labe
 @app.get("/api/job/{client}/{job}/fit")
 def job_fit(client: str, job: str, scale: float = 1.0, size: float = 0.0, labels: str = "groove", font: float = 5.0, min_thick: float = 1.2, offset: float = 0.2, step: float = 0.1):
     """Print fit test: five small assemblies with the job's joints at print slot offsets around `offset` (printed
-    mm), each part engraved with its value (see core.solid.fit_set) — plate.3mf, one STL per variant, README, zipped."""
+    mm), each part engraved with its value (see lamina.core.solid.fit_set) — plate.3mf, one STL per variant, README, zipped."""
     jd, plan = _plan(client, job)
     scale = _scale(plan, scale, size)
     return _zip(client, jd, plan, lambda tmp: fit_set(plan, tmp, scale, _engrave(labels), font, min_thick, offset, step),
@@ -794,7 +801,7 @@ def job_fit(client: str, job: str, scale: float = 1.0, size: float = 0.0, labels
 @app.get("/api/job/{client}/{job}/fitcut")
 def job_fitcut(client: str, job: str, fmt: str = "svg,dxf", labels: int = 1, step: float = 0.1, units: str = ""):
     """Fit test as cut files at 1:1 for the real machine and material: five small assemblies with the job's joints
-    at slot offsets around its own, a folder of sheets each (see core.solid.fit_sheets) — zipped with a README."""
+    at slot offsets around its own, a folder of sheets each (see lamina.core.solid.fit_sheets) — zipped with a README."""
     jd, plan = _plan(client, job)
     plan, fmts = with_units(plan, units), _fmts(fmt)
     return _zip(client, jd, plan, lambda tmp: fit_sheets(plan, tmp, fmts, bool(labels), step), f"{design_name(plan)}_{plan['mode']}_cut-fit-test_{'-'.join(fmts)}.zip")
@@ -802,7 +809,7 @@ def job_fitcut(client: str, job: str, fmt: str = "svg,dxf", labels: int = 1, ste
 
 @app.get("/api/job/{client}/{job}/kerftest")
 def job_kerftest(client: str, job: str, fmt: str = "svg,dxf", labels: int = 1, units: str = ""):
-    """The kerf test (core.calibrate): seven squares and their holes, each pair drawn for one kerf around the job's, to cut
+    """The kerf test (lamina.core.calibrate): seven squares and their holes, each pair drawn for one kerf around the job's, to cut
     from a scrap first. The square that fits its hole snug gives the kerf to type in. Zipped with a README."""
     jd, plan = _plan(client, job)
     plan, fmts = with_units(plan, units), _fmts(fmt)
@@ -861,8 +868,8 @@ def job_stl(client: str, job: str, part: str = ""):
 
 @app.get("/api/job/{client}/{job}/step")
 def job_step(client: str, job: str, part: str = "", body: int = 0):
-    """The same model as true solids for CAD: flat faces, no triangles (see core.step). `body` 1: the whole model
-    fused into one solid (core.solid.one_body) instead of a solid per part."""
+    """The same model as true solids for CAD: flat faces, no triangles (see lamina.core.step). `body` 1: the whole model
+    fused into one solid (lamina.core.solid.one_body) instead of a solid per part."""
     return _solid_file(client, job, part, "step", bool(body))
 
 
@@ -877,7 +884,7 @@ def _solid_file(client, job, part, fmt, body=False):
 
 
 # The downloads by the name the page asks for (/api/job/{client}/{job}/<name>): the browser build binds a query to these
-# signatures (web/browser.py), so a download's parameters are written once, here, and nowhere else.
+# signatures (lamina/web/browser.py), so a download's parameters are written once, here, and nowhere else.
 JOB_ROUTES = {"export": job_export, "stl": job_stl, "step": job_step, "source": job_source, "proto": job_proto, "fit": job_fit, "fitcut": job_fitcut, "kerftest": job_kerftest,
               "key": job_key, "standoffs": job_standoffs, "contents": job_contents}
 

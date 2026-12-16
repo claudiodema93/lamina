@@ -27,7 +27,7 @@ cuts into several patches when it has to.
 | O'Rourke, *Unfolding convex polyhedra via radially monotone cut trees*, arXiv 2016 | a greedy algorithm grows radially monotone cut trees; in its experiments on polyhedra inscribed in a sphere they usually unfold without overlap | the greedy grows from the largest face outward — radially, in spirit |
 | Sohrabi Gharehtappeh & Peng, *Simplification and unfolding of 3D mesh models: review and evaluation of existing tools*, Procedia CIRP 2021 | mesh simplification tools and three unfolding tools compared (for shaping radiotherapy boluses); quadric decimation was the most accurate up to 90 % reduction and the worst at 99.5 %, where a uniform remesh had the smaller error on their face model | quadric decimation (`fast-simplification`) before unfolding; a uniform remesh is not tried |
 
-## Unfolding (core/unfold.py)
+## Unfolding (lamina/core/unfold.py)
 Greedy spanning tree with a priority per edge:
 1. Every face gets its own 2D frame (origin = vertex 0, z = outward normal), so its triangle is seen from outside.
 2. Start a panel at the largest unvisited face. Keep a heap of its boundary edges ordered by the strategy's weight
@@ -260,7 +260,7 @@ Across the thickness of the sheet the tooth sits between the bar and the other p
 edges stay level: the panel stops it one way, the bar's spring the other.
 Mountain folds are grooved from the face up on the bed, valley folds from the
 bed side. Edges between faces in one plane get no groove. The grooves travel in the plan with each piece (`grooves`, a `Groove` each: its line, flat bottom, skin, half opening and face)
-and `core/solid.py` cuts them from the printed part; the browser build has no boolean engine and exports plain parts,
+and `lamina/core/solid.py` cuts them from the printed part; the browser build has no boolean engine and exports plain parts,
 and the first panel carries a warning that says so.
 The example `fold_test` (48 × 48 × 32 mm, 2 mm PETG) carries 45°, 76°, 80°, 90° and 104° folds and a valley edge.
 
@@ -289,7 +289,7 @@ makes a panel too small: a panel it would take under `min_part` or `min_feature`
 press warning.
 
 What is left presses into the next panel: t · tan(bend / 2) less the cut-back (capped at 0.4 of the face's height,
-so a sliver keeps its middle; nothing with a tab joint). `SQUISH` in `core/modes/folded.py` gives the share of the
+so a sliver keeps its middle; nothing with a tab joint). `SQUISH` in `lamina/core/modes/folded.py` gives the share of the
 thickness each material can crush at an edge (paper, card, cardboard 1; foam and leather less; metal, wood and
 hard plastic 0). Past it the panel warns, with the depth. A material not in the table is not checked.
 Measured on the examples in 3 mm steel, every face its own panel, by intersecting the panels' solids
@@ -301,7 +301,7 @@ saddle vertices, where panels that share only a corner meet, and on slivers the 
 The cut-back takes at most 0.4 of a face's height, so a face lower than about 2.5 sheets (more at a sharp seam)
 cannot be cut back all the way and carries the press warning. The warning offers two fixes. *Bigger triangles*
 raises `facet` and makes the whole model coarser. *Merge the faces under 4 × the sheet* sets `min_face`
-(`merge_small` in `core/mesh.py`): after the model is simplified, each face whose least height is under `min_face`
+(`merge_small` in `lamina/core/mesh.py`): after the model is simplified, each face whose least height is under `min_face`
 has its shortest edge closed up to its middle, the smallest faces first, until no such face is left. The other
 faces do not move, except those that share a corner with a merged face.
 
@@ -357,7 +357,7 @@ first the pear, which looked crooked.
   of the frame. Pane slices have `stock` = `paper`: the nester keeps one stock per sheet, so they are on sheets of
   their own, and the plan's `sheet_stock`, the sheet list and the names of the cut files say `paper`.
 - Printed job: the window is not cut out. The print keeps `paper_t` of the panel there, on the bed, and the frame
-  keeps the whole thickness (`core/solid.py` cuts the rest away, as it does for a thin glue tab). The plan's piece
+  keeps the whole thickness (`lamina/core/solid.py` cuts the rest away, as it does for a thin glue tab). The plan's piece
   carries `paper` (the rings on the plate) and `paper_t`. A `paper_t` that is not thinner than the panel gives a
   warning, and the windows stay open.
 - The 3D view and the light: each facet with a pane carries `paper` = `{rings, t, z}`. `rings` is in the facet's own
@@ -377,7 +377,7 @@ the 3D view does the same for its paper part (`paneAt`: the panes take no hits o
 and face tools go through them to the panel). The paper parts are not drawn as parts of their own. On the `paper_lamp` example every paper is the same pentagon, so any paper fits any window.
 
 ## Merged faces
-`merged` holds groups of faces the user merged. Each group becomes one flat face (`flatten`, `core/mesh.py`), after
+`merged` holds groups of faces the user merged. Each group becomes one flat face (`flatten`, `lamina/core/mesh.py`), after
 the model is simplified and before faces are removed:
 
 1. The faces of the group are found again by their place, as removed faces are (`faces_at`). The biggest piece that
@@ -406,11 +406,11 @@ go after the model is simplified and before it is unfolded. What is left is an o
 removed faces is a boundary like any other, a plain cut edge with no seam and no joint.
 
 A removed face is kept by its place, not by its number: its triangle, in the coordinates of the model file. The plan
-gives the 4 × 4 matrix from the file's coordinates to the plan's millimetres (`frame`; `core/mesh.py` builds it from
+gives the 4 × 4 matrix from the file's coordinates to the plan's millimetres (`frame`; `lamina/core/mesh.py` builds it from
 every scale, turn and move it applies). So the same places are removed after a change of facet size, of the model's
 size or of its rotation. After a change of facet size the rim moves by one triangle at most.
 
-`faces_at` (`core/unfold.py`) finds the faces at those places. A face is removed when the line through its middle,
+`faces_at` (`lamina/core/unfold.py`) finds the faces at those places. A face is removed when the line through its middle,
 along its own normal, meets a stored triangle that faces the same way, no further off than half that triangle's
 longest edge. The stored triangles of a region lie edge to edge, so a line through the region meets one of them; a
 flat projection onto each triangle leaves a gap along every ridge between two. The far side of a thin wall faces
@@ -450,7 +450,7 @@ by what the V takes at that height, so grooves and mitres show as they are expor
 
 Complexity: O(faces × panel size) shapely unions per run; 300 faces ≈ 1 s per strategy.
 
-## Joints (core/modes/folded.py)
+## Joints (lamina/core/modes/folded.py)
 | joint | panel A | panel B | extra part | use |
 |---|---|---|---|---|
 | seam | — | — | — | glue / sew (paper) |

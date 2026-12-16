@@ -105,7 +105,7 @@ function stepsOf(shots){
     if(radial&&!k&&!own.length) own=(P.slices.find(x=>x.label===eng[0])?.pieces[0].marks||[]).map(m=>m[2]).filter(t=>/^\d+[ab]$/.test(t));
     const markedOn=eng.filter(e=>P.slices.find(x=>x.label===e)?.pieces.some(q=>(q.marks||[]).some(m=>m[2]===tag)));
     const slot=markedOn.length?tag:'', slotOn=markedOn.length<eng.length?markedOn:null;
-    return {k:k+1,...s,label:pc.label,code:codes[pc.label],start:!k&&(radial||own.length>0),radial,own,slot,slotOn,sheet:pc.place[0]+1,thickness:sl.thickness,onto:onto||'nothing in particular',...outline(pc.kerfed||pc.facets[0]?.rings||[])}});   // no kerfed: it was this one facet (web/app.py page_plan)
+    return {k:k+1,...s,label:pc.label,code:codes[pc.label],start:!k&&(radial||own.length>0),radial,own,slot,slotOn,sheet:pc.place[0]+1,thickness:sl.thickness,onto:onto||'nothing in particular',...outline(pc.kerfed||pc.facets[0]?.rings||[])}});   // no kerfed: it was this one facet (lamina/web/app.py page_plan)
 }
 
 // What the first card says about its slot marks: radial, where the half-slices start, which way they go and where they

@@ -1,12 +1,12 @@
 """Lamina without a server. The page's requests reach `handle` (from web/static/browser-worker.js, where Pyodide runs
-this) and it calls the very endpoint functions web/app.py serves — one code path whoever runs it. No ASGI, no
+this) and it calls the very endpoint functions lamina/web/app.py serves — one code path whoever runs it. No ASGI, no
 threads: a request is a plain function call whose answer is (status, headers, body)."""
 from __future__ import annotations
 import gc, inspect, io, json, mimetypes, urllib.parse
 from fastapi import HTTPException, UploadFile
 from fastapi.responses import Response
 from shapely.errors import GEOSException
-from web import app as A
+from lamina.web import app as A
 
 # This build's GEOS now and then fails on finite outlines with this, at a different step each run: its heap under
 # pressure, not the model (bugs/038). After a collection the same request goes through.

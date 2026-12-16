@@ -8,7 +8,7 @@ on:
   push:
     tags: ["v*"]
   pull_request:
-    paths: ["desktop/**", "core/**", "web/**", "examples/**", "pyproject.toml", "uv.lock", ".github/workflows/desktop.yml"]
+    paths: ["desktop/**", "lamina/core/**", "web/**", "examples/**", "pyproject.toml", "uv.lock", ".github/workflows/desktop.yml"]
   workflow_dispatch:
 
 permissions:

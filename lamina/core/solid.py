@@ -3,11 +3,11 @@
 which opens in OrcaSlicer / PrusaSlicer as one named object per part, ready to arrange, each with the print settings
 it needs (write_3mf).
 
-    uv run python -m core.solid working-files/egg.json --out working-files/egg_assembled.stl [--part X-3]
-    uv run python -m core.solid working-files/egg.json --out working-files/egg.step --body      (one solid)
-    uv run python -m core.solid working-files/egg.json --out working-files/egg_assembled.step     # solids for CAD (core/step.py)
-    uv run python -m core.solid working-files/egg.json --proto working-files/egg_proto --scale 0.5 --labels groove
-    uv run python -m core.solid working-files/egg.json --fit working-files/egg_fit --step 0.1     # 5 slot offsets to try first
+    uv run python -m lamina.core.solid working-files/egg.json --out working-files/egg_assembled.stl [--part X-3]
+    uv run python -m lamina.core.solid working-files/egg.json --out working-files/egg.step --body      (one solid)
+    uv run python -m lamina.core.solid working-files/egg.json --out working-files/egg_assembled.step     # solids for CAD (lamina/core/step.py)
+    uv run python -m lamina.core.solid working-files/egg.json --proto working-files/egg_proto --scale 0.5 --labels groove
+    uv run python -m lamina.core.solid working-files/egg.json --fit working-files/egg_fit --step 0.1     # 5 slot offsets to try first
 """
 from __future__ import annotations
 import argparse, io, json, pathlib, re, tempfile, zipfile
@@ -218,7 +218,7 @@ def pin_files(plan, out_dir, written=None, last=None) -> list:
 
     `last`, (scene, outlines) of the job's last plate: the pins go there instead, in the band above its parts, when
     they all fit in it and every tag finds free room (export review Q9); then no pins file is written."""
-    from .model import Piece, Slice                      # here: core.model is the planner's, not needed for a laser job's files
+    from .model import Piece, Slice                      # here: lamina.core.model is the planner's, not needed for a laser job's files
     from .nest import nest
     p, pins = plan["params"], []
     for name, e in rods_of(plan).items():
@@ -313,7 +313,7 @@ def one_body(plan) -> list:
 
 
 def solid_bytes(plan, part=None, fmt="stl", body=False) -> bytes:
-    """The assembled model, or the one part labelled `part`, as a file: `step` is solids for CAD (core/step.py), with
+    """The assembled model, or the one part labelled `part`, as a file: `step` is solids for CAD (lamina/core/step.py), with
     `body` the whole model fused into one solid (one_body), anything else a mesh in that format. LookupError when the
     plan has no such part."""
     if part and part not in {pc["label"] for sl in plan["slices"] for pc in sl["pieces"]}:
@@ -369,7 +369,7 @@ def text_at(text, height, x, y, rot):
 
 def label_on(room, text, font, marks=()):
     """The label as polygons on the part: where the whole label fits with room all round, clear of the `marks`
-    (boxes) cut into it, by the sheets' rule (core.labels.fit_on_part), upright, a quarter turn or along the part,
+    (boxes) cut into it, by the sheets' rule (lamina.core.labels.fit_on_part), upright, a quarter turn or along the part,
     1.5 x `font` tall where that fits and `font` otherwise. None when it fits nowhere: the part then carries its
     number on a tag beside it (print_tag).
     ponytail: fit_block tries two spots per region, so a label that only fits squeezed between a slot and an end
@@ -392,7 +392,7 @@ LAP = 0.3           # mm the line runs into the part, so the two are one solid
 def print_tag(laid, k, text, font, W, H, margin, toward=None):
     """The tag for the part `laid[k]` (the outlines on one plate, earlier tags included): a chip one layer high with
     the number raised on it, joined to the part by a line one layer high. It goes where the sheets put a label that
-    has no room on its part (core.labels.beside): the nearest free spot, above the part first, `TAG_CLEAR` from every
+    has no room on its part (lamina.core.labels.beside): the nearest free spot, above the part first, `TAG_CLEAR` from every
     other part and tag, its line crossing none; with `toward` (x, y), the free spot nearest that point instead (a
     seam number's tag, near its seam). The plate is W x H with `margin`. Returns (mesh, footprint, whether it found
     free room); with none it goes beside the part anyway, over whatever lies there, for the caller to report."""
@@ -535,7 +535,7 @@ def proto_part(pc, thickness, scale, labels, font, min_thick):
     if pc.get("thin"):                                     # a printed glue tab is only the hinge skin: a name cut there does not show
         room = room.difference(unary_union([Polygon([(x * scale - x0, y * scale - y0) for x, y in r[0]]) for r in pc["thin"]]).buffer(0.01))
     t = max(thickness * scale, min_thick)
-    # the seam numbers a printed panel carries (core.modes.folded sizes them PRINT_MARK tall), cut as its name is
+    # the seam numbers a printed panel carries (lamina.core.modes.folded sizes them PRINT_MARK tall), cut as its name is
     marks = [(m[0] * scale - x0, m[1] * scale - y0, m[2], m[3], 0.6 * m[4]) for m in pc.get("kerfed_marks") or []
              if labels != "none" and len(m) > 4 and 0.6 * m[4] >= PRINT_MARK - 1e-6]
     label = label_on(room, pc["label"], font, [mark_box(x, y, s, h / 0.6, r) for x, y, s, r, h in marks]) if labels != "none" and not room.is_empty else None

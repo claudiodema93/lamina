@@ -142,7 +142,7 @@ RING = 0.15       # mm between the rings that fill it: about a laser's kerf, so 
 
 
 def bold_dot(st, size) -> list[list[tuple[float, float]]]:
-    """The '.' of a seam number (core.labels.seam_text) drawn as a dot DOT mm across: rings RING apart round
+    """The '.' of a seam number (lamina.core.labels.seam_text) drawn as a dot DOT mm across: rings RING apart round
     the middle of the glyph's own '.' stroke `st`, which is a point of 2 units, 0.3 mm on a 3 mm number, too small
     to see (Marcel, 2026-11-22: "A bigger dot on the laser"). It keeps within 0.1 mm of the '.' advance and of the baseline (room
     checks keep 0.3 mm clear)."""

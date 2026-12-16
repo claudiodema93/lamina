@@ -18,12 +18,12 @@ PyInstaller.__main__.run([
     str(HERE / "engine.py"), "--name", "lamina-engine", "--onedir", "--noconfirm",
     "--distpath", str(build / "dist"), "--workpath", str(build / "work"), "--specpath", str(build),
     "--paths", str(ROOT),
-    # web/app.py finds these beside itself (static) and beside web/ (examples, changelog): bundled()
+    # where lamina/web/app.py's bundled() looks for them: at the root, as in the repo
     "--add-data", f"{ROOT / 'web' / 'static'}{SEP}web/static",
     "--add-data", f"{ROOT / 'examples'}{SEP}examples",
     "--add-data", f"{ROOT / 'CHANGELOG.md'}{SEP}.",
     "--collect-submodules", "uvicorn",          # picks its loop and protocol modules by name at run time
-    "--collect-submodules", "core",             # modes are looked up by name (core.plan MODES)
+    "--collect-submodules", "lamina.core",      # modes are looked up by name (lamina.core.plan MODES)
     "--collect-data", "trimesh",
 ])
 out = HERE / "src-tauri" / "engine"

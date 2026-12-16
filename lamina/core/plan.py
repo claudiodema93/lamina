@@ -1,6 +1,6 @@
 """Pipeline: mesh → modify form → mode.build → sections → cuts → checks → split → pack → plan.json.
 
-    uv run python -m core.plan examples/egg.stl --mode interlocked --set nx=5 ny=4 thickness=3 --out working-files/egg
+    uv run python -m lamina.core.plan examples/egg.stl --mode interlocked --set nx=5 ny=4 thickness=3 --out working-files/egg
 """
 from __future__ import annotations
 from functools import partial
@@ -541,7 +541,7 @@ def _past_the_edge(slices, p):
 
 def _slice_json(sl, placed=True):
     """A slice and its pieces as the plan carries them: the export reads all of this; the page, the 3D view and the
-    checks get it less what only the cut files use (web/app.py page_plan).
+    checks get it less what only the cut files use (lamina/web/app.py page_plan).
     `placed` False: the pieces as the parts hook has them, before nesting — no place, nothing on a sheet, no label, and
     no piece_extra (folded's says where its edges lie on the sheet)."""
     return {

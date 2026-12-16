@@ -5,7 +5,7 @@ import pathlib
 
 import pytest
 
-from core.plan import MODES, build
+from lamina.core.plan import MODES, build
 
 CUBE = pathlib.Path(__file__).resolve().parent.parent / "examples" / "cube.stl"
 

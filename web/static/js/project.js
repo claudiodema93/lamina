@@ -7,7 +7,7 @@ import {slice} from './slice.js';
 
 // ---------------------------------------------------------------- project save / open
 // everything needed to come back: technique, every parameter, per-technique memory, units, presets in use, the
-// model itself. One definition of the data model, used by the library's save, by the export zips (web/app.py) and by a
+// model itself. One definition of the data model, used by the library's save, by the export zips (lamina/web/app.py) and by a
 // bug report — which is the only caller that ever leaves the model out, and only when its box is unticked.
 export async function projectObj(withModel=true){
   const proj={version:ST.PROJECT_VERSION,name:state.project||'',rev:state.rev||'1.0',mode:ST.mode.name,unit:ST.unit,state,memo,example:ST.job&&!ST.job.startsWith('ex_')?'':ST.example};

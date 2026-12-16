@@ -13,9 +13,9 @@ from .geometry import as_multi, each, min_rect_angle, robust
 
 
 
-# A printed part with no room for its number carries it on a tag beside it (core/solid.py, print_tag): a chip one layer
+# A printed part with no room for its number carries it on a tag beside it (lamina/core/solid.py, print_tag): a chip one layer
 # high with the number raised on it, joined to the part by a thin line, to read and snap off. A printed job is nested
-# with room for the tag where it will go (core/nest.py).
+# with room for the tag where it will go (lamina/core/nest.py).
 TAG_FONT = 4.0      # mm, the least a tag's letters are: bold strokes 0.64 mm, wider than one line of a 0.4 mm nozzle
 TAG_PAD = 1.0       # mm of chip round the letters
 TAG_CLEAR = 1.5     # mm from a tag to every part but its own: its line is that long at least, and PETG does not fuse across it
@@ -55,7 +55,7 @@ def mark_box(x, y, text, font, rot=0.0):
         w, h = (lambda b: (b[2] - b[0], b[3] - b[1]))(mark_box(0.0, 0.0, text, font).bounds)
         return Point(x, y).buffer(math.hypot(w, h) / 2, 8)
     # boxed once and kept, by the numbers' own bits (0.0 and -0.0 are two keys): a slice's marks are boxed again for
-    # every new mark placed on it (core/modes/connectors.py), tens of thousands of boxes on a stacked model
+    # every new mark placed on it (lamina/core/modes/connectors.py), tens of thousands of boxes on a stacked model
     return _mark_box(float(x).hex(), float(y).hex(), text, float(font).hex(), float(rot).hex())
 
 
@@ -70,7 +70,7 @@ def _mark_box(x, y, text, font, rot):
 
 def mark_rot(m):
     """A mark's own turn, 0 for the three-value marks. None: the mark reads upright on its sheet, and the nesting gives
-    it the turn that undoes its part's (core/nest.py, _put)."""
+    it the turn that undoes its part's (lamina/core/nest.py, _put)."""
     return (None if m[3] is None else float(m[3])) if len(m) > 3 else 0.0
 
 
@@ -421,7 +421,7 @@ def beside(k, pc, boxes, sh, tree, taken, across=False, toward=None):
     a candidate is free when its box lies inside the sheet margin and touches no part, no label placed before it,
     and the leader from it to the part's own outline crosses no other part — unless `across`, the last resort, which
     lets the leader run over other parts and searches the whole sheet. `toward`, a point: the candidates nearest it
-    first instead (a printed seam number's tag beside its seam, core.solid)."""
+    first instead (a printed seam number's tag beside its seam, lamina.core.solid)."""
     part = pc.placed.simplify(0.5)                          # the real outline: the nesting one may hold the room reserved for this label
     W, H, m = sh.W, sh.H, sh.margin
     x0, y0, x1, y1 = pc.placed.bounds; cx, cy = (x0 + x1) / 2, (y0 + y1) / 2

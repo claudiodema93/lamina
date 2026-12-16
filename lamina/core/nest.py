@@ -6,7 +6,7 @@ is the free region, and the part
 goes to its lowest, then leftmost, vertex: it slides into concavities and holes, where a corner search only tries the
 corners of bounding boxes. Deepnest computes the Minkowski sum with Clipper; here each outline is cut into convex
 pieces (constrained Delaunay triangles merged while they stay convex) and the sum is the union of the hulls of the
-piece pairs, which shapely does (core/nofit.py). Parts are placed one by one, largest first, each tried at its
+piece pairs, which shapely does (lamina/core/nofit.py). Parts are placed one by one, largest first, each tried at its
 minimum-rectangle angle plus quarter turns, or, when the part does not lie on the sheet at
 that angle, at one where it does (fit_angle) (with `grain`, as it stands or upside down); labels afterwards, in free
 space next to each part, with a leader line.
@@ -213,7 +213,7 @@ def _nest(pieces, job):
         if job.printed:
             # A printed part with no room for its number (the sheets' rule, at the box the label takes there, which
             # holds the bold printed letters too) carries it on a tag beside it: room for the tag is kept above it,
-            # its line's length and the tag's clearance away (core/solid.py, print_tag)
+            # its line's length and the tag's clearance away (lamina/core/solid.py, print_tag)
             w, h = label_box(pc.label, job.font)
             room = [box(x - W / 2, y - H / 2, x + W / 2, y + H / 2) for x, y, j in getattr(pc.parent, "seam_tags", ())   # a panel's seam numbers' tags
                     for W, H in [tag_room(j, PRINT_MARK)]]

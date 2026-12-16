@@ -12,7 +12,7 @@ export {nextFree};
 const EXT='.lamina.json';
 // Windows refuses these in a file name; the name inside the file is the project's, the file name is only where it lives.
 // No dot first (a hidden file), none last (x_v2. + .lamina.json is two running) and no two dots running: a server
-// folder takes no such name (web/app.py, lib_path)
+// folder takes no such name (lamina/web/app.py, lib_path)
 const legal=s=>String(s).replace(/[\\/:*?"<>|\x00-\x1f]/g,'_').replace(/^\.|\.(?=\.)|\.$/g,'_');
 export const fileName=(name,rev)=>`${legal(name)}_v${legal(rev)}${EXT}`;
 // a file named by hand can lack the _v: its stem is then the whole name, and its revision empty

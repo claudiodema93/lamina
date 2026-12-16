@@ -1,6 +1,6 @@
 """Test model set: geometric + organic shapes, each chosen to stress something.
 
-    python -m core.testmodels examples/
+    python -m lamina.core.testmodels examples/
 
 geometric: cube, cylinder, cone, pyramid, sphere, torus, bracket (L + hole), tube (hollow), tall_bar (needs splitting)
 organic:   egg, snowman (asymmetric), blob (metaball, bumpy), pear, twisted (twisted ellipsoid), bowl (thin shell),
