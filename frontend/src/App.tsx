@@ -28,6 +28,7 @@ import { LibraryDialog, useClash } from '@/components/LibraryDialog'
 import * as lib from '@/lib/library/library'
 import { setHost } from '@/lib/library/host'
 import { preview } from '@/lib/preview'
+import type { Lamp } from '@/lib/light'
 import { fileName, fromB64, nameOf, nextFree, type ProjectFile, revOf, stateOf, toB64, valuesOf } from '@/lib/project'
 import { LANGUAGES, sentence, setLanguage, ui, type Language } from '@/i18n'
 import type { Plan, Pt } from '@/lib/plan'
@@ -51,6 +52,7 @@ export default function App() {
   const [version, setVersion] = useState(4)                          // the project file's layout, as the server writes it
   const [problem, setProblem] = useState('')                         // what went wrong opening a project
   const memo = useRef<Record<string, Values>>({})                    // each technique's settings as they were left
+  const [lamp, setLamp] = useState<Lamp>({})                         // the lights of the 3D view, saved with the project (lib/light.ts)
   const [hist, setHist] = useState(empty<Step>)
   const model = source && ('example' in source ? source.example : source.file)
   useEffect(() => { setHist(empty<Step>()) }, [model])   // another model: its steps start over
@@ -113,7 +115,7 @@ export default function App() {
   const pickExample = (name: string) => {
     const preset = presets[name]
     if (preset) { setModeName(preset.mode); setValues(preset.params as Values) } else setValues({})
-    setSource({ example: name }); setProject({ name: '', rev: '1.0' })
+    setSource({ example: name }); setProject({ name: '', rev: '1.0' }); setLamp(l => ({ ...l, light: false }))
     // an example as it opened is nobody's revision: unsaved changes count from here, and a save of it is a new project
     rendered().then(lib.baseline)
   }
@@ -154,7 +156,10 @@ export default function App() {
     memo.current = Object.fromEntries(Object.entries(s.memo ?? {}).map(([k, v]) => {
       const mm = modes.find(x => x.name === k); return [k, mm ? valuesOf(v, mm.params, s.version ?? 0) : v]
     }))
+    for (const k of ['light', 'lights', 'room', 'light_video']) delete next[k]   // the view's, not the slicer's
     setProblem(''); setProject({ name: nameOf(s), rev: revOf(s) }); setModeName(m.name); setValues(next); setResult(null)
+    const st = s.state as Lamp
+    setLamp(Object.fromEntries((['light', 'lights', 'room', 'light_video'] as const).filter(k => st[k] !== undefined).map(k => [k, st[k]])))
     if (s.model?.b64) setSource({ file: fromB64(s.model.b64, s.model.name) })
     else if (s.example) setSource({ example: s.example })
     else { setSource(null); setChoosing(true); setProblem(t('project.noModel', { name: s.missing_model || t('project.theModel') })) }
@@ -189,14 +194,14 @@ export default function App() {
   const counts = KINDS.map(([k]) => all.filter(e => e.kind === k).length)
   const unit = unitOf(values.units)
   // what the library reads of the page at any moment, as it stands after the last render
-  const live = useRef({ mode, source, project, values, params, unit, version })
-  live.current = { mode, source, project, values, params, unit, version }
+  const live = useRef({ mode, source, project, values, params, unit, version, lamp })
+  live.current = { mode, source, project, values, params, unit, version, lamp }
   // the project without its model: what a save keeps and what "unsaved changes" compares
   const body = () => {
     const { mode, project, values, params, unit } = live.current
     if (!mode) return { mode: '', unit: 'mm', state: {}, memo: {} }
     const name = project.name || modelName || 'model'
-    return { mode: mode.name, unit, state: stateOf(values, params, name, project.rev),
+    return { mode: mode.name, unit, state: { ...stateOf(values, params, name, project.rev), ...live.current.lamp },
       memo: { ...memo.current, [mode.name]: Object.fromEntries(mode.params.map(p => [p.name, p.name in values ? values[p.name] : p.default])) } }
   }
   // resolves after the next render has committed: what was just set is then what live holds
@@ -245,7 +250,7 @@ export default function App() {
       <SettingsSidebar modes={modes} mode={mode} onMode={pickMode} source={source} plan={plan} onChoose={() => setChoosing(true)}
         values={values} set={setOne} />
       <ModelDialog open={choosing} examples={examples} presets={presets} modes={modes} source={source}
-        onExample={pickExample} onFile={f => (/\.json$/i.test(f.name) ? openProject(f) : setSource({ file: f }))}
+        onExample={pickExample} onFile={f => { if (/\.json$/i.test(f.name)) openProject(f); else { setSource({ file: f }); setLamp(l => ({ ...l, light: false })) } }}
         onOpenChange={setChoosing} onDismiss={() => { if (!source) pickExample('bunny') }} />
       <LibraryDialog open={library} onOpenChange={setLibrary} ask={ask} unsaved={() => unsaved} />
       {clash}
@@ -334,7 +339,7 @@ export default function App() {
           <Suspense fallback={null}>
             <Editor plan={early.plan ?? plan ?? null} model={early.model ?? result?.model} showModel={ghost}
               mode={modeName} params={params} values={values} set={setMany} messages={messages}
-              selected={selected} onSelect={setSelected} />
+              selected={selected} onSelect={setSelected} lamp={lamp} setLamp={setLamp} name={project.name || modelName} />
           </Suspense>
         </main>
       </SidebarInset>

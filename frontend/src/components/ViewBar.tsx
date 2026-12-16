@@ -1,4 +1,5 @@
-import { Expand, FoldVertical, ListOrdered, RotateCcw, SquareSplitVertical } from 'lucide-react'
+import { Expand, FoldVertical, Lightbulb, ListOrdered, RotateCcw, SlidersHorizontal, SquareSplitVertical } from 'lucide-react'
+import { Toggle } from '@/components/ui/toggle'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
 import { Slider } from '@/components/ui/slider'
@@ -9,7 +10,8 @@ import type { Plan } from '@/lib/plan'
 
 // Under the view: pull the parts apart, cut the view open along an axis, and walk the build order a part at a time.
 // They change how the parts are seen, never what is cut, and are not saved.
-export function ViewBar({ plan, look, setLook }: { plan: Plan; look: Look; setLook: (l: Look) => void }) {
+// lit: the lamp's light on (saved with the project, lib/light.ts); onLighting opens or closes its panel
+export function ViewBar({ plan, look, setLook, lit, onLit, onLighting }: { plan: Plan; look: Look; setLook: (l: Look) => void; lit: boolean; onLit: (on: boolean) => void; onLighting: () => void }) {
   const { t } = useTranslation()
   const order = plan.slices.filter(s => s.group !== 'B').flatMap(s => s.pieces.map(p => p.label))   // as the 3D view numbers them
   const n = order.length, k = look.steps ?? n
@@ -53,6 +55,22 @@ export function ViewBar({ plan, look, setLook }: { plan: Plan; look: Look; setLo
           <span className="w-9 text-right font-mono text-xs tabular-nums text-muted-foreground">{Math.round(look.fold * 100)}%</span>
         </div>
       )}
+      <div className="flex items-center gap-1">
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <Toggle size="sm" variant="outline" className="h-7 cursor-pointer gap-1.5 px-2 text-xs" pressed={lit} onPressedChange={onLit} aria-label={t('light.show')}>
+              <Lightbulb aria-hidden />{t('light.title')}
+            </Toggle>
+          </TooltipTrigger>
+          <TooltipContent className="max-w-xs">{t('light.showHelp')}</TooltipContent>
+        </Tooltip>
+        {lit && <Tooltip>
+          <TooltipTrigger asChild>
+            <Button variant="ghost" size="icon" className="size-7 cursor-pointer" aria-label={t('light.settings')} onClick={onLighting}><SlidersHorizontal aria-hidden /></Button>
+          </TooltipTrigger>
+          <TooltipContent>{t('light.settings')}</TooltipContent>
+        </Tooltip>}
+      </div>
       <Tooltip>
         <TooltipTrigger asChild>
           <Button variant="ghost" size="icon" className="size-7 cursor-pointer" aria-label={t('look.reset')} disabled={JSON.stringify(look) === JSON.stringify(LOOK)} onClick={() => setLook(LOOK)}>

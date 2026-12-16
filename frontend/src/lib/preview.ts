@@ -9,3 +9,8 @@ export function preview(): string {
   g.drawImage(src, (320 - w) / 2, (240 - h) / 2, w, h)
   return c.toDataURL('image/webp', 0.8)
 }
+// the view as it is now, as a PNG file at its full size
+export function picture(file: string) {
+  const src = draw?.(); if (!src) return
+  const a = document.createElement('a'); a.href = src.toDataURL('image/png'); a.download = file; a.click()
+}

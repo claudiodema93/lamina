@@ -574,5 +574,72 @@
     "save": "Save this guide as HTML",
     "pages_one": "{{steps}} steps · {{count}} A4 page",
     "pages_other": "{{steps}} steps · {{count}} A4 pages"
+  },
+  "light": {
+    "title": "Light",
+    "show": "Light the model",
+    "showHelp": "Light the model from the lamp's own lights, in a room whose floor and walls catch the light and the shadows of the parts. Saved with the project; a new model turns it off.",
+    "settings": "Light settings",
+    "lights": "Lights",
+    "on": "Light {{n}} on",
+    "copy": "A copy of this light",
+    "remove": "Remove this light",
+    "add": "Add a light",
+    "max": "{{n}} lights at most: each one is a shadow to work out",
+    "one": "Light {{n}}",
+    "likeLabel": "Like",
+    "like": {
+      "led": "small LED",
+      "filament": "LED filament bulb",
+      "frosted": "frosted bulb",
+      "gu10": "GU10 spot, 36°",
+      "desk": "desk lamp, 60°",
+      "own": "my own"
+    },
+    "kindLabel": "Kind",
+    "kind": {
+      "bulb": "Bulb",
+      "spot": "Spot",
+      "bulbLong": "bulb: all round",
+      "spotLong": "spot: a cone"
+    },
+    "angle": "beam angle",
+    "soft": "soft edge",
+    "aimLabel": "Points at",
+    "aim": {
+      "up": "straight up",
+      "down": "straight down",
+      "middle": "the middle of the model",
+      "free": "a direction…"
+    },
+    "tilt": "tilt from straight up",
+    "turn": "turn round the upright",
+    "size": "source size",
+    "lm": "brightness",
+    "color": "Colour",
+    "white": [
+      "warm white, 2700 K",
+      "neutral white, 4000 K",
+      "daylight, 6500 K"
+    ],
+    "pickColor": "a colour…",
+    "pos": "where it is, {{axis}}",
+    "room": "Room",
+    "roomShow": "Show the room",
+    "roomSize": "size (× the model)",
+    "walls": "Walls",
+    "wall": {
+      "white": "white",
+      "grey": "light grey",
+      "dark": "dark"
+    },
+    "floor": "Floor",
+    "floors": {
+      "walls": "as the walls",
+      "wood": "wood",
+      "dark": "dark"
+    },
+    "back": "light back from the walls",
+    "picture": "Save the view as a picture (PNG)"
   }
 }

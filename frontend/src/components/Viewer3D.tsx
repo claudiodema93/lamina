@@ -5,6 +5,8 @@ import { useTranslation } from 'react-i18next'
 import type { Handle } from '@/lib/points'
 import { useResolvedTheme } from '@/lib/theme'
 import { setDraw } from '@/lib/preview'
+import type { Lamp } from '@/lib/light'
+import { Lamp3D } from '@/components/Lamp3D'
 import * as THREE from 'three'
 import { STLLoader } from 'three/addons/loaders/STLLoader.js'
 import { mergeGeometries, toCreasedNormals } from 'three/addons/utils/BufferGeometryUtils.js'
@@ -96,7 +98,7 @@ type Handlers = {
   onPointerLeave?: () => void
 }
 
-function Parts({ plan, lit, handlers, moved, look }: { plan: Plan; lit: string | null; handlers: Handlers; moved?: Edits['moved']; look: Look }) {
+function Parts({ plan, lit, handlers, moved, look, shadows }: { plan: Plan; lit: string | null; handlers: Handlers; moved?: Edits['moved']; look: Look; shadows: boolean }) {
   const parts = useMemo(() => {
     const out: Part[] = []
     let i = 0
@@ -147,7 +149,7 @@ function Parts({ plan, lit, handlers, moved, look }: { plan: Plan; lit: string |
   return (
     <group {...handlers}>
       {parts.map(p => (
-        <mesh key={p.key} geometry={geometryOf(p)} userData={{ slice: p.slice }} position={at(p)}
+        <mesh key={p.key} geometry={geometryOf(p)} userData={{ slice: p.slice }} position={at(p)} castShadow={shadows && p.i >= 0} receiveShadow={shadows && p.i >= 0}
           visible={look.steps === null || p.i < look.steps}
           matrixAutoUpdate={!(shift && p.slice === moved?.label)} matrix={shift && p.slice === moved?.label ? shift : undefined}>
           <meshStandardMaterial color={p.bad ? BAD : COLORS[p.group] ?? 0xaaaaaa} roughness={0.7} metalness={0.05}
@@ -332,7 +334,7 @@ function Handles({ plan, handles, onHandle, onLine }: { plan: Plan; handles: Han
 }
 
 // Everything in the scene that a tool acts on, with the pointer routed to the tool in hand.
-function Scene({ plan, tool, edits, look }: { plan: Plan; tool: Tool; edits: Edits; look: Look }) {
+function Scene({ plan, tool, edits, look, lamp }: { plan: Plan; tool: Tool; edits: Edits; look: Look; lamp?: Lamp }) {
   const { camera, size } = useThree()
   const [hoverEdge, setHoverEdge] = useState<number | null>(null)
   const [hoverPart, setHoverPart] = useState<string | null>(null)
@@ -426,7 +428,8 @@ function Scene({ plan, tool, edits, look }: { plan: Plan; tool: Tool; edits: Edi
   }
   return (
     <>
-      <Parts plan={plan} lit={tool === 'select' ? (edits.selected ?? hoverPart) : tool === 'points' ? hoverPart : null} handlers={handlers} moved={edits.moved} look={tool === 'select' ? look : LOOK} />
+      <Parts plan={plan} lit={tool === 'select' ? (edits.selected ?? hoverPart) : tool === 'points' ? hoverPart : null} handlers={handlers} moved={edits.moved} look={tool === 'select' ? look : LOOK} shadows={!!lamp?.light} />
+      {lamp?.light && <Lamp3D plan={plan} lamp={lamp} />}
       {tool === 'points' && <Handles plan={plan} handles={edits.handles} onHandle={edits.onHandle} onLine={edits.onLine} />}
       {tool === 'seams' && plan.edges3d && <EdgeLines plan={plan} seams={painting ?? edits.seams} hover={hoverEdge} />}
       {tool === 'faces' && plan.faces3d && <FaceLayer plan={plan} tris={tris} selected={edits.faces} removed={edits.removed} onRestore={edits.onRestore} />}
@@ -434,11 +437,13 @@ function Scene({ plan, tool, edits, look }: { plan: Plan; tool: Tool; edits: Edi
   )
 }
 
-export const Viewer3D = memo(function Viewer3D({ plan, model, showModel, tool, edits, look }: {
-  plan: Plan | null; model?: string; showModel: boolean; tool: Tool; edits: Edits; look?: Look
+export const Viewer3D = memo(function Viewer3D({ plan, model, showModel, tool, edits, look, lamp }: {
+  plan: Plan | null; model?: string; showModel: boolean; tool: Tool; edits: Edits; look?: Look; lamp?: Lamp
 }) {
   const { t } = useTranslation()
-  const bg = useResolvedTheme() === 'dark' ? '#141517' : '#eceef1'   // the view follows the theme
+  const lit = !!lamp?.light && !!plan                 // the lamp's own lights, in a dark room
+  const dark = useResolvedTheme() === 'dark'
+  const bg = lit ? '#050506' : dark ? '#141517' : '#eceef1'   // the view follows the theme
   const id = model?.replace(/\?.*$/, '') ?? ''       // the model's file, not this slice's version of it
   const [loaded, setLoaded] = useState('')             // the mesh last loaded
   const shown = [plan?.slices.length ? 'parts' : '', loaded.replace(/\?.*$/, '') === id ? 'model' : ''].join()
@@ -453,11 +458,11 @@ export const Viewer3D = memo(function Viewer3D({ plan, model, showModel, tool, e
       onCreated={st => setDraw(() => { const { gl, scene, camera } = st.get(); gl.render(scene, camera); return gl.domElement })}
       onPointerMissed={e => { if (live === 'select' && e.button === 0) edits.onSelect(null) }}>
       <color attach="background" args={[bg]} />
-      <hemisphereLight args={[0xffffff, 0x334455, 1.1]} />
-      <directionalLight position={[1, -1, 2]} intensity={1.2} />
+      <hemisphereLight args={[0xffffff, 0x334455, lit ? 0 : 1.1]} />
+      <directionalLight position={[1, -1, 2]} intensity={lit ? 0 : 1.2} />
       <Bounds margin={1.2} maxDuration={matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 0.4}>
         <Fit what={`${id}|${shown}`} fold={look?.fold ?? 1} />
-        {plan && <Scene plan={plan} tool={live} edits={edits} look={look ?? LOOK} />}
+        {plan && <Scene plan={plan} tool={live} edits={edits} look={look ?? LOOK} lamp={lamp} />}
         {model && showModel && (look?.fold ?? 1) >= 1 && <Suspense fallback={null}><Ghost url={model} clip={plan?.clip} onLoad={setLoaded} /></Suspense>}
       </Bounds>
       <OrbitControls makeDefault enableDamping zoomToCursor mouseButtons={buttons} />

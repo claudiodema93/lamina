@@ -606,5 +606,72 @@
     "save": "Salva la guida come HTML",
     "pages_one": "{{steps}} passi · {{count}} pagina A4",
     "pages_other": "{{steps}} passi · {{count}} pagine A4"
+  },
+  "light": {
+    "title": "Luce",
+    "show": "Illumina il modello",
+    "showHelp": "Illumina il modello con le luci della lampada, in una stanza i cui pavimento e pareti raccolgono la luce e le ombre dei pezzi. Si salva con il progetto; un nuovo modello la spegne.",
+    "settings": "Impostazioni della luce",
+    "lights": "Luci",
+    "on": "Luce {{n}} accesa",
+    "copy": "Una copia di questa luce",
+    "remove": "Togli questa luce",
+    "add": "Aggiungi una luce",
+    "max": "Al massimo {{n}} luci: ognuna è un'ombra da calcolare",
+    "one": "Luce {{n}}",
+    "likeLabel": "Come",
+    "like": {
+      "led": "piccolo LED",
+      "filament": "lampadina LED a filamento",
+      "frosted": "lampadina smerigliata",
+      "gu10": "faretto GU10, 36°",
+      "desk": "lampada da scrivania, 60°",
+      "own": "la mia"
+    },
+    "kindLabel": "Tipo",
+    "kind": {
+      "bulb": "Lampadina",
+      "spot": "Faretto",
+      "bulbLong": "lampadina: tutto intorno",
+      "spotLong": "faretto: un cono"
+    },
+    "angle": "apertura del fascio",
+    "soft": "bordo sfumato",
+    "aimLabel": "Punta verso",
+    "aim": {
+      "up": "dritto in su",
+      "down": "dritto in giù",
+      "middle": "il centro del modello",
+      "free": "una direzione…"
+    },
+    "tilt": "inclinazione dalla verticale",
+    "turn": "rotazione intorno alla verticale",
+    "size": "dimensione della sorgente",
+    "lm": "luminosità",
+    "color": "Colore",
+    "white": [
+      "bianco caldo, 2700 K",
+      "bianco neutro, 4000 K",
+      "luce diurna, 6500 K"
+    ],
+    "pickColor": "un colore…",
+    "pos": "posizione, {{axis}}",
+    "room": "Stanza",
+    "roomShow": "Mostra la stanza",
+    "roomSize": "dimensione (× il modello)",
+    "walls": "Pareti",
+    "wall": {
+      "white": "bianche",
+      "grey": "grigio chiaro",
+      "dark": "scure"
+    },
+    "floor": "Pavimento",
+    "floors": {
+      "walls": "come le pareti",
+      "wood": "legno",
+      "dark": "scuro"
+    },
+    "back": "luce riflessa dalle pareti",
+    "picture": "Salva la vista come immagine (PNG)"
   }
 }

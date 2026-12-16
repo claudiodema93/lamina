@@ -12,6 +12,8 @@ import { Slider } from '@/components/ui/slider'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { ViewBar } from '@/components/ViewBar'
+import { LightPanel } from '@/components/LightPanel'
+import type { Lamp } from '@/lib/light'
 import { EDGE, LOOK, Viewer3D, type Edits, type Look, type Tool } from '@/components/Viewer3D'
 import { sentence, ui } from '@/i18n'
 import { handles, moveHandle, moveLine, pointAt } from '@/lib/points'
@@ -24,13 +26,15 @@ type Props = {
   mode: string; params: Param[]; values: Values; set: (changes: Values) => void
   messages: Record<string, Said>
   selected: string | null; onSelect: (label: string | null) => void   // the page's: a message selects its part too
+  lamp: Lamp; setLamp: (l: Lamp) => void; name: string               // the project's lights (LightPanel), and its name for a picture
 }
 
 const typing = (e: KeyboardEvent) => e.target instanceof HTMLElement && e.target.closest('input, textarea, select, [contenteditable=true]')
 
 // The 3D view and what acts on it: the tools at its left, and the panel of the selected part or of the tool in hand
 // at its right. Its own chunk, with three.js: the page shows before it arrives.
-function Editor({ plan, model, showModel, mode, params, values, set, messages, selected, onSelect: setSelected }: Props) {
+function Editor({ plan, model, showModel, mode, params, values, set, messages, selected, onSelect: setSelected, lamp, setLamp, name }: Props) {
+  const [lighting, setLighting] = useState(false)   // the Light panel open
   const { t } = useTranslation()
   const [tool, setTool] = useState<Tool>('select')
   const [faces, setFaces] = useState<Set<number>>(new Set())
@@ -83,7 +87,7 @@ function Editor({ plan, model, showModel, mode, params, values, set, messages, s
   const usable = (id: Tool) => id === 'select' || (id === 'points' ? pointable : folded)
   return (
     <div className="relative size-full">
-      <Viewer3D plan={plan} model={model} showModel={showModel} tool={tool} edits={edits} look={look} />
+      <Viewer3D plan={plan} model={model} showModel={showModel} tool={tool} edits={edits} look={look} lamp={lamp} />
       {/* the tools, at the view's left: the one in hand is pressed */}
       <ToggleGroup type="single" orientation="vertical" variant="outline" value={tool} onValueChange={v => v && choose(v as Tool)}
         className="absolute top-3 left-3 flex-col bg-card/90 shadow-md" aria-label={t('view3d')}>
@@ -100,9 +104,13 @@ function Editor({ plan, model, showModel, mode, params, values, set, messages, s
       </ToggleGroup>
       {tool !== 'select' && <p className="pointer-events-none absolute bottom-3 left-3 rounded bg-card/90 px-2 py-1 text-xs text-muted-foreground">{t('esc')}</p>}
       {tool === 'select' && plan && !plan.partial && (
-        <div className="absolute bottom-3 left-1/2 w-max max-w-[calc(100%-1.5rem)] -translate-x-1/2"><ViewBar plan={plan} look={look} setLook={setLook} /></div>
+        <div className="absolute bottom-3 left-1/2 w-max max-w-[calc(100%-1.5rem)] -translate-x-1/2"><ViewBar plan={plan} look={look} setLook={setLook} lit={!!lamp.light}
+          onLit={on => { setLamp({ ...lamp, light: on }); setLighting(on) }} onLighting={() => setLighting(v => !v)} /></div>
       )}
-      <div className="absolute top-3 right-3 bottom-3 flex w-80 flex-col justify-start gap-3 overflow-y-auto pointer-events-none *:pointer-events-auto">
+      <div className="absolute top-3 right-3 bottom-16 flex w-80 flex-col justify-start gap-3 overflow-y-auto pointer-events-none *:pointer-events-auto">
+        {tool === 'select' && lighting && lamp.light && plan && !plan.partial && (
+          <LightPanel plan={plan} lamp={lamp} setLamp={setLamp} onClose={() => setLighting(false)} name={name} />
+        )}
         {tool === 'select' && slice && plan && (
           <Inspector key={slice.label} slice={slice} plan={plan} mode={mode} params={params} values={values} set={set}
             messages={messages} onClose={() => setSelected(null)} onMove={setMoved} />
@@ -122,9 +130,9 @@ function Editor({ plan, model, showModel, mode, params, values, set, messages, s
   )
 }
 
-function Panel({ title, icon, children, onClose, closeLabel }: { title: ReactNode; icon: ReactNode; children: ReactNode; onClose: () => void; closeLabel: string }) {
+export function Panel({ title, icon, children, onClose, closeLabel }: { title: ReactNode; icon: ReactNode; children: ReactNode; onClose: () => void; closeLabel: string }) {
   return (
-    <section className="grid gap-3 rounded-lg border bg-card/95 p-3 shadow-lg" aria-label={typeof title === 'string' ? title : undefined}>
+    <section className="grid grid-cols-[minmax(0,1fr)] gap-3 rounded-lg border bg-card/95 p-3 shadow-lg" aria-label={typeof title === 'string' ? title : undefined}>
       <header className="flex items-center gap-2">
         <span className="text-muted-foreground [&_svg]:size-4" aria-hidden>{icon}</span>
         <h2 className="flex-1 font-semibold">{title}</h2>
@@ -137,7 +145,7 @@ function Panel({ title, icon, children, onClose, closeLabel }: { title: ReactNod
 
 // A number of the selected part, as a slider and a box: the slider shows while it moves, and the part is cut again
 // when it is let go (or the box is left), not at every step.
-function PartValue(mm: {
+export function PartValue(mm: {
   label: string; unit: string; value: number; min: number; max: number; step: number; onCommit: (v: number) => void
   onPreview?: (v: number) => void   // while it slides: the value, in mm or degrees
 }) {
