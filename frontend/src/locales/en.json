@@ -252,5 +252,11 @@
     "branch": "Branch end: drag it",
     "axisLine": "Axis: drag it whole",
     "branchLine": "Branch: drag it whole"
+  },
+  "theme": {
+    "label": "Theme",
+    "light": "Light",
+    "dark": "Dark",
+    "system": "System"
   }
 }

@@ -252,5 +252,11 @@
     "branch": "Estremità del ramo: trascinala",
     "axisLine": "Asse: trascinalo intero",
     "branchLine": "Ramo: trascinalo intero"
+  },
+  "theme": {
+    "label": "Tema",
+    "light": "Chiaro",
+    "dark": "Scuro",
+    "system": "Sistema"
   }
 }

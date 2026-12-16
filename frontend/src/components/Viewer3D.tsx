@@ -3,6 +3,7 @@ import { Canvas, useLoader, useThree, type ThreeEvent } from '@react-three/fiber
 import { memo, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { Handle } from '@/lib/points'
+import { useResolvedTheme } from '@/lib/theme'
 import * as THREE from 'three'
 import { STLLoader } from 'three/addons/loaders/STLLoader.js'
 import { mergeGeometries, toCreasedNormals } from 'three/addons/utils/BufferGeometryUtils.js'
@@ -436,6 +437,7 @@ export const Viewer3D = memo(function Viewer3D({ plan, model, showModel, tool, e
   plan: Plan | null; model?: string; showModel: boolean; tool: Tool; edits: Edits; look?: Look
 }) {
   const { t } = useTranslation()
+  const bg = useResolvedTheme() === 'dark' ? '#141517' : '#eceef1'   // the view follows the theme
   const id = model?.replace(/\?.*$/, '') ?? ''       // the model's file, not this slice's version of it
   const [loaded, setLoaded] = useState('')             // the mesh last loaded
   const shown = [plan?.slices.length ? 'parts' : '', loaded.replace(/\?.*$/, '') === id ? 'model' : ''].join()
@@ -448,7 +450,7 @@ export const Viewer3D = memo(function Viewer3D({ plan, model, showModel, tool, e
     <Canvas frameloop="demand" resize={{ debounce: { scroll: 50, resize: 220 } }} dpr={[1, 2]} gl={{ antialias: true, localClippingEnabled: true }} aria-label={t('view3d')} role="img"
       camera={{ up: [0, 0, 1], position: [300, -400, 250], fov: 40, near: 1, far: 100000 }}
       onPointerMissed={e => { if (live === 'select' && e.button === 0) edits.onSelect(null) }}>
-      <color attach="background" args={['#141517']} />
+      <color attach="background" args={[bg]} />
       <hemisphereLight args={[0xffffff, 0x334455, 1.1]} />
       <directionalLight position={[1, -1, 2]} intensity={1.2} />
       <Bounds margin={1.2} maxDuration={matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 0.4}>
@@ -458,7 +460,7 @@ export const Viewer3D = memo(function Viewer3D({ plan, model, showModel, tool, e
       </Bounds>
       <OrbitControls makeDefault enableDamping zoomToCursor mouseButtons={buttons} />
       <GizmoHelper alignment="top-right" margin={[64, 64]}>
-        <GizmoViewport axisColors={['#ff5c5c', '#5cff7a', '#5c9cff']} labelColor="#141517" />
+        <GizmoViewport axisColors={['#ff5c5c', '#5cff7a', '#5c9cff']} labelColor={bg} />
       </GizmoHelper>
     </Canvas>
   )

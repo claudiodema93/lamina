@@ -21,6 +21,7 @@ import { Separator } from '@/components/ui/separator'
 import { SidebarInset, SidebarProvider, SidebarTrigger } from '@/components/ui/sidebar'
 import { Toggle } from '@/components/ui/toggle'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
+import { ThemeMenu } from '@/components/ThemeMenu'
 import { LANGUAGES, sentence, setLanguage, ui, type Language } from '@/i18n'
 import type { Plan, Pt } from '@/lib/plan'
 import { cn } from '@/lib/utils'
@@ -218,6 +219,7 @@ export default function App() {
             <SelectTrigger size="sm" aria-label={t('language')} className="w-auto"><SelectValue /></SelectTrigger>
             <SelectContent align="end">{Object.entries(LANGUAGES).map(([k, name]) => <SelectItem key={k} value={k}>{name}</SelectItem>)}</SelectContent>
           </Select>
+          <ThemeMenu />
         </header>
 
         <main className="relative min-h-0 flex-1">
