@@ -757,5 +757,8 @@
       "title": "Help",
       "text": "This tour again, what is new, and the way to report a problem or show what you made."
     }
+  },
+  "session": {
+    "gone": "The model of your last session is gone: the settings are back, pick the model again or an example."
   }
 }

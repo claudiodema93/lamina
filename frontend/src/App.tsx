@@ -52,7 +52,7 @@ export default function App() {
   const [modeName, setModeName] = useState('stacked')
   const [values, setValues] = useState<Values>({})     // the settings changed from their defaults
   const [source, setSource] = useState<Source | null>(null)   // none until the model dialog, open at the start, names one
-  const [choosing, setChoosing] = useState(true)
+  const [choosing, setChoosing] = useState(false)    // the model dialog: opened by the start when it has nothing to open
   const [project, setProject] = useState({ name: '', rev: '1.0' })   // the project in hand (ProjectMenu)
   const [version, setVersion] = useState(4)                          // the project file's layout, as the server writes it
   const [problem, setProblem] = useState('')                         // what went wrong opening a project
@@ -77,10 +77,13 @@ export default function App() {
       .finally(() => { if (url.startsWith('blob:')) URL.revokeObjectURL(url) })   // the browser build hands the parts over as a blob
   }, [stage?.parts])
 
+  const [loaded, setLoaded] = useState(false)          // the techniques, examples and presets are in: the page can start
   useEffect(() => {
-    api.GET('/api/modes').then(r => r.data && setModes(r.data))
-    api.GET('/api/examples').then(r => r.data && setExamples(r.data as string[]))
-    api.GET('/api/presets').then(r => r.data && setPresets(r.data as Record<string, Preset>))
+    Promise.all([
+      api.GET('/api/modes').then(r => r.data && setModes(r.data)),
+      api.GET('/api/examples').then(r => r.data && setExamples(r.data as string[])),
+      api.GET('/api/presets').then(r => r.data && setPresets(r.data as Record<string, Preset>)),
+    ]).finally(() => setLoaded(true))
     fetch('api/project').then(r => r.json()).then(j => j?.version && setVersion(j.version)).catch(() => {})
   }, [])
 
@@ -124,6 +127,47 @@ export default function App() {
     // an example as it opened is nobody's revision: unsaved changes count from here, and a save of it is a new project
     rendered().then(lib.baseline)
   }
+  // ---- the start, as the original page's (js/main.js): a link that names an example (#folded/cow, the site's guides)
+  // opens it; else this tab's last slice comes back (api/session: a reload resumes the work); else a #technique opens that
+  // technique on an example of its own; else the model dialog asks. The page writes only #technique, so a reload or the
+  // back button never opens a linked example over the work again
+  const started = useRef(false)
+  useEffect(() => {
+    if (!loaded || started.current) return
+    if (!modes.length) { setChoosing(true); return }
+    started.current = true
+    const [tech, named] = decodeURIComponent(location.hash.slice(1)).split('/')
+    const asked = modes.find(m => m.name === tech)?.name
+    const open = (ex: string) => { pickExample(ex); if (asked) setModeName(asked); setChoosing(false) }
+    if (asked && examples.includes(named)) { history.replaceState(null, '', '#' + asked); return open(named) }
+    ;(async () => {
+      type Sess = { mode?: string; params?: Values; memo?: Record<string, Values>; example?: string; job?: string; alive?: boolean }
+      const sess: Sess = await fetch(`api/session?client=${encodeURIComponent(CLIENT)}`).then(r => (r.ok ? r.json() : {})).catch(() => ({}))
+      const m = modes.find(x => x.name === sess.mode)
+      if (m) {
+        const prm = (sess.params ?? {}) as Values
+        memo.current = sess.memo ?? {}
+        setModeName(m.name); setValues(valuesOf(prm, [...m.params, ...m.common], version))
+        setProject({ name: String(prm.project ?? ''), rev: String(prm.rev ?? '1.0') })
+        if (sess.example) { setSource({ example: sess.example }); setChoosing(false); return }
+        // an upload: the server still has it, and gives it back with its name
+        const got = sess.alive && sess.job ? await api.GET('/api/job/{client}/{job}/source', { params: { path: { client: CLIENT, job: sess.job } } }).catch(() => null) : null
+        if (got?.data) { setSource({ file: fromB64(got.data.b64, got.data.name), job: sess.job }); setChoosing(false); return }
+        setProblem(t('session.gone')); setChoosing(true)    // the model is gone: the settings are back, the dialog asks for it
+        return
+      }
+      if (asked) open(Object.keys(presets).find(k => presets[k].mode === asked && examples.includes(k)) ?? examples[0])
+      else setChoosing(true)
+    })()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [loaded])
+  // the technique in the address, so a reload or a shared link keeps it; a link to an example opens it in this tab too
+  useEffect(() => { if (started.current && modeName) history.replaceState(null, '', '#' + modeName) }, [modeName])
+  useEffect(() => {
+    const f = () => { if (location.hash.includes('/')) location.reload() }
+    addEventListener('hashchange', f); return () => removeEventListener('hashchange', f)
+  }, [])
+
   // another technique: what this one had is kept for coming back to it, what that one had comes back
   // the settings every technique shares (sheet, machine, units…) stay as they are
   const pickMode = (name: string) => {

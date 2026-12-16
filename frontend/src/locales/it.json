@@ -789,5 +789,8 @@
       "title": "Aiuto",
       "text": "Di nuovo questo giro, le novità, e come segnalare un problema o mostrare cosa hai fatto."
     }
+  },
+  "session": {
+    "gone": "Il modello della tua ultima sessione non c'è più: le impostazioni sono tornate, scegli di nuovo il modello o un esempio."
   }
 }
