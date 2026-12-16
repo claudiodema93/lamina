@@ -1,17 +1,18 @@
 // No console window next to the app in release builds on Windows
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+use std::io::{BufRead, BufReader};
 use std::path::{Path, PathBuf};
+use std::process::{Child, Command, Stdio};
 use std::sync::Mutex;
 use tauri::path::BaseDirectory;
 use tauri::webview::{DownloadEvent, NewWindowResponse};
 use tauri::{Manager, RunEvent, Url, WebviewUrl, WebviewWindowBuilder};
-use tauri_plugin_shell::process::{CommandChild, CommandEvent};
 use tauri_plugin_opener::OpenerExt;
-use tauri_plugin_shell::ShellExt;
 
-/// The engine process, kept so it is stopped when the app quits.
-struct Engine(Mutex<Option<CommandChild>>);
+/// The engine process, kept so it is stopped when the app quits. Its stdin stays open with it: the engine exits
+/// when that pipe closes, so it goes with the app even when the app crashes.
+struct Engine(Mutex<Option<Child>>);
 
 /// `name` in `dir`, as "name (1).ext", "name (2).ext"… when taken: a download never overwrites a file.
 fn free_path(dir: &Path, name: &Path) -> PathBuf {
@@ -29,18 +30,25 @@ fn free_path(dir: &Path, name: &Path) -> PathBuf {
 
 fn main() {
     let app = tauri::Builder::default()
-        .plugin(tauri_plugin_shell::init())
-        .plugin(tauri_plugin_opener::init())
+        // Its injected script takes <a target=_blank> clicks to the opener API, which this page is not given; left
+        // alone they reach on_new_window below. The engine is started with std::process, not the shell plugin, for
+        // the same reason: that plugin injects the same script with no way to turn it off
+        .plugin(tauri_plugin_opener::Builder::new().open_js_links_on_click(false).build())
         .manage(Engine(Mutex::new(None)))
         .setup(|app| {
             let data = app.path().app_data_dir()?;
             let exe = format!("engine/lamina-engine{}", std::env::consts::EXE_SUFFIX);
-            let (mut rx, child) = app
-                .shell()
-                .command(app.path().resolve(exe, BaseDirectory::Resource)?)
-                .args([data.to_string_lossy().to_string(), "--exit-with-stdin".into()])
-                .spawn()?;
+            let mut cmd = Command::new(app.path().resolve(exe, BaseDirectory::Resource)?);
+            cmd.arg(&data).arg("--exit-with-stdin").stdin(Stdio::piped()).stdout(Stdio::piped());
+            #[cfg(windows)]
+            {
+                use std::os::windows::process::CommandExt;
+                cmd.creation_flags(0x0800_0000); // CREATE_NO_WINDOW: no console window for the engine
+            }
+            let mut child = cmd.spawn()?;
+            let stdout = child.stdout.take().expect("stdout is piped");
             *app.state::<Engine>().0.lock().unwrap() = Some(child);
+
             // The page saves its exports as <a download> links: the webview needs to be told where they go
             let downloads = app.path().download_dir()?;
             let window = WebviewWindowBuilder::new(app, "main", WebviewUrl::App("index.html".into()))
@@ -53,10 +61,13 @@ fn main() {
                     let app = app.handle().clone();
                     move |url, _features| {
                         let own = matches!(url.scheme(), "about" | "blob") || url.host_str() == Some("127.0.0.1");
+                        eprintln!("new window {url} -> {}", if own { "in the app" } else { "in the browser" });
                         if own {
                             return NewWindowResponse::Allow;
                         }
-                        let _ = app.opener().open_url(url.as_str(), None::<&str>);
+                        if let Err(e) = app.opener().open_url(url.as_str(), None::<&str>) {
+                            eprintln!("could not open {url}: {e}");
+                        }
                         NewWindowResponse::Deny
                     }
                 })
@@ -83,27 +94,21 @@ fn main() {
                     true
                 })
                 .build()?;
-            tauri::async_runtime::spawn(async move {
-                // The engine prints LAMINA_PORT=<n> once it listens; the splash page shows until then
-                while let Some(event) = rx.recv().await {
-                    match event {
-                        CommandEvent::Stdout(line) => {
-                            let line = String::from_utf8_lossy(&line);
-                            if let Some(port) = line.trim().strip_prefix("LAMINA_PORT=") {
-                                if let Ok(url) = format!("http://127.0.0.1:{port}/").parse::<Url>() {
-                                    let _ = window.navigate(url);
-                                }
-                            }
+
+            // The engine prints LAMINA_PORT=<n> once it listens; the splash page shows until then. Its stdout ends
+            // when it exits
+            let handle = app.handle().clone();
+            std::thread::spawn(move || {
+                for line in BufReader::new(stdout).lines().map_while(Result::ok) {
+                    if let Some(port) = line.trim().strip_prefix("LAMINA_PORT=") {
+                        if let Ok(url) = format!("http://127.0.0.1:{port}/").parse::<Url>() {
+                            let _ = window.navigate(url);
                         }
-                        CommandEvent::Stderr(line) => eprintln!("engine: {}", String::from_utf8_lossy(&line).trim_end()),
-                        CommandEvent::Terminated(status) => {
-                            let msg = format!("The Lamina engine stopped (exit code {:?}). Restart the app.", status.code);
-                            let _ = window.eval(&format!("document.body.innerHTML='<div id=msg></div>';msg.textContent={msg:?}"));
-                            break;
-                        }
-                        _ => {}
                     }
                 }
+                let code = handle.state::<Engine>().0.lock().unwrap().as_mut().and_then(|c| c.wait().ok()).and_then(|s| s.code());
+                let msg = format!("The Lamina engine stopped (exit code {code:?}). Restart the app.");
+                let _ = window.eval(&format!("document.body.innerHTML='<div id=msg></div>';msg.textContent={msg:?}"));
             });
             Ok(())
         })
@@ -111,8 +116,9 @@ fn main() {
         .expect("Lamina could not start");
     app.run(|app, event| {
         if let RunEvent::Exit = event {
-            if let Some(child) = app.state::<Engine>().0.lock().unwrap().take() {
+            if let Some(mut child) = app.state::<Engine>().0.lock().unwrap().take() {
                 let _ = child.kill();
+                let _ = child.wait();
             }
         }
     });
