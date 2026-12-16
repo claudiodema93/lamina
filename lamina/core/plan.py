@@ -22,6 +22,7 @@ from .nest import nest
 from .mesh import kept, load_mesh, reuse, simplify, square_up
 from .unfold import points_at
 from .identical import mark_identical
+from .messages import say
 from .model import Piece, label_codes, label_tag
 
 MODES = load_all()
@@ -327,15 +328,12 @@ def build(model_path, mode_name, raw_params, out=None, mesh_out=None):
     mode.laid(ctx, slices, pieces, notes, tag)
     if p["tool_d"] > 0 and (close := _closer_than(pieces, p["tool_d"])):   # a bit cuts its own width round each part
         d, a, b = close[0]
-        ctx.warnings.append(f"{len(close)} pair(s) of parts lie closer on the sheet than the {p['tool_d']:g} mm bit (closest: {a} "
-                            f"and {b}, {d:.2f} mm): the bit that cuts round one cuts into the other. Set the gap between parts "
-                            f"to {2 * p['tool_d']:g} mm, twice the bit, as the router machines do")
+        ctx.warnings.append(say("parts_too_close", count=len(close), tool_mm=p["tool_d"], a=a, b=b, d_mm=d, gap_mm=2 * p["tool_d"]))
     # counted once the parts are cut and laid: splitting a slice, cutting a ring into pieces, a piece too big for the
     # sheet and parts too close for the bit add their own, which the count taken at the check left out (bug 052)
     counts = _counts(slices, pieces, ctx, dropped, mesh)
     if crowded := [pc.label for pc in pieces if pc.crowded]:
-        notes.append(f"no free spot beside {len(crowded)} part(s) for their labels ({', '.join(crowded[:6])}{'…' if len(crowded) > 6 else ''}): "
-                     "they sit on the part, overrunning it where it is small — a smaller font, a bigger gap or sheet, or `label_model` off gives them room")
+        notes.append(say("labels_crowded", count=len(crowded), parts=", ".join(crowded[:6]) + ("…" if len(crowded) > 6 else "")))
     mark_identical(pieces, p["mirror_ok"], grain=p["grain"])   # which parts are the same part: one cut file, one row, a quantity
     # puzzle mode: what gets engraved is a code with no order in it. The plan keeps the real labels — the app, the
     # checks and the 3D view are the "plans" you consult when you give up — and the export carries the key.
@@ -357,7 +355,7 @@ def build(model_path, mode_name, raw_params, out=None, mesh_out=None):
     if ctx.notes_extra:
         notes.append(ctx.notes_extra)
     if cov < 0.9 and (slices or not ctx.errors):    # stopped before the first slice: the error says why, not this
-        notes.append(f"model coverage {cov:.0%}: parts of the model have no geometry — more slices (count / spacing), a different axis, or round/thicken thin features")
+        notes.append(say("low_coverage", coverage=cov))
 
     plan = {
         **_head(model_path, mode_name, dict(p), notes, mode, mesh, ctx),
@@ -439,16 +437,14 @@ def _slices(mesh, mode, p, notes):
         for s in adds:                          # merge the suggested parameter changes (extra slice positions, ring count …)
             for k, v in s.items():
                 p[k] = sorted(set(map(float, p[k])) | set(map(float, v))) if isinstance(v, list) else v
-        notes.append(f"auto-fix: added crossing slices ({len(adds)}) so every region is held")
+        notes.append(say("autofix_crossings", count=len(adds)))
     bar.band(0.0, 1.0)                              # the passes are over: the last stages own the rest of the bar
     if trimmed:
-        notes.append(f"{trimmed} thin spot(s) trimmed off the parts (trim_thin): a tip or sliver too thin for too long, which would have broken off — the part ends blunt there, a little short of the model")
+        notes.append(say("trimmed_thin", count=trimmed))
     if gave:
-        notes.append(f"{len(gave)} part(s) cut where a crossing slice meets them near the surface with no slot between them "
-                     f"(its sheet came out of the one that loses less): " + ", ".join(f"{x} for {y} ({a:.1f} mm²)" for x, y, a in gave))
+        notes.append(say("gave_way", count=len(gave), cuts=", ".join(f"{x} for {y} ({a:.1f} mm²)" for x, y, a in gave)))
     if shaved:
-        notes.append(f"{shaved} sliver(s) thinner than {p['min_feature']:g} mm everywhere left out: shavings a slot cuts off its own part, "
-                     f"and specks under {p['min_part']:g} mm where a slice only grazes the surface — too small to cut or handle")
+        notes.append(say("shaved", count=shaved, min_mm=p["min_feature"], part_mm=p["min_part"]))
     suggest_fixes(slices, p, ctx, mode)
     return slices, dropped, ctx
 
@@ -467,7 +463,7 @@ def _profiles(slices, mesh, p, again):
                 raw = as_multi(raw.intersection(sl.clip))
             sl.raw = raw
         if sl.raw.is_empty:
-            sl.errors.append("plane does not hit material — dropped")
+            sl.errors.append(say("plane_misses"))
             continue
         g = dict(p["grow"]).get(sl.label)
         if g:                                    # per-slice outline growth (fix for thin bridges)
@@ -483,7 +479,7 @@ def _profiles(slices, mesh, p, again):
                 grazed.add(sl.label)
                 continue
         if prof.is_empty:
-            sl.errors.append("slots/holes remove all material — dropped")
+            sl.errors.append(say("cuts_remove_all"))
             continue
         sl.profile = prof
         kept.append(sl)
@@ -508,18 +504,15 @@ def _oversize(slices, p, sheet0, mesh, ctx):
     fit = [round(float(e) * f, 1) for e in mesh.extents]
     fit_txt = " × ".join(f"{v:g}" for v in fit)
     for sl, pc, small, large in over:
-        e = (f"{pc.label} does not fit the sheet ({large:.0f}×{small:.0f} mm on {sheet0[0]:g}×{sheet0[1]:g} mm) — "
-             + ("split cannot cut a folded panel: use a smaller facet size or a bigger sheet" if sl.facets is not None
-                else "enable split or use a bigger sheet" if not p["split"]
-                else "even split cannot cut it small enough: use a bigger sheet or a smaller model"))
+        e = say("part_over_sheet", part=pc.label, large_mm=large, small_mm=small, sheet_w_mm=sheet0[0], sheet_h_mm=sheet0[1],
+                remedy=say("over_folded" if sl.facets is not None else "over_split_off" if not p["split"] else "over_split_on"))
         sl.errors.append(e)
         # suggest_fixes has already run (the pieces only exist here), so this error brings its own fixes
-        sl.fixes.append({"error": e, "options": ([] if p["split"] else [{"title": "split oversize parts", "set": {"split": True}}])
-                         + [{"title": f"scale the model to {f:.0%} ({fit_txt} mm)", "set": {"scale": round(p["scale"] * f, 4)}}]
-                         + ([] if p["one_sheet"] else [{"title": "one long sheet (cut the strip apart at the machine)", "set": {"one_sheet": True}}])})
-    ctx.errors.append(f"{len(over)} part(s) are bigger than the {sheet0[0]:g} × {sheet0[1]:g} mm sheet: "
-                      f"set `size` to about {fit_txt} mm ({f:.0%} of this model)"
-                      + (", or use a bigger sheet" if p["one_sheet"] else ", use a bigger sheet, or turn on `one_sheet`"))
+        sl.fixes.append({"error": e, "options": ([] if p["split"] else [{"title": say("fix_split"), "set": {"split": True}}])
+                         + [{"title": say("fix_scale", scale=f, size=fit_txt), "set": {"scale": round(p["scale"] * f, 4)}}]
+                         + ([] if p["one_sheet"] else [{"title": say("fix_one_sheet"), "set": {"one_sheet": True}}])})
+    ctx.errors.append(say("parts_over_sheet_one" if p["one_sheet"] else "parts_over_sheet", count=len(over),
+                          sheet_w_mm=sheet0[0], sheet_h_mm=sheet0[1], size=fit_txt, scale=f))
 
 
 def _past_the_edge(slices, p):
@@ -532,9 +525,7 @@ def _past_the_edge(slices, p):
             x0, y0, x1, y1 = pc.placed.bounds
             past = x0 < -0.01 or y0 < -0.01 or x1 > W + 0.01 or (y1 > H + 0.01 and not p["one_sheet"])   # one long sheet grows to fit
             if past and fits_rotated(pc.geom, p["sheet"], p["sheet_margin"], p["grain"]):
-                sl.errors.append(f"{pc.label} is laid past the edge of sheet {pc.place[0] + 1} (to {max(x1, W):.0f} × {max(y1, H):.0f} mm on "
-                                 f"{W:g} × {H:g}), though it fits the sheet turned: the cut file would run off the sheet. Please report it; "
-                                 "a slightly bigger sheet or another face size lays it out again")
+                sl.errors.append(say("past_the_edge", part=pc.label, sheet=pc.place[0] + 1, x_mm=max(x1, W), y_mm=max(y1, H), w_mm=W, h_mm=H))
                 added += 1
     return added
 

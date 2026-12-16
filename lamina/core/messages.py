@@ -73,6 +73,38 @@ MESSAGES: dict[str, str] = {
     "not_connected_region": "region {n} is not connected to the main assembly (separate group: {group}) — nothing joins it "
                             "to the rest: add crossing slices / connection points through it, or delete it",
 
+    # ---- the plan as a whole (lamina/core/plan.py)
+    "plane_misses": "plane does not hit material — dropped",
+    "cuts_remove_all": "slots/holes remove all material — dropped",
+    "parts_too_close": "{count} pair(s) of parts lie closer on the sheet than the {tool_mm:g} mm bit (closest: {a} and {b}, "
+                       "{d_mm:.2f} mm): the bit that cuts round one cuts into the other. Set the gap between parts to {gap_mm:g} mm, "
+                       "twice the bit, as the router machines do",
+    "labels_crowded": "no free spot beside {count} part(s) for their labels ({parts}): they sit on the part, overrunning it where "
+                      "it is small — a smaller font, a bigger gap or sheet, or `label_model` off gives them room",
+    "low_coverage": "model coverage {coverage:.0%}: parts of the model have no geometry — more slices (count / spacing), a "
+                    "different axis, or round/thicken thin features",
+    "autofix_crossings": "auto-fix: added crossing slices ({count}) so every region is held",
+    "trimmed_thin": "{count} thin spot(s) trimmed off the parts (trim_thin): a tip or sliver too thin for too long, which would "
+                    "have broken off — the part ends blunt there, a little short of the model",
+    "gave_way": "{count} part(s) cut where a crossing slice meets them near the surface with no slot between them (its sheet "
+                "came out of the one that loses less): {cuts}",
+    "shaved": "{count} sliver(s) thinner than {min_mm:g} mm everywhere left out: shavings a slot cuts off its own part, and "
+              "specks under {part_mm:g} mm where a slice only grazes the surface — too small to cut or handle",
+    "part_over_sheet": "{part} does not fit the sheet ({large_mm:.0f}×{small_mm:.0f} mm on {sheet_w_mm:g}×{sheet_h_mm:g} mm) — {remedy}",
+    "over_folded": "split cannot cut a folded panel: use a smaller facet size or a bigger sheet",
+    "over_split_off": "enable split or use a bigger sheet",
+    "over_split_on": "even split cannot cut it small enough: use a bigger sheet or a smaller model",
+    "parts_over_sheet": "{count} part(s) are bigger than the {sheet_w_mm:g} × {sheet_h_mm:g} mm sheet: set `size` to about {size} "
+                        "mm ({scale:.0%} of this model), use a bigger sheet, or turn on `one_sheet`",
+    "parts_over_sheet_one": "{count} part(s) are bigger than the {sheet_w_mm:g} × {sheet_h_mm:g} mm sheet: set `size` to about "
+                            "{size} mm ({scale:.0%} of this model), or use a bigger sheet",
+    "past_the_edge": "{part} is laid past the edge of sheet {sheet} (to {x_mm:.0f} × {y_mm:.0f} mm on {w_mm:g} × {h_mm:g}), "
+                     "though it fits the sheet turned: the cut file would run off the sheet. Please report it; a slightly "
+                     "bigger sheet or another face size lays it out again",
+    "fix_split": "split oversize parts",
+    "fix_scale": "scale the model to {scale:.0%} ({size} mm)",
+    "fix_one_sheet": "one long sheet (cut the strip apart at the machine)",
+
     # ---- one-click fixes: a button's title (lamina/core/checks.py suggest_fixes)
     "fix_dowels": "hold the stack with dowels",
     "fix_pegs_spacers": "hold the stack with pegs and spacers",
