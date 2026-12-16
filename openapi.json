@@ -3500,6 +3500,27 @@
         ],
         "title": "Removed"
       },
+      "Said": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "params": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Params"
+          }
+        },
+        "additionalProperties": true,
+        "type": "object",
+        "required": [
+          "code",
+          "params"
+        ],
+        "title": "Said",
+        "description": "A sentence as a code and its values, to say in the page's language. A value that is a sentence of its own (a\nremedy, \"region 2\") is a Said too. Lengths are in mm, named *_mm."
+      },
       "Session": {
         "properties": {
           "mode": {
@@ -3570,6 +3591,13 @@
           },
           "estimate": {
             "$ref": "#/components/schemas/Estimate"
+          },
+          "messages": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/Said"
+            },
+            "type": "object",
+            "title": "Messages"
           }
         },
         "additionalProperties": true,
@@ -3580,7 +3608,8 @@
           "sheets",
           "model",
           "took",
-          "estimate"
+          "estimate",
+          "messages"
         ],
         "title": "SliceResult"
       },

@@ -100,6 +100,13 @@ class Estimate(Model):
     sheets: list[Measure]
 
 
+class Said(Model):
+    """A sentence as a code and its values, to say in the page's language. A value that is a sentence of its own (a
+    remedy, "region 2") is a Said too. Lengths are in mm, named *_mm."""
+    code: str
+    params: dict[str, Any]
+
+
 class SliceResult(Model):
     job: str
     plan: dict[str, Any]          # shortcut: the plan untyped; type it field by field when the page's client needs it
@@ -107,6 +114,7 @@ class SliceResult(Model):
     model: str                    # the processed mesh (STL) the 3D view loads
     took: float                   # seconds
     estimate: Estimate
+    messages: dict[str, Said]     # the plan's sentences that have a code, by their English text (lamina/core/messages.py)
 
 
 class LibraryFile(Model):

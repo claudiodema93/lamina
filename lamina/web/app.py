@@ -40,6 +40,7 @@ from lamina.core import progress as build_progress
 from lamina.web import schema as S
 from lamina.core.plan import build, MODES, swap_in
 from lamina.core.mesh import CAD_SUFFIXES
+from lamina.core.messages import collect
 from lamina.core.export import design_name, export, key_text, measure_sheets, svg_doc, items_for_sheet, sheet_title
 from lamina.core.calibrate import kerf_test
 from lamina.core.solid import fit_plan, fit_set, fit_sheets, proto_plan, proto_set, solid_bytes, standoff_files
@@ -648,7 +649,9 @@ def slice_model(client: str = Form(...), mode: str = Form(...), params: str = Fo
     _log_timing(mode, mpath, plan, took, prm)
     ghost = f"/jobs/{client}/{job}/model.stl?v={int((jd / 'model.stl').stat().st_mtime_ns // 1_000_000)}"  # new URL whenever the processed model changed
     # a JSONResponse, not the dict: FastAPI would run jsonable_encoder over the whole plan and then dump it again (3-4 s of a 15 MB plan)
-    return JSONResponse({"job": job, "plan": page_plan(plan), "sheets": sheets, "model": ghost, "took": took, "estimate": estimate})
+    # the plan's sentences by their English text, coded for a page that says them in its own language
+    return JSONResponse({"job": job, "plan": page_plan(plan), "sheets": sheets, "model": ghost, "took": took, "estimate": estimate,
+                         "messages": collect(plan)})
 
 
 @app.get("/api/session", response_model=S.Session | S.Empty)

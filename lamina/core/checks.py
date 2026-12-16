@@ -12,7 +12,8 @@ from shapely.geometry import LineString, Point, Polygon
 from shapely.ops import unary_union
 from shapely.strtree import STRtree
 
-from .model import Issue, LOOSE, kind_of
+from .messages import say
+from .model import LOOSE, kind_of
 from .geometry import (crossings, dowel_leverage, each, hole_reach, into, layer_gap, min_dims, plane_plane_line, rect_along,
                        sheet_shadow, thin_spots, to_local, to_world)
 
@@ -41,9 +42,8 @@ def flag_flat_slot(a, b):
     deg = math.degrees(math.acos(min(1.0, abs(float(a.M[:3, 2] @ b.M[:3, 2])))))
     if deg >= SHALLOW:
         return
-    out, what = (a.errors, "too flat to slot") if deg < TOO_FLAT else (a.warnings, "holds it loosely")
-    msg = (f"crosses {b.label} at {deg:.0f}°: its slot for it is {sheet_shadow(a, b):.1f} mm wide for the {b.thickness:g} mm "
-           f"sheet and {what} — turn one of them back toward square (tilt / roll), or delete one")
+    out, code = (a.errors, "slot_too_flat") if deg < TOO_FLAT else (a.warnings, "slot_loose")
+    msg = say(code, other=b.label, angle_deg=deg, slot_mm=sheet_shadow(a, b), sheet_mm=b.thickness)
     if msg not in out:                                      # a band lattice pair meets at several joints
         out.append(msg)
 
@@ -58,25 +58,26 @@ def check_slice(sl, p, glued=False):
     """`glued`: a stacked layer that touches a neighbour (see touching), so glue holds an island of it."""
     mf, mp = p["min_feature"], p["min_part"]
     if sl.profile is None or sl.profile.is_empty:
-        sl.errors.append("empty — plane does not hit material"); return
+        sl.errors.append(say("plane_empty")); return
     raw_n = len(sl.raw.geoms)
     regions = list(sl.profile.geoms)
     if len(regions) > raw_n:
-        what = "holes" if sl.group in ("F", "J", "P") else "slots"
-        sl.errors.append(Issue(f"{what} cut the part into {len(regions)} loose regions (was {raw_n}) — move this slice a little (offset), "
-                               f"lower the notch ratio, use fewer crossing slices, or make the connection holes smaller", "cut-apart"))
+        code = "holes_cut_apart" if sl.group in ("F", "J", "P") else "slots_cut_apart"
+        sl.errors.append(say(code, "cut-apart", regions=len(regions), before=raw_n))
     for i, reg in enumerate(regions):
         if sl.springy:
             continue
-        tag = f"region {i + 1}" if len(regions) > 1 else "part"
+        tag = say("region", n=i + 1) if len(regions) > 1 else say("the_part")
         small, large = min_dims(reg)
         glued_island = sl.group == "S" and len(regions) > 1        # stacked islands (ears, horns) are kept: glue them carefully
         # a stacked spacer or peg is drawn at the connector's size: the model's thickness and rounding never reach it
-        spacer = "it is drawn at the connector's size: use a bigger dowel_d" if sl.group == "P" else None
+        spacer = say("remedy_connector_size") if sl.group == "P" else None
         if large < mp:
-            (sl.warnings if glued_island else sl.errors).append(Issue(f"{tag} too small ({small:.1f}×{large:.1f} mm < {mp} mm) — {'a tiny glued island: fiddly to handle, round / thicken the model to merge it' if glued_island else 'too small to cut and handle: delete it, enlarge the model, or lower min_part'}", "size"))
+            (sl.warnings if glued_island else sl.errors).append(say("too_small", "size", tag=tag, small_mm=small, large_mm=large, min_mm=mp,
+                                                                    remedy=say("remedy_glued_island" if glued_island else "remedy_too_small")))
         elif small < mf:
-            (sl.warnings if glued_island else sl.errors).append(Issue(f"{tag} too thin ({small:.1f} mm < {mf} mm) — it would break: {spacer or 'thicken / round the model, use thicker material, or delete it'}", "size"))
+            (sl.warnings if glued_island else sl.errors).append(say("too_thin", "size", tag=tag, small_mm=small, min_mm=mf,
+                                                                    remedy=spacer or say("remedy_thicken_or_delete")))
         # tips and slivers: a point where the plane meets the surface at a grazing angle, a wall left between a slot
         # and the edge — thinner than the min feature and long, they snap at the cutter or in the hand
         # (a sectioned part with `trim_thin` on has had them cut off already; what is left is a bridge, reported below)
@@ -84,39 +85,36 @@ def check_slice(sl, p, glued=False):
         thin = [] if trims and p.get("trim_thin") else thin_spots(reg, mf)
         if thin:
             longest = max(min_dims(q)[1] for q in thin)
-            sl.warnings.append(Issue(f"{tag} has {len(thin)} thin spot(s) — a tip or sliver thinner than the material can take for {longest:.0f} mm, which would break off: "
-                                     + ("trim thin spots (the part ends blunt there), move the slice (offset), or thicken / round the model" if trims
-                                        else spacer or "thicken / round the model, or lower min_feature"), "thin-spot"))
+            sl.warnings.append(say("thin_spots", "thin-spot", tag=tag, count=len(thin), length_mm=longest,
+                                   remedy=say("remedy_trim_thin") if trims else spacer or say("remedy_thicken_or_min_feature")))
         # thin necks: erode by half the min feature; anything that vanishes or fragments is fragile
         eroded = reg.buffer(-mf / 2)
         if eroded.is_empty:
-            (sl.warnings if glued_island else sl.errors).append(Issue(f"{tag} thinner than {mf} mm everywhere — it would break: {spacer or 'thicken / round the model or lower min_feature'}", "size"))
+            (sl.warnings if glued_island else sl.errors).append(say("thin_everywhere", "size", tag=tag, min_mm=mf,
+                                                                    remedy=spacer or say("remedy_round_or_min_feature")))
         elif eroded.geom_type == "MultiPolygon" and len(eroded.geoms) > 1:
-            sl.warnings.append(Issue(f"{tag} has a bridge thinner than {mf} mm (splits into {len(eroded.geoms)} pieces when eroded) — fragile: thicken / round the model, "
-                                     f"move the slice (offset), or accept and handle with care", "bridge"))
+            sl.warnings.append(say("bridge", "bridge", tag=tag, min_mm=mf, pieces=len(eroded.geoms)))
         # engagement: a region must be held by something (a slot, a dowel, the core) unless it is the only region of a stacked slice
         if sl.group in HELD_GROUPS or (sl.group == "S" and len(regions) > 1):
             held = any(reg.intersects(c) for c in sl.cuts) or any(reg.intersects(g) for _, g, _ in sl.links)   # a plaque's tooth is a link, not a cut
             if not held and sl.group != "S":
-                sl.errors.append(Issue(f"{tag} floats — no slot or dowel holds it: add a crossing slice through it, move this slice, or delete it", "floats", region=i))
+                sl.errors.append(say("floats", "floats", {"region": i}, tag=tag))
             elif not held and not glued:                 # stacked with a gap: nothing touches, so an island without a connector hangs in the air
                 # a standoff's body is the hole and a shoulder all round: at a 2 mm dowel the shoulder is most of it (bug 083)
-                smaller = "a smaller standoff shoulder or dowel" if p.get("connect") == "standoff" else "a smaller dowel"
-                sl.errors.append(Issue(f"{tag} floats — nothing holds it across the gap: add a connection point inside it (alt-click), use {smaller}"
-                                       + (", or set the gap to 0 and glue it" if space_closes(p) else ""), "gap", region=i))
+                smaller = say("smaller_standoff" if p.get("connect") == "standoff" else "smaller_dowel")
+                sl.errors.append(say("floats_gap_closable" if space_closes(p) else "floats_gap", "gap", {"region": i}, tag=tag, smaller=smaller))
             elif not held and not _outlined(sl, reg):
-                sl.warnings.append(Issue(f"{tag} is a separate island — glued to its neighbours only, with no dowel / peg through it and nothing that "
-                                         f"shows where it goes: engrave the next layer outline, or add a connection point inside it", "island"))
+                sl.warnings.append(say("island", "island", tag=tag))
         if sl.group == "S" and p.get("connect") in ("dowel", "standoff"):
             _spread_warning(sl, reg, tag, p)
     if sl.group in ("X", "Y", "Z") and not sl.engages:
-        sl.errors.append(Issue("no crossing slice — this slice touches nothing: add a slice of the other family through it, move it toward the centre, or delete it", "no-crossing"))
+        sl.errors.append(say("no_crossing", "no-crossing"))
     # hole wall check: a closed cut (hole, slot, dowel) must leave at least min_feature of material to the outline
     if sl.cuts:
         inner = sl.raw.buffer(-(mf - 1e-3))     # a hole placed exactly min_feature in is not "closer than" it
         for c in sl.cuts:
             if sl.raw.contains(c) and not inner.contains(c):
-                sl.warnings.append(Issue(f"a hole sits closer than {mf} mm to the outline (thin wall may tear) — move the connection point inward, use a smaller dowel, or accept", "hole-wall"))
+                sl.warnings.append(say("hole_wall", "hole-wall", min_mm=mf))
                 break
     # fingers: the material left between the slots of two crossing slices side by side. Narrower than the material
     # takes (about the sheet's thickness in plywood, more in a brittle or soft sheet), a finger snaps or crushes when
@@ -133,17 +131,15 @@ def check_slice(sl, p, glued=False):
                   and (d := sl.cuts[i].distance(sl.cuts[j])) > 1e-6
                   and sl.raw.contains(shapely.shortest_line(sl.cuts[i], sl.cuts[j]).interpolate(0.5, normalized=True))]
         if widths:
-            need = f"{least:g} mm" + (f", {share:g} × the {sl.thickness:g} mm sheet" if share != 1 else " = the sheet's thickness")
-            sl.warnings.append(Issue(f"{len(widths)} finger(s) between slots are thinner than {kind or 'the material'} can take "
-                                     f"({min(widths):.1f} mm < {need}) and may break when the crossing slices go in: put the "
-                                     f"crossing slices farther apart (fewer of them, or a bigger gap), or use thinner material"))
+            need = say("need_share", need_mm=least, share=share, sheet_mm=sl.thickness) if share != 1 else say("need_sheet", need_mm=least)
+            sl.warnings.append(say("thin_fingers", count=len(widths), material=kind or say("the_material"), width_mm=min(widths), need=need))
     # Slicer's "multiple / overlapping notches on one part": two cuts crossing each other inside the material
     inside = [c for c in sl.cuts if sl.raw.intersects(c)]
     if len(inside) > 1:
         tree = STRtree(inside)
         for i, a in enumerate(inside):
             if any(j > i and a.intersection(inside[j]).intersection(sl.raw).area > 0.25 for j in tree.query(a)):
-                sl.warnings.append("two slots / holes overlap each other (the connection is weakened) — fewer connection points, move the slice (offset), change the angle, or delete one slice")
+                sl.warnings.append(say("slots_overlap"))
                 break
 
 
@@ -192,20 +188,13 @@ def _spread_warning(sl, reg, tag, p):
     body = max(sl.raw.geoms, key=lambda g: g.intersection(reg).area)
     need = 2 * (hole_reach(d, p["dowel_shape"]) + mf)
     across = 2 * shapely.minimum_bounding_radius(reg)
-    said = f"{tag} ({reg.area / 100:.0f} cm², {across:.0f} mm across) is held by " \
-           f"{len(pts)} dowels bunched together — its far edge can shift {lev:.1f}× the play in their holes"
+    said = {"tag": tag, "area_cm2": reg.area / 100, "across_mm": across, "count": len(pts), "leverage": lev}
     if best and dowel_leverage(reg, pts + [best]) <= LEVERAGE_WARN:
-        sl.warnings.append(Issue(
-            f"{said}. It needs one more, nearer its edge: a dowel at ({best[0]:.1f} mm, {best[1]:.1f} mm) brings that to "
-            f"{dowel_leverage(reg, pts + [best]):.1f}× "
-            + {"aligned": "(alt-click there, or the fix below)", "lines": "(alt-click there for a line up through it)"}
-            .get(p.get("placement"), "(set placement to aligned to place your own)"),
-            "bunched", spot=(round(best[0], 1), round(best[1], 1))))      # the spot as the sentence gives it, to the tenth
+        how = {"aligned": "how_alt_click", "lines": "how_alt_click_line"}.get(p.get("placement"), "how_set_aligned")
+        sl.warnings.append(say("bunched_add", "bunched", {"spot": (round(best[0], 1), round(best[1], 1))},    # the spot as the sentence gives it, to the tenth
+                               **said, x_mm=best[0], y_mm=best[1], better=dowel_leverage(reg, pts + [best]), how=say(how)))
     elif across >= 5 * need and body.buffer(-need / 2).area < 0.1 * body.area:
-        sl.warnings.append(
-            f"{said}, and no dowel fits farther out: its wall is about {2 * body.area / body.length:.0f} mm, a "
-            f"{p['dowel_d']:g} mm dowel needs {need:.0f} mm with its walls — a thicker wall (less hollow, or "
-            f"thicken the model), or accept it and line this layer up by eye")      # no spot to add: no fix, so a plain sentence
+        sl.warnings.append(say("bunched_no_room", **said, wall_mm=2 * body.area / body.length, dowel_mm=p["dowel_d"], need_mm=need))   # no spot to add: no fix
 
 
 def check_insertion(slices, p):
@@ -229,9 +218,7 @@ def check_insertion(slices, p):
             # b goes in after a, along the one way it can move (a plaque's slice: toward the plate): it enters a's slot
             # through the mouth, so that slot must open toward where b comes from
             if b.travel is not None and step[lb] > step[a.label] and np.dot(o, b.travel) > -0.5:
-                b.errors.append(Issue(f"{b.label} cannot be put in: it goes in after {a.label}, but the slot in {a.label} opens away "
-                                      f"from where {b.label} comes from — the slices that go in first need their slots open toward the "
-                                      f"ones that come after them"))
+                b.errors.append(say("slot_opens_away", part=b.label, other=a.label))
                 continue
             ln = plane_plane_line(a.M, b.M)
             if ln is None:
@@ -251,10 +238,8 @@ def check_insertion(slices, p):
                 continue
             blocked = a.profile.intersection(unary_union(strips))
             if blocked.area > give * b.thickness:         # a lip at the mouth is bent aside, trimmed or sanded; a wall is not
-                a.errors.append(Issue(f"{b.label} cannot slide into its slot: {a.label}'s material is in its path ({blocked.area / b.thickness:.0f} mm of it, "
-                                      f"{kind or 'the material'} lets {give:g} mm through) — "
-                                      f"the crossing line meets {a.label} twice (a hollow or concave section): move {b.label} (offset), lower the notch ratio, or delete {b.label}",
-                                      "blocked", other=b.label))
+                a.errors.append(say("slot_blocked", "blocked", {"other": b.label}, part=b.label, other=a.label,
+                                    blocked_mm=blocked.area / b.thickness, material=kind or say("the_material"), give_mm=give))
 
 
 def check_plan(slices, p, mesh=None, span=None):
@@ -311,7 +296,7 @@ def check_collisions(slices, mesh, span):
                 la, lb = to_local(a.M, [m])[0], to_local(b.M, [m])[0]
                 if a.profile.contains(Point(la)) and b.profile.contains(Point(lb)):
                     for x, y in ((a, b), (b, a)):
-                        x.errors.append(Issue(f"crosses {y.label} inside the model and nothing joins them (they collide) — reduce the tilt / offset, move one, or delete one", "collide", other=y.label))
+                        x.errors.append(say("collide", "collide", {"other": y.label}, other=y.label))
                     break
 
 
@@ -359,9 +344,8 @@ def check_assembly(slices, p):
         labels = sorted({struct[i].label for i, _ in comp})
         for i, r in comp:
             s = struct[i]; many = len(s.profile.geoms) > 1
-            s.errors.append(Issue(f"{f'region {r + 1} ' if many else ''}is not connected to the main assembly (separate group: {', '.join(labels)}) — nothing joins it to the rest: "
-                                  f"add crossing slices / connection points through it, or delete it",
-                                  "not-connected", group=labels, **({"region": r} if many else {})))
+            s.errors.append(say("not_connected_region" if many else "not_connected", "not-connected",
+                                {"group": labels, **({"region": r} if many else {})}, group=", ".join(labels), **({"n": r + 1} if many else {})))
 
 
 def _loose(sl, ctx, mode):

@@ -1,0 +1,129 @@
+"""Every sentence Lamina says to the user, by code: the English text is made from these templates, and the page's
+translations are keyed by the same codes, with the same placeholders.
+
+say(code, **params) gives an Issue (lamina.core.model): a str holding the English sentence, so the plan, the page,
+the cut files' README and every test read it as before, which also carries `code` and `params` for a page that
+translates it (the slice's `messages`, collect below). A param that is itself a said sentence (a remedy, "region 2")
+is a message of its own, translated on its own. Lengths are in mm and named `*_mm`, so a page shows them in its unit.
+
+A template keeps the sentence exactly as it was written before it had a code: the page still finds a sentence's
+one-click fixes by its text, and the tests read the texts."""
+from __future__ import annotations
+
+from lamina.core.model import Issue
+
+MESSAGES: dict[str, str] = {
+    # ---- which part of a part (lamina/core/checks.py)
+    "the_part": "part",
+    "region": "region {n}",
+    "the_material": "the material",
+
+    # ---- what a part is (lamina/core/checks.py)
+    "plane_empty": "empty — plane does not hit material",
+    "slots_cut_apart": "slots cut the part into {regions} loose regions (was {before}) — move this slice a little (offset), "
+                       "lower the notch ratio, use fewer crossing slices, or make the connection holes smaller",
+    "holes_cut_apart": "holes cut the part into {regions} loose regions (was {before}) — move this slice a little (offset), "
+                       "lower the notch ratio, use fewer crossing slices, or make the connection holes smaller",
+    "too_small": "{tag} too small ({small_mm:.1f}×{large_mm:.1f} mm < {min_mm} mm) — {remedy}",
+    "too_thin": "{tag} too thin ({small_mm:.1f} mm < {min_mm} mm) — it would break: {remedy}",
+    "thin_spots": "{tag} has {count} thin spot(s) — a tip or sliver thinner than the material can take for {length_mm:.0f} mm, "
+                  "which would break off: {remedy}",
+    "thin_everywhere": "{tag} thinner than {min_mm} mm everywhere — it would break: {remedy}",
+    "bridge": "{tag} has a bridge thinner than {min_mm} mm (splits into {pieces} pieces when eroded) — fragile: thicken / "
+              "round the model, move the slice (offset), or accept and handle with care",
+    "floats": "{tag} floats — no slot or dowel holds it: add a crossing slice through it, move this slice, or delete it",
+    "floats_gap": "{tag} floats — nothing holds it across the gap: add a connection point inside it (alt-click), use {smaller}",
+    "floats_gap_closable": "{tag} floats — nothing holds it across the gap: add a connection point inside it (alt-click), "
+                           "use {smaller}, or set the gap to 0 and glue it",
+    "island": "{tag} is a separate island — glued to its neighbours only, with no dowel / peg through it and nothing that "
+              "shows where it goes: engrave the next layer outline, or add a connection point inside it",
+    "no_crossing": "no crossing slice — this slice touches nothing: add a slice of the other family through it, move it "
+                   "toward the centre, or delete it",
+    "hole_wall": "a hole sits closer than {min_mm} mm to the outline (thin wall may tear) — move the connection point "
+                 "inward, use a smaller dowel, or accept",
+    "thin_fingers": "{count} finger(s) between slots are thinner than {material} can take ({width_mm:.1f} mm < {need}) and "
+                    "may break when the crossing slices go in: put the crossing slices farther apart (fewer of them, or a "
+                    "bigger gap), or use thinner material",
+    "need_share": "{need_mm:g} mm, {share:g} × the {sheet_mm:g} mm sheet",
+    "need_sheet": "{need_mm:g} mm = the sheet's thickness",
+    "slots_overlap": "two slots / holes overlap each other (the connection is weakened) — fewer connection points, move "
+                     "the slice (offset), change the angle, or delete one slice",
+    "bunched_add": "{tag} ({area_cm2:.0f} cm², {across_mm:.0f} mm across) is held by {count} dowels bunched together — its "
+                   "far edge can shift {leverage:.1f}× the play in their holes. It needs one more, nearer its edge: a dowel "
+                   "at ({x_mm:.1f} mm, {y_mm:.1f} mm) brings that to {better:.1f}× {how}",
+    "bunched_no_room": "{tag} ({area_cm2:.0f} cm², {across_mm:.0f} mm across) is held by {count} dowels bunched together — "
+                       "its far edge can shift {leverage:.1f}× the play in their holes, and no dowel fits farther out: its "
+                       "wall is about {wall_mm:.0f} mm, a {dowel_mm:g} mm dowel needs {need_mm:.0f} mm with its walls — a "
+                       "thicker wall (less hollow, or thicken the model), or accept it and line this layer up by eye",
+    # ---- how two parts meet (lamina/core/checks.py)
+    "slot_too_flat": "crosses {other} at {angle_deg:.0f}°: its slot for it is {slot_mm:.1f} mm wide for the {sheet_mm:g} mm "
+                     "sheet and too flat to slot — turn one of them back toward square (tilt / roll), or delete one",
+    "slot_loose": "crosses {other} at {angle_deg:.0f}°: its slot for it is {slot_mm:.1f} mm wide for the {sheet_mm:g} mm "
+                  "sheet and holds it loosely — turn one of them back toward square (tilt / roll), or delete one",
+    "slot_opens_away": "{part} cannot be put in: it goes in after {other}, but the slot in {other} opens away from where "
+                       "{part} comes from — the slices that go in first need their slots open toward the ones that come "
+                       "after them",
+    "slot_blocked": "{part} cannot slide into its slot: {other}'s material is in its path ({blocked_mm:.0f} mm of it, "
+                    "{material} lets {give_mm:g} mm through) — the crossing line meets {other} twice (a hollow or concave "
+                    "section): move {part} (offset), lower the notch ratio, or delete {part}",
+    "collide": "crosses {other} inside the model and nothing joins them (they collide) — reduce the tilt / offset, move "
+               "one, or delete one",
+    "not_connected": "is not connected to the main assembly (separate group: {group}) — nothing joins it to the rest: add "
+                     "crossing slices / connection points through it, or delete it",
+    "not_connected_region": "region {n} is not connected to the main assembly (separate group: {group}) — nothing joins it "
+                            "to the rest: add crossing slices / connection points through it, or delete it",
+
+    # ---- what to do about it: the end of a sentence above
+    "remedy_glued_island": "a tiny glued island: fiddly to handle, round / thicken the model to merge it",
+    "remedy_too_small": "too small to cut and handle: delete it, enlarge the model, or lower min_part",
+    "remedy_connector_size": "it is drawn at the connector's size: use a bigger dowel_d",
+    "remedy_thicken_or_delete": "thicken / round the model, use thicker material, or delete it",
+    "remedy_trim_thin": "trim thin spots (the part ends blunt there), move the slice (offset), or thicken / round the model",
+    "remedy_thicken_or_min_feature": "thicken / round the model, or lower min_feature",
+    "remedy_round_or_min_feature": "thicken / round the model or lower min_feature",
+    "smaller_dowel": "a smaller dowel",
+    "smaller_standoff": "a smaller standoff shoulder or dowel",
+    "how_alt_click": "(alt-click there, or the fix below)",
+    "how_alt_click_line": "(alt-click there for a line up through it)",
+    "how_set_aligned": "(set placement to aligned to place your own)",
+}
+
+
+def say(code: str, kind: str = "", about: dict | None = None, **params) -> Issue:
+    """The sentence `code` says with `params`, as an Issue: `kind` and `about` are what the fixes read (Issue)."""
+    said = Issue(MESSAGES[code].format(**params), kind, **(about or {}))
+    said.code, said.params = code, params
+    return said
+
+
+def coded(said) -> dict | None:
+    """What a page needs to say `said` in its own language: {code, params}, a param that is a sentence of its own
+    coded too. None for a sentence that has no code yet (it reads the English text)."""
+    if not getattr(said, "code", ""):
+        return None
+    return {"code": said.code, "params": {k: coded(v) or v if isinstance(v, str) else v for k, v in said.params.items()}}
+
+
+def collect(plan: dict) -> dict:
+    """Every coded sentence of a built plan, by its English text: what the page shows (the plan's own lists, each
+    part's, the dropped parts') and the one-click fixes' titles and notes."""
+    out = {}
+
+    def add(texts):
+        for t in texts or ():
+            c = coded(t)
+            if c:
+                out[str(t)] = c
+
+    def fixes(fs):
+        for f in fs or ():
+            add([f.get("error")])
+            for o in f.get("options", ()):
+                add([o.get("title"), o.get("note")])
+
+    for k in ("notes", "warnings", "errors", "left_out"):
+        add(plan.get(k))
+    fixes(plan.get("fixes"))
+    for sl in (*plan.get("slices", ()), *plan.get("dropped", ())):
+        add(sl.get("errors")); add(sl.get("warnings")); fixes(sl.get("fixes"))
+    return out
