@@ -1,4 +1,4 @@
-import { CircleX, Download, Eye, EyeOff, Layers, MessageSquareText } from 'lucide-react'
+import { CircleX, Download, Eye, EyeOff, Layers, MessageSquareText, Redo2, Undo2 } from 'lucide-react'
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { api, CLIENT, detail, type Mode, type Preset, type SliceResult } from '@/api/client'
@@ -6,6 +6,7 @@ import { SettingsSidebar, type Source, type Values } from '@/components/Settings
 import { MessagesDialog } from '@/components/MessagesDialog'
 import { ModelDialog } from '@/components/ModelDialog'
 import { KINDS } from '@/lib/kinds'
+import { empty, record, redo, undo } from '@/lib/history'
 import { entries } from '@/lib/messages'
 import { SheetViewer } from '@/components/SheetViewer'
 import { SliceStatus, useStage } from '@/components/SliceStatus'
@@ -25,6 +26,8 @@ import { cn } from '@/lib/utils'
 // three.js is most of the page's weight: the 3D view and its tools come in their own file, after the page shows
 const Editor = lazy(() => import('@/components/Editor'))
 
+type Step = { mode: string; values: Values }   // what undo goes back to
+
 export default function App() {
   const { t, i18n } = useTranslation()
   const [modes, setModes] = useState<Mode[]>([])
@@ -34,6 +37,9 @@ export default function App() {
   const [values, setValues] = useState<Values>({})     // the settings changed from their defaults
   const [source, setSource] = useState<Source | null>(null)   // none until the model dialog, open at the start, names one
   const [choosing, setChoosing] = useState(true)
+  const [hist, setHist] = useState(empty<Step>)
+  const model = source && ('example' in source ? source.example : source.file)
+  useEffect(() => { setHist(empty<Step>()) }, [model])   // another model: its steps start over
   const [ghost, setGhost] = useState(true)             // the model, see-through behind the parts
   const [result, setResult] = useState<SliceResult | null>(null)
   const [state, setState] = useState<{ busy: boolean; error?: string }>({ busy: false })
@@ -64,6 +70,7 @@ export default function App() {
     if (!mode || !source) return
     const my = ++seq.current
     const timer = setTimeout(async () => {
+      setHist(h => record(h, { mode: mode.name, values }))   // what is sliced is a step to come back to
       const fd = new FormData()
       fd.append('client', CLIENT); fd.append('mode', mode.name); fd.append('params', JSON.stringify(values))
       if ('example' in source) fd.append('example', source.example)
@@ -84,7 +91,7 @@ export default function App() {
     return () => clearTimeout(timer)
     // a job id arriving is not a change to slice again for
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [mode, values, source && ('example' in source ? source.example : source.file)])
+  }, [mode, values, model])
 
   const pickExample = (name: string) => {
     const preset = presets[name]
@@ -92,6 +99,20 @@ export default function App() {
     setSource({ example: name })
   }
   const pickMode = (name: string) => { setModeName(name); setValues({}) }
+  const go = useCallback((move: typeof undo) => {
+    const next = move(hist)
+    if (next === hist || !next.now) return
+    setHist(next); setModeName(next.now.mode); setValues(next.now.values)
+  }, [hist])
+  // Ctrl+Z, Ctrl+Y or Ctrl+Shift+Z; a box being typed in keeps its own undo
+  useEffect(() => {
+    const key = (e: KeyboardEvent) => {
+      if (!(e.ctrlKey || e.metaKey) || (e.target instanceof HTMLElement && e.target.closest('input, textarea, [contenteditable=true]'))) return
+      const k = e.key.toLowerCase()
+      if (k === 'z' && !e.shiftKey) { e.preventDefault(); go(undo) } else if (k === 'y' || (k === 'z' && e.shiftKey)) { e.preventDefault(); go(redo) }
+    }
+    window.addEventListener('keydown', key); return () => window.removeEventListener('keydown', key)
+  }, [go])
   const [selected, setSelected] = useState<string | null>(null)
   const [reading, setReading] = useState(false)
   const setOne = useCallback((name: string, v: unknown) => setValues(vs => ({ ...vs, [name]: v })), [])
@@ -130,6 +151,14 @@ export default function App() {
             <TooltipContent>{t('toggleSidebar')} <kbd className="ml-1 opacity-70">Ctrl B</kbd></TooltipContent>
           </Tooltip>
           <Separator orientation="vertical" className="mr-1 h-5!" />
+          {([[undo, Undo2, 'undo', 'Ctrl Z', !hist.past.length], [redo, Redo2, 'redo', 'Ctrl Y', !hist.future.length]] as const).map(([move, Icon, k, keys, off]) => (
+            <Tooltip key={k}>
+              <TooltipTrigger asChild>
+                <Button variant="ghost" size="icon-sm" className="cursor-pointer" disabled={off} onClick={() => go(move)} aria-label={t(k)}><Icon aria-hidden /></Button>
+              </TooltipTrigger>
+              <TooltipContent>{t(k)} <kbd className="ml-1 opacity-70">{keys}</kbd></TooltipContent>
+            </Tooltip>
+          ))}
           <div className="min-w-0 flex-1">
             <SliceStatus busy={state.busy} stage={stage} done={state.error || !plan ? '' : t('ready', {
               parts: t('nParts', { count: plan.counts.parts }), sheets: t('nSheets', { count: plan.sheets }), took: result!.took })} />

@@ -190,5 +190,7 @@
     "scale": "Un fattore del modello così com'è",
     "size": "Compila una casella: le altre seguono le proporzioni"
   },
-  "aboutSetting": "Informazioni su {{name}}"
+  "aboutSetting": "Informazioni su {{name}}",
+  "undo": "Annulla",
+  "redo": "Ripeti"
 }

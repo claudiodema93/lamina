@@ -190,5 +190,7 @@
     "scale": "A factor of the model as it is",
     "size": "Fill one box: the others follow its proportions"
   },
-  "aboutSetting": "About {{name}}"
+  "aboutSetting": "About {{name}}",
+  "undo": "Undo",
+  "redo": "Redo"
 }
