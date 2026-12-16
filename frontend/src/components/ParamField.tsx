@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next'
 import type { Param } from '@/api/client'
+import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Field, FieldContent, FieldDescription, FieldLabel } from '@/components/ui/field'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
@@ -8,8 +9,10 @@ import { Switch } from '@/components/ui/switch'
 import { ui } from '@/i18n'
 
 // A setting: its label, unit and help from the catalogue under `scope` (the technique's name, or "common").
-// The kinds drawn here are the ones a form holds; the others are set in the 3D view, which this page does not have yet.
+// The kinds drawn here are the ones a form holds; those set in the 3D view (IN_VIEW) say how many there are; the rest
+// (curves, points, lines, labels) are not in this page yet.
 const FORM = new Set(['number', 'int', 'bool', 'choice', 'text', 'color', 'vec2', 'vec3'])
+const IN_VIEW: Record<string, string> = { edges: 'edges', faces: 'faces', facesets: 'facesets', map: 'map' }
 const UNIT: Record<string, string> = { mm: ' (mm)', deg: ' (°)' }
 
 type Props = { scope: string; param: Param; value: unknown; onChange: (v: unknown) => void }
@@ -21,7 +24,15 @@ export function ParamField({ scope, param: p, value, onChange }: Props) {
   const label = ui(`${key}.label`, p.name.replace(/_/g, ' ')) + (UNIT[p.unit] ?? '')
   const num = (x: string) => (x === '' ? p.default : p.type === 'int' ? Math.round(+x) : +x)
   let input
-  if (!FORM.has(p.type)) input = <p className="text-xs text-muted-foreground">{t('notYet')}</p>
+  if (p.type in IN_VIEW) {                          // set in the 3D view: here, how many there are, and a way to clear them
+    const n = Array.isArray(v) ? v.length : v && typeof v === 'object' ? Object.keys(v).length : 0
+    input = (
+      <div className="flex items-start gap-2">
+        <p className="flex-1 text-xs text-muted-foreground">{t(`inView.${IN_VIEW[p.type]}`, { count: n })}</p>
+        {n > 0 && <Button variant="ghost" size="sm" className="h-6 px-2 text-xs" onClick={() => onChange(p.default)}>{t('clear')}</Button>}
+      </div>
+    )
+  } else if (!FORM.has(p.type)) input = <p className="text-xs text-muted-foreground">{t('notYet')}</p>
   else if (p.type === 'bool') input = <Switch id={id} checked={!!v} onCheckedChange={onChange} />
   else if (p.type === 'choice')
     input = (

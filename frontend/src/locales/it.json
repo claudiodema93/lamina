@@ -92,5 +92,67 @@
     "wedge": "Cuneo"
   },
   "view3d": "Vista 3D",
-  "showModel": "Mostra il modello"
+  "showModel": "Mostra il modello",
+  "tool": {
+    "select": "Seleziona pezzi",
+    "seams": "Metti giunzioni",
+    "faces": "Seleziona facce",
+    "foldedOnly": "Solo per i pannelli piegati"
+  },
+  "esc": "Esc: torna alla selezione dei pezzi",
+  "part": "Pezzo",
+  "partHelp": "Trascina o scrivi: il pezzo viene tagliato di nuovo con il suo valore. Ripristina gli ridà i valori delle impostazioni.",
+  "reset": "Ripristina",
+  "deletePart": "Elimina pezzo",
+  "close": "Chiudi",
+  "seamsTitle": "Giunzioni",
+  "seamsHelp": "Clicca uno spigolo, o trascina lungo gli spigoli: lì il foglio viene tagliato. Clicca di nuovo una tua giunzione e quello spigolo torna a deciderlo il programma. Trascina col tasto destro per ruotare la vista, col tasto centrale per spostarla.",
+  "edge": {
+    "fold": "piega",
+    "seam": "giunzione scelta dal programma",
+    "chosen": "giunzione scelta da te"
+  },
+  "clearSeams": "Togli le mie giunzioni",
+  "facesTitle": "Selezione delle facce",
+  "facesHelp": "Clicca o trascina sul modello per selezionare le facce. Espandi e Collegate si fermano alle tue giunzioni. Clicca una faccia rimossa (tratteggiata) per rimetterla. Trascina col tasto destro per ruotare la vista.",
+  "nFaces_one": "{{count}} faccia selezionata",
+  "nFaces_other": "{{count}} facce selezionate",
+  "nRemoved_one": "{{count}} rimossa",
+  "nRemoved_other": "{{count}} rimosse",
+  "nMerged_one": "{{count}} faccia unita",
+  "nMerged_other": "{{count}} facce unite",
+  "grow": "Espandi",
+  "connected": "Collegate",
+  "remove": "Rimuovi",
+  "merge": "Unisci",
+  "unmerge": "Separa",
+  "putBack": "Rimetti tutte",
+  "clearSelection": "Deseleziona",
+  "messages": "Messaggi",
+  "nothingToSay": "Niente da segnalare.",
+  "findSetting": "Cerca un'impostazione…",
+  "noSetting": "Nessuna impostazione corrisponde.",
+  "nChanged_one": "{{count}} modificata",
+  "nChanged_other": "{{count}} modificate",
+  "toggleSidebar": "Impostazioni",
+  "searchExample": "Cerca un esempio…",
+  "noExample": "Nessun esempio corrisponde.",
+  "format": {
+    "zip": "Fogli: SVG + DXF (.zip)",
+    "pdf": "Fogli: PDF, una pagina ciascuno",
+    "eps": "Fogli: EPS",
+    "stl": "Modello montato: STL"
+  },
+  "done": "Fatto",
+  "inView": {
+    "edges_one": "{{count}} giunzione scelta da te · mettile con Metti giunzioni nella vista 3D",
+    "edges_other": "{{count}} giunzioni scelte da te · mettile con Metti giunzioni nella vista 3D",
+    "faces_one": "{{count}} faccia rimossa · toglile con Seleziona facce nella vista 3D",
+    "faces_other": "{{count}} facce rimosse · toglile con Seleziona facce nella vista 3D",
+    "facesets_one": "{{count}} faccia unita · uniscile con Seleziona facce nella vista 3D",
+    "facesets_other": "{{count}} facce unite · uniscile con Seleziona facce nella vista 3D",
+    "map_one": "{{count}} pezzo con un valore suo · seleziona un pezzo nella vista 3D",
+    "map_other": "{{count}} pezzi con un valore loro · seleziona un pezzo nella vista 3D"
+  },
+  "clear": "Azzera"
 }

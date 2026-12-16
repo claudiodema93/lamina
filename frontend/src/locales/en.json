@@ -92,5 +92,67 @@
     "wedge": "Wedge"
   },
   "view3d": "3D view",
-  "showModel": "Show the model"
+  "showModel": "Show the model",
+  "tool": {
+    "select": "Select parts",
+    "seams": "Put seams",
+    "faces": "Select faces",
+    "foldedOnly": "Folded panels only"
+  },
+  "esc": "Esc: back to selecting parts",
+  "part": "Part",
+  "partHelp": "Slide or type: the part is cut again with its own value. Reset gives it the settings' values back.",
+  "reset": "Reset",
+  "deletePart": "Delete part",
+  "close": "Close",
+  "seamsTitle": "Putting seams",
+  "seamsHelp": "Click an edge, or drag along edges: the sheet is cut apart there. Click one of your seams again and the program decides that edge again. Right-drag turns the view, the middle button moves it.",
+  "edge": {
+    "fold": "fold",
+    "seam": "seam the program chose",
+    "chosen": "seam you chose"
+  },
+  "clearSeams": "Clear my seams",
+  "facesTitle": "Selecting faces",
+  "facesHelp": "Click or drag on the model to select faces. Grow and Connected stop at your seams. Click a removed face (dashed) to put it back. Right-drag turns the view.",
+  "nFaces_one": "{{count}} face selected",
+  "nFaces_other": "{{count}} faces selected",
+  "nRemoved_one": "{{count}} removed",
+  "nRemoved_other": "{{count}} removed",
+  "nMerged_one": "{{count}} merged face",
+  "nMerged_other": "{{count}} merged faces",
+  "grow": "Grow",
+  "connected": "Connected",
+  "remove": "Remove",
+  "merge": "Merge",
+  "unmerge": "Unmerge",
+  "putBack": "Put all back",
+  "clearSelection": "Clear selection",
+  "messages": "Messages",
+  "nothingToSay": "Nothing to report.",
+  "findSetting": "Find a setting…",
+  "noSetting": "No setting matches.",
+  "nChanged_one": "{{count}} changed",
+  "nChanged_other": "{{count}} changed",
+  "toggleSidebar": "Settings",
+  "searchExample": "Find an example…",
+  "noExample": "No example matches.",
+  "format": {
+    "zip": "Sheets: SVG + DXF (.zip)",
+    "pdf": "Sheets: PDF, one page each",
+    "eps": "Sheets: EPS",
+    "stl": "Assembled model: STL"
+  },
+  "done": "Done",
+  "inView": {
+    "edges_one": "{{count}} seam chosen by you · put them with Put seams in the 3D view",
+    "edges_other": "{{count}} seams chosen by you · put them with Put seams in the 3D view",
+    "faces_one": "{{count}} face removed · take them off with Select faces in the 3D view",
+    "faces_other": "{{count}} faces removed · take them off with Select faces in the 3D view",
+    "facesets_one": "{{count}} merged face · merge them with Select faces in the 3D view",
+    "facesets_other": "{{count}} merged faces · merge them with Select faces in the 3D view",
+    "map_one": "{{count}} part with a value of its own · select a part in the 3D view",
+    "map_other": "{{count}} parts with a value of their own · select a part in the 3D view"
+  },
+  "clear": "Clear"
 }

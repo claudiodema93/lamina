@@ -1,24 +1,21 @@
-import { Bounds, GizmoHelper, GizmoViewport, OrbitControls, useBounds } from '@react-three/drei'
-import { Canvas, useLoader } from '@react-three/fiber'
-import { Suspense, useEffect, useMemo, useState } from 'react'
+import { Bounds, GizmoHelper, GizmoViewport, Line, OrbitControls, useBounds } from '@react-three/drei'
+import { Canvas, useLoader, useThree, type ThreeEvent } from '@react-three/fiber'
+import { Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import * as THREE from 'three'
 import { STLLoader } from 'three/addons/loaders/STLLoader.js'
 import { mergeGeometries, toCreasedNormals } from 'three/addons/utils/BufferGeometryUtils.js'
+import { edgeKind, faceTriangles, fromFile, matrix, vec, type Edge, type Plan, type Pt, type Slice } from '@/lib/plan'
 
-// What the 3D view reads of a plan (lamina/core/plan.py): every slice's pieces, each a set of flat facets. A facet is
-// polygons in its own 2D frame (rings: the outline, then its holes) and M, the 4×4 that puts that frame in the model.
-type Ring = [number, number][]
-type Facet = { M: number[][]; rings: Ring[][]; t?: number }
-type Piece = { label: string; facets: Facet[] }
-type Slice = { label: string; group: string; thickness: number; errors: unknown[]; pieces: Piece[] }
-export type Plan3D = { slices: Slice[]; bbox: number[]; clip?: [number[], number[]] }
+export type Tool = 'select' | 'seams' | 'faces'
 
 // a family's colour (the old page's, js/catalog.js); the families in STRIPED are striped too, so two families differ
 // by pattern and not by colour alone
 const COLORS: Record<string, number> = { X: 0xd9a760, Y: 0x7fb0d9, Z: 0xcc79a7, S: 0xd9c080, R: 0x8fd08f, C: 0x0072b2, F: 0xc9a0e0, J: 0xf0c060, P: 0x9a9a9a, B: 0x4fd1ff, W: 0x0072b2 }
 const STRIPED = 'CYJZ'
 const BAD = 0xff5555
+// edges and faces: Okabe-Ito colours, and the line's style says the same (thin, dashed, thick, hatched)
+export const EDGE = { fold: '#c9cad0', seam: '#E69F00', chosen: '#56B4E9', hover: '#F0E442' }
 
 const stripes = (turn: number) => {
   const c = document.createElement('canvas'); c.width = c.height = 16
@@ -27,9 +24,14 @@ const stripes = (turn: number) => {
   return t
 }
 const STRIPES = stripes(Math.PI / 4), ACROSS = stripes(-Math.PI / 4)   // the band lattice's third family runs the other way
+// stripes in screen pixels, the same on every face: the selected faces
+const HATCHED = new THREE.ShaderMaterial({
+  transparent: true, side: THREE.DoubleSide, depthWrite: false,
+  vertexShader: 'void main(){gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}',
+  fragmentShader: 'void main(){gl_FragColor=vec4(0.94,0.89,0.26,mod(gl_FragCoord.x+gl_FragCoord.y,10.0)<4.0?0.95:0.3);}',
+})
 
-const matrix = (M: number[][]) => new THREE.Matrix4().set(...(M.flat() as Parameters<THREE.Matrix4['set']>))
-const shape = ([outer, ...holes]: Ring[]) => {
+const shape = ([outer, ...holes]: [number, number][][]) => {
   const s = new THREE.Shape(outer.map(([x, y]) => new THREE.Vector2(x, y)))
   for (const h of holes) s.holes.push(new THREE.Path(h.map(([x, y]) => new THREE.Vector2(x, y))))
   return s
@@ -38,7 +40,7 @@ const shape = ([outer, ...holes]: Ring[]) => {
 // One solid per piece: its facets extruded through the sheet's thickness, centred on their plane, and merged.
 // shortcut: a printed panel's grooved edges (facet.bevel) and its paper panes are drawn as plain solids; the old page
 // draws them in layers (js/scene.js). Do that when the 3D view shows folding.
-function pieceGeometry(slice: Slice, piece: Piece) {
+function pieceGeometry(slice: Slice, piece: Slice['pieces'][number]) {
   const parts: THREE.BufferGeometry[] = []
   for (const f of piece.facets) {
     const t = f.t || slice.thickness, M = matrix(f.M)
@@ -49,29 +51,36 @@ function pieceGeometry(slice: Slice, piece: Piece) {
     }
   }
   if (!parts.length) return null
-  const merged = parts.length === 1 ? parts[0] : mergeGeometries(parts)
-  if (parts.length > 1) parts.forEach(g => g.dispose())
+  if (parts.length === 1) return parts[0]
+  const merged = mergeGeometries(parts); parts.forEach(g => g.dispose())
   return merged
 }
 
-type Part = { key: string; geometry: THREE.BufferGeometry; group: string; bad: boolean }
+type Part = { key: string; slice: string; geometry: THREE.BufferGeometry; group: string; bad: boolean }
+type Handlers = {
+  onPointerMove?: (e: ThreeEvent<PointerEvent>) => void
+  onPointerDown?: (e: ThreeEvent<PointerEvent>) => void
+  onClick?: (e: ThreeEvent<MouseEvent>) => void
+  onPointerLeave?: () => void
+}
 
-function Parts({ plan }: { plan: Plan3D }) {
+function Parts({ plan, lit, handlers }: { plan: Plan; lit: string | null; handlers: Handlers }) {
   const parts = useMemo(() => {
     const out: Part[] = []
     for (const s of plan.slices) for (const p of s.pieces) {
       const geometry = pieceGeometry(s, p)
-      if (geometry) out.push({ key: `${s.label}/${p.label}`, geometry, group: s.group, bad: s.errors.length > 0 })
+      if (geometry) out.push({ key: `${s.label}/${p.label}`, slice: s.label, geometry, group: s.group, bad: s.errors.length > 0 })
     }
     return out
   }, [plan])
   useEffect(() => () => parts.forEach(p => p.geometry.dispose()), [parts])
   useEffect(() => { for (const t of [STRIPES, ACROSS]) t.repeat.setScalar(20 / Math.max(...plan.bbox)) }, [plan])   // about 20 stripes across the model
   return (
-    <group>
+    <group {...handlers}>
       {parts.map(p => (
-        <mesh key={p.key} geometry={p.geometry} name={p.key}>
+        <mesh key={p.key} geometry={p.geometry} userData={{ slice: p.slice }}>
           <meshStandardMaterial color={p.bad ? BAD : COLORS[p.group] ?? 0xaaaaaa} roughness={0.7} metalness={0.05}
+            emissive={p.slice === lit ? 0x664400 : 0x000000}
             map={p.bad ? null : p.group === 'Z' ? ACROSS : STRIPED.includes(p.group) ? STRIPES : null}
             polygonOffset={p.bad} polygonOffsetFactor={1} polygonOffsetUnits={1} />
           {/* a part with errors is red and netted: red alone is lost on a colour-blind eye */}
@@ -83,11 +92,11 @@ function Parts({ plan }: { plan: Plan3D }) {
 }
 
 // The model the parts were cut from, see-through behind them; a plaque's is cut at the plate's front face (plan.clip).
-function Ghost({ url, clip, onLoad }: { url: string; clip?: Plan3D['clip']; onLoad: (url: string) => void }) {
+function Ghost({ url, clip, onLoad }: { url: string; clip?: Plan['clip']; onLoad: (url: string) => void }) {
   const stl = useLoader(STLLoader, url)
   useEffect(() => onLoad(url), [url, onLoad])
   const geometry = useMemo(() => toCreasedNormals(stl, Math.PI / 6), [stl])   // shaded smooth across the triangles, a corner kept a corner
-  const planes = useMemo(() => clip ? [new THREE.Plane(new THREE.Vector3(...clip[1]), -new THREE.Vector3(...clip[0]).dot(new THREE.Vector3(...clip[1])))] : [], [clip])
+  const planes = useMemo(() => clip ? [new THREE.Plane(vec(clip[1]), -vec(clip[0]).dot(vec(clip[1])))] : [], [clip])
   return (
     <mesh geometry={geometry} raycast={() => null}>
       <meshStandardMaterial color={0x8899aa} transparent opacity={0.18} depthWrite={false} clippingPlanes={planes} />
@@ -103,23 +112,186 @@ function Fit({ what }: { what: string }) {
   return null
 }
 
-export function Viewer3D({ plan, model, showModel }: { plan: Plan3D | null; model?: string; showModel: boolean }) {
+const lift = (plan: Plan) => Math.max(...plan.bbox) * 0.002 + 0.05   // a hair outside the surface, so a line is not half sunk in it
+const corners = (ts: THREE.Triangle[], by: number, rim: boolean) => {   // the triangles' corners, lifted: three each, or their three edges
+  const p: number[] = [], n = new THREE.Vector3()
+  for (const t of ts) {
+    t.getNormal(n).multiplyScalar(by)
+    const q = [t.a, t.b, t.c].map(v => [v.x + n.x, v.y + n.y, v.z + n.z])
+    p.push(...(rim ? [q[0], q[1], q[1], q[2], q[2], q[0]] : q).flat())
+  }
+  return new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(p, 3))
+}
+
+// The edges of a folded model: thin = fold, dashed = a seam the program chose, thick = a seam you chose, and the edge
+// under the pointer lit, drawn through the model (an edge may be on the far side).
+function EdgeLines({ plan, seams, hover }: { plan: Plan; seams: Pt[][]; hover: number | null }) {
+  const by = useMemo(() => {
+    const out = lift(plan), by: Record<string, THREE.Vector3[]> = { fold: [], seam: [], chosen: [] }
+    for (const e of plan.edges3d ?? []) {
+      const n = vec(e[4]).multiplyScalar(out)
+      by[edgeKind(e, seams)].push(vec(e[2]).add(n), vec(e[3]).add(n))
+    }
+    return by
+  }, [plan, seams])
+  const lit = hover === null ? null : plan.edges3d?.find(e => e[0] === hover)
+  const dash = Math.max(...plan.bbox) * 0.02 + 1
+  return (
+    <group>
+      {by.fold.length > 0 && <Line points={by.fold} segments color={EDGE.fold} lineWidth={1} transparent opacity={0.75} />}
+      {by.seam.length > 0 && <Line points={by.seam} segments color={EDGE.seam} lineWidth={2.5} dashed dashSize={dash} gapSize={dash * 0.6} />}
+      {by.chosen.length > 0 && <Line points={by.chosen} segments color={EDGE.chosen} lineWidth={5} />}
+      {lit && <Line points={[vec(lit[2]), vec(lit[3])]} color={EDGE.hover} lineWidth={7} depthTest={false} renderOrder={3} />}
+    </group>
+  )
+}
+
+// The selected faces, hatched, and the removed ones as dashed outlines: a click on one puts it back.
+function FaceLayer({ plan, tris, selected, removed, onRestore }: {
+  plan: Plan; tris: THREE.Triangle[]; selected: Set<number>; removed: Pt[][]; onRestore: (i: number) => void
+}) {
+  const o = lift(plan), big = Math.max(...plan.bbox)
+  const sel = useMemo(() => [...selected].map(i => tris[i]).filter(Boolean), [selected, tris])
+  const gone = useMemo(() => (plan.frame ? fromFile(plan, removed) : []), [plan, removed])
+  const geos = useMemo(() => ({ fill: corners(sel, o, false), rim: corners(sel, o, true), ghost: corners(gone, o, true), pick: corners(gone, 0, false) }), [sel, gone, o])
+  useEffect(() => () => Object.values(geos).forEach(g => g.dispose()), [geos])
+  return (
+    <group>
+      <mesh geometry={geos.fill} material={HATCHED} raycast={() => null} frustumCulled={false} renderOrder={2} />
+      <lineSegments geometry={geos.rim} raycast={() => null} frustumCulled={false}><lineBasicMaterial color={EDGE.hover} /></lineSegments>
+      <lineSegments geometry={geos.ghost} raycast={() => null} frustumCulled={false} onUpdate={(l: THREE.LineSegments) => l.computeLineDistances()}>
+        <lineDashedMaterial color={EDGE.seam} dashSize={big * 0.012 + 0.4} gapSize={big * 0.008 + 0.3} />
+      </lineSegments>
+      <mesh geometry={geos.pick} frustumCulled={false}
+        onClick={e => { if (e.delta < 6 && e.faceIndex != null) { e.stopPropagation(); onRestore(e.faceIndex) } }}>
+        <meshBasicMaterial transparent opacity={0} depthWrite={false} side={THREE.DoubleSide} />
+      </mesh>
+    </group>
+  )
+}
+
+export type Edits = {
+  selected: string | null; onSelect: (label: string | null) => void
+  seams: Pt[][]; onSeams: (seams: Pt[][]) => void
+  faces: Set<number>; onFaces: (faces: Set<number>) => void
+  removed: Pt[][]; onRestore: (i: number) => void
+}
+
+// Everything in the scene that a tool acts on, with the pointer routed to the tool in hand.
+function Scene({ plan, tool, edits }: { plan: Plan; tool: Tool; edits: Edits }) {
+  const { camera, size } = useThree()
+  const [hoverEdge, setHoverEdge] = useState<number | null>(null)
+  const [hoverPart, setHoverPart] = useState<string | null>(null)
+  const [painting, setPainting] = useState<Pt[][] | null>(null)   // the seams a stroke has put so far: one re-slice for the whole stroke
+  const stroke = useRef<Pt[][] | null>(null)                     // the same, for the pointer's handlers
+  const from = useRef<[number, number] | null>(null)             // where a drag began
+  const mmPerPx = (dist: number) => (2 * dist * Math.tan(((camera as THREE.PerspectiveCamera).fov * Math.PI) / 360)) / size.height
+  const lines = useMemo(() => {
+    const out = lift(plan)
+    return new Map((plan.edges3d ?? []).map(e => {
+      const n = vec(e[4]).multiplyScalar(out)
+      return [e[0], new THREE.Line3(vec(e[2]).add(n), vec(e[3]).add(n))] as const
+    }))
+  }, [plan])
+  const tris = useMemo(() => faceTriangles(plan), [plan])
+  // the edge nearest the point of the model under the pointer, within 14 px of it
+  const edgeAt = (e: ThreeEvent<PointerEvent | MouseEvent>): Edge | undefined => {
+    let best: number | null = null, bd = 14 * mmPerPx(e.distance)
+    const q = new THREE.Vector3()
+    for (const [k, L] of lines) { const d = L.closestPointToPoint(e.point, true, q).distanceTo(e.point); if (d < bd) { bd = d; best = k } }
+    return best === null ? undefined : plan.edges3d?.find(x => x[0] === best)
+  }
+  // a part is its panel's faces and tabs: the face is the one nearest the point hit
+  const faceAt = (p: THREE.Vector3) => {
+    let best = -1, bd = Infinity
+    const q = new THREE.Vector3()
+    tris.forEach((t, i) => { const d = t.closestPointToPoint(p, q).distanceToSquared(p); if (d < bd) { bd = d; best = i } })
+    return best
+  }
+  const isMine = (e: Edge, seams: Pt[][]) => edgeKind(e, seams) === 'chosen'
+  const dragged = (e: ThreeEvent<PointerEvent>) =>
+    !!from.current && (e.buttons & 1) === 1 && Math.hypot(e.nativeEvent.clientX - from.current[0], e.nativeEvent.clientY - from.current[1]) > 10
+
+  const { onSeams } = edits
+  useEffect(() => {
+    const up = () => { from.current = null; if (stroke.current) onSeams(stroke.current); stroke.current = null; setPainting(null) }
+    addEventListener('pointerup', up)
+    return () => removeEventListener('pointerup', up)
+  }, [onSeams])
+  useEffect(() => {
+    document.body.style.cursor = tool !== 'select' ? 'crosshair' : hoverPart ? 'pointer' : ''
+    return () => { document.body.style.cursor = '' }
+  }, [tool, hoverPart])
+
+  const down = (e: ThreeEvent<PointerEvent>) => { if (e.button === 0) from.current = [e.nativeEvent.clientX, e.nativeEvent.clientY] }
+  const handlers: Handlers = tool === 'select' ? {
+    onPointerMove: e => { e.stopPropagation(); setHoverPart(e.object.userData.slice ?? null) },
+    onPointerLeave: () => setHoverPart(null),
+    onClick: e => { if (e.delta > 5) return; e.stopPropagation(); edits.onSelect(e.object.userData.slice ?? null) },
+  } : tool === 'seams' ? {
+    onPointerDown: down,
+    onPointerMove: e => {
+      const ed = edgeAt(e); setHoverEdge(ed?.[0] ?? null)
+      if (!ed || !dragged(e)) return
+      const now = stroke.current ?? edits.seams
+      if (!isMine(ed, now)) { stroke.current = [...now, [ed[2], ed[3]]]; setPainting(stroke.current) }   // a drag only adds
+    },
+    onPointerLeave: () => setHoverEdge(null),
+    onClick: e => {
+      if (e.delta > 5) return
+      const ed = edgeAt(e)
+      if (ed) edits.onSeams(isMine(ed, edits.seams) ? edits.seams.filter(l => !isMine(ed, [l])) : [...edits.seams, [ed[2], ed[3]]])
+    },
+  } : {
+    onPointerDown: down,
+    onPointerMove: e => {
+      if (!dragged(e)) return
+      const i = faceAt(e.point)
+      if (i >= 0 && !edits.faces.has(i)) edits.onFaces(new Set(edits.faces).add(i))
+    },
+    onClick: e => {
+      if (e.delta > 5) return
+      const i = faceAt(e.point)
+      if (i < 0) return
+      const next = new Set(edits.faces)
+      if (next.has(i)) next.delete(i); else next.add(i)
+      edits.onFaces(next)
+    },
+  }
+  return (
+    <>
+      <Parts plan={plan} lit={tool === 'select' ? (edits.selected ?? hoverPart) : null} handlers={handlers} />
+      {tool === 'seams' && plan.edges3d && <EdgeLines plan={plan} seams={painting ?? edits.seams} hover={hoverEdge} />}
+      {tool === 'faces' && plan.faces3d && <FaceLayer plan={plan} tris={tris} selected={edits.faces} removed={edits.removed} onRestore={edits.onRestore} />}
+    </>
+  )
+}
+
+export function Viewer3D({ plan, model, showModel, tool, edits }: {
+  plan: Plan | null; model?: string; showModel: boolean; tool: Tool; edits: Edits
+}) {
   const { t } = useTranslation()
   const id = model?.replace(/\?.*$/, '') ?? ''       // the model's file, not this slice's version of it
   const [loaded, setLoaded] = useState('')             // the mesh last loaded
   const shown = [plan?.slices.length ? 'parts' : '', loaded.replace(/\?.*$/, '') === id ? 'model' : ''].join()
+  const live = plan?.partial ? 'select' : tool         // parts drawn before their plan: nothing to edit yet
+  // with a tool in hand the left button is the tool's: the right one turns the view, the middle one moves it
+  const buttons = live === 'select'
+    ? { LEFT: THREE.MOUSE.ROTATE, MIDDLE: THREE.MOUSE.DOLLY, RIGHT: THREE.MOUSE.PAN }
+    : { LEFT: -1 as THREE.MOUSE, MIDDLE: THREE.MOUSE.PAN, RIGHT: THREE.MOUSE.ROTATE }
   return (
     <Canvas frameloop="demand" gl={{ antialias: true, localClippingEnabled: true }} aria-label={t('view3d')} role="img"
-      camera={{ up: [0, 0, 1], position: [300, -400, 250], fov: 40, near: 1, far: 100000 }}>
+      camera={{ up: [0, 0, 1], position: [300, -400, 250], fov: 40, near: 1, far: 100000 }}
+      onPointerMissed={e => { if (live === 'select' && e.button === 0) edits.onSelect(null) }}>
       <color attach="background" args={['#141517']} />
       <hemisphereLight args={[0xffffff, 0x334455, 1.1]} />
       <directionalLight position={[1, -1, 2]} intensity={1.2} />
-      <Bounds margin={1.2} maxDuration={matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 0.4}>
+      <Bounds margin={1.2} maxDuration={matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 0.4}>
         <Fit what={`${id}|${shown}`} />
-        {plan && <Parts plan={plan} />}
+        {plan && <Scene plan={plan} tool={live} edits={edits} />}
         {model && showModel && <Suspense fallback={null}><Ghost url={model} clip={plan?.clip} onLoad={setLoaded} /></Suspense>}
       </Bounds>
-      <OrbitControls makeDefault enableDamping zoomToCursor />
+      <OrbitControls makeDefault enableDamping zoomToCursor mouseButtons={buttons} />
       <GizmoHelper alignment="top-right" margin={[64, 64]}>
         <GizmoViewport axisColors={['#ff5c5c', '#5cff7a', '#5c9cff']} labelColor="#141517" />
       </GizmoHelper>

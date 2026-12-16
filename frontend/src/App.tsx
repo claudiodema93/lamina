@@ -1,35 +1,28 @@
-import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
-import { Box, CircleX, Download, Info, Layers, TriangleAlert, Upload } from 'lucide-react'
+import { CircleX, Download, Eye, EyeOff, Info, Layers, MessageSquareText, TriangleAlert } from 'lucide-react'
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { api, CLIENT, detail, type Mode, type Param, type Preset, type SliceResult } from '@/api/client'
-import { ParamField } from '@/components/ParamField'
+import { api, CLIENT, detail, type Mode, type Preset, type SliceResult } from '@/api/client'
+import { SettingsSidebar, type Source, type Values } from '@/components/SettingsSidebar'
 import { SheetViewer } from '@/components/SheetViewer'
 import { SliceStatus, useStage } from '@/components/SliceStatus'
-import type { Plan3D } from '@/components/Viewer3D'
-import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
+import { Alert, AlertTitle } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
-import { Label } from '@/components/ui/label'
+import { Drawer, DrawerContent, DrawerDescription, DrawerHeader, DrawerTitle, DrawerTrigger } from '@/components/ui/drawer'
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import { Switch } from '@/components/ui/switch'
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { Separator } from '@/components/ui/separator'
+import { SidebarInset, SidebarProvider, SidebarTrigger } from '@/components/ui/sidebar'
+import { Toggle } from '@/components/ui/toggle'
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { LANGUAGES, sentence, setLanguage, ui, type Language } from '@/i18n'
+import type { Plan } from '@/lib/plan'
+import { cn } from '@/lib/utils'
 
-// three.js is most of the page's weight: it comes in its own file, after the page shows
-const Viewer3D = lazy(() => import('@/components/Viewer3D').then(m => ({ default: m.Viewer3D })))
+// three.js is most of the page's weight: the 3D view and its tools come in their own file, after the page shows
+const Editor = lazy(() => import('@/components/Editor'))
 
-const GROUPS = ['technique', 'model', 'slices', 'sheet', 'fit', 'checks'] as const
-type Values = Record<string, unknown>
-// What is sliced: an example by name, or a model of your own (its file until the server has it as a job).
-type Source = { example: string } | { file: File; job?: string }
-
-// a setting shows when the one it depends on has one of the values it names: show_if = [name, value | values]
-const shown = (p: Param, values: Values, all: Param[]) => {
-  if (!p.show_if) return true
-  const [name, want] = p.show_if as [string, unknown]
-  const v = name in values ? values[name] : all.find(q => q.name === name)?.default
-  return ([] as unknown[]).concat(want).map(String).includes(String(v))
-}
-const changed = (p: Param, values: Values) => p.name in values && JSON.stringify(values[p.name]) !== JSON.stringify(p.default)
+const KINDS = [['errors', CircleX, 'text-destructive'], ['warnings', TriangleAlert, 'text-warning'], ['notes', Info, 'text-muted-foreground']] as const
 
 export default function App() {
   const { t, i18n } = useTranslation()
@@ -39,14 +32,13 @@ export default function App() {
   const [modeName, setModeName] = useState('stacked')
   const [values, setValues] = useState<Values>({})     // the settings changed from their defaults
   const [source, setSource] = useState<Source>({ example: 'bunny' })
-  const [all, setAll] = useState(false)
-  const [ghost, setGhost] = useState(true)          // the model, see-through behind the parts
+  const [ghost, setGhost] = useState(true)             // the model, see-through behind the parts
   const [result, setResult] = useState<SliceResult | null>(null)
   const [state, setState] = useState<{ busy: boolean; error?: string }>({ busy: false })
   const seq = useRef(0)
   const stage = useStage(state.busy)
   // what the slice under way has finished with, before the rest of it: its model, then its parts before nesting
-  const [early, setEarly] = useState<{ model?: string; plan?: Plan3D }>({})
+  const [early, setEarly] = useState<{ model?: string; plan?: Plan }>({})
   useEffect(() => { if (!state.busy) setEarly({}) }, [state.busy])
   useEffect(() => { if (stage?.model) setEarly(e => (e.model === stage.model ? e : { ...e, model: stage.model! })) }, [stage?.model])
   useEffect(() => {
@@ -98,114 +90,102 @@ export default function App() {
     setSource({ example: name })
   }
   const pickMode = (name: string) => { setModeName(name); setValues({}) }
-  const set = (name: string, v: unknown) => setValues(vs => ({ ...vs, [name]: v }))
+  const setOne = useCallback((name: string, v: unknown) => setValues(vs => ({ ...vs, [name]: v })), [])
+  const setMany = useCallback((changes: Values) => setValues(vs => ({ ...vs, ...changes })), [])
 
-  const plan = result?.plan as undefined | { counts: { parts: number }; sheets: number; errors: string[]; warnings: string[]; notes: string[] }
-  const said = (text: string) => sentence(text, result?.messages[text])
-
-  const fields = (group: string) => {
-    const list = group === 'technique'
-      ? [...(mode?.params ?? []), ...(mode?.common ?? []).filter(p => p.group === 'technique')]
-      : (mode?.common ?? []).filter(p => p.group === group)
-    let section = ''
-    return list.filter(p => shown(p, values, params) && (all || !p.advanced || changed(p, values))).map(p => {
-      const scope = mode!.params.includes(p) ? mode!.name : 'common'
-      const s = ui(`${scope}.${p.name}.section`)
-      const head = s && s !== section ? (section = s) : ''
-      const [title, line] = head.split(' — ')
-      return (
-        <div key={p.name} className="grid gap-3">
-          {head && <div className="pt-2"><h3 className="font-semibold">{title}</h3>{line && <p className="text-xs text-muted-foreground">{line}</p>}</div>}
-          <ParamField scope={scope} param={p} value={values[p.name]} onChange={v => set(p.name, v)} />
-        </div>
-      )
-    })
-  }
+  const plan = result?.plan as unknown as Plan | undefined
+  const messages = result?.messages ?? {}
+  const said = (text: string) => sentence(text, messages[text])
+  const counts = plan ? KINDS.map(([k]) => plan[k].length) : [0, 0, 0]
+  const base = result && `api/job/${CLIENT}/${result.job}`
 
   return (
-    <div className="flex h-svh flex-col">
-      <header className="flex items-center gap-3 border-b bg-sidebar px-4 py-2">
-        <img src="./logo.svg" alt="" className="size-6" />
-        <h1 className="text-lg font-semibold">Lamina</h1>
-        <div className="ml-auto flex items-center gap-2">
-          <Label htmlFor="lang">{t('language')}</Label>
+    <SidebarProvider style={{ '--sidebar-width': '24rem' } as React.CSSProperties} className="h-svh">
+      <SettingsSidebar modes={modes} mode={mode} onMode={pickMode} examples={examples} source={source}
+        onExample={pickExample} onFile={f => setSource({ file: f })} values={values} set={setOne} />
+      <SidebarInset className="min-w-0">
+        <header className="flex h-14 shrink-0 items-center gap-2 border-b px-3">
+          <Tooltip>
+            <TooltipTrigger asChild><SidebarTrigger aria-label={t('toggleSidebar')} /></TooltipTrigger>
+            <TooltipContent>{t('toggleSidebar')} <kbd className="ml-1 opacity-70">Ctrl B</kbd></TooltipContent>
+          </Tooltip>
+          <Separator orientation="vertical" className="mr-1 h-5!" />
+          <div className="min-w-0 flex-1">
+            <SliceStatus busy={state.busy} stage={stage} done={state.error || !plan ? '' : t('ready', {
+              parts: t('nParts', { count: plan.counts.parts }), sheets: t('nSheets', { count: plan.sheets }), took: result!.took })} />
+          </div>
+
+          {/* errors, warnings and notes: counted on the button, read in the popover */}
+          <Popover>
+            <PopoverTrigger asChild>
+              <Button variant="outline" size="sm" disabled={!plan} aria-label={t('messages')} className={cn(counts[0] > 0 && 'border-destructive/60')}>
+                <MessageSquareText aria-hidden />
+                {KINDS.map(([k, Icon, color], i) => counts[i] > 0 && (
+                  <span key={k} className={cn('flex items-center gap-0.5 tabular-nums', color)}><Icon className="size-3.5" aria-hidden />{counts[i]}</span>
+                ))}
+              </Button>
+            </PopoverTrigger>
+            <PopoverContent align="end" className="max-h-[70vh] w-[min(36rem,90vw)] overflow-y-auto">
+              <h2 className="mb-2 font-semibold">{t('messages')}</h2>
+              {plan && counts.every(n => !n) && <p className="text-sm text-muted-foreground">{t('nothingToSay')}</p>}
+              {plan && KINDS.map(([k, Icon, color]) => plan[k].length > 0 && (
+                <section key={k} className="mb-3 last:mb-0">
+                  <h3 className={cn('mb-1 flex items-center gap-1.5 text-sm font-medium', color)}><Icon className="size-4" aria-hidden />{t(k)} ({plan[k].length})</h3>
+                  <ul className="grid gap-1.5 pl-6 text-sm">{plan[k].map(x => <li key={x} className="list-disc">{said(x)}</li>)}</ul>
+                </section>
+              ))}
+            </PopoverContent>
+          </Popover>
+
+          {/* the sheets: a drawer from below, the 3D view stays where it is behind it */}
+          <Drawer>
+            <DrawerTrigger asChild>
+              <Button variant="outline" size="sm" disabled={!result}><Layers aria-hidden /> {t('sheets')}{plan ? ` (${plan.sheets})` : ''}</Button>
+            </DrawerTrigger>
+            <DrawerContent className="h-[80vh]">
+              <DrawerHeader className="text-left">
+                <DrawerTitle>{t('sheets')}{plan ? ` (${plan.sheets})` : ''}</DrawerTitle>
+                <DrawerDescription className="line-clamp-2" title={ui(`${modeName}.legend`)}>{ui(`${modeName}.legend`)}</DrawerDescription>
+              </DrawerHeader>
+              <div className="overflow-y-auto px-4 pb-4">{result && <SheetViewer sheets={result.sheets} />}</div>
+            </DrawerContent>
+          </Drawer>
+
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button size="sm" disabled={!result}><Download aria-hidden /> {t('download')}</Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              {[['zip', 'export?fmt=svg,dxf'], ['pdf', 'export?fmt=pdf'], ['eps', 'export?fmt=eps'], ['stl', 'stl']].map(([k, path]) => (
+                <DropdownMenuItem key={k} asChild><a href={`${base}/${path}`} download>{t(`format.${k}`)}</a></DropdownMenuItem>
+              ))}
+            </DropdownMenuContent>
+          </DropdownMenu>
+
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Toggle size="sm" pressed={ghost} onPressedChange={setGhost} aria-label={t('showModel')}>{ghost ? <Eye /> : <EyeOff />}</Toggle>
+            </TooltipTrigger>
+            <TooltipContent>{t('showModel')}</TooltipContent>
+          </Tooltip>
           <Select value={i18n.language} onValueChange={l => setLanguage(l as Language)}>
-            <SelectTrigger id="lang" size="sm"><SelectValue /></SelectTrigger>
-            <SelectContent>{Object.entries(LANGUAGES).map(([k, name]) => <SelectItem key={k} value={k}>{name}</SelectItem>)}</SelectContent>
+            <SelectTrigger size="sm" aria-label={t('language')} className="w-auto"><SelectValue /></SelectTrigger>
+            <SelectContent align="end">{Object.entries(LANGUAGES).map(([k, name]) => <SelectItem key={k} value={k}>{name}</SelectItem>)}</SelectContent>
           </Select>
-        </div>
-      </header>
-      <div className="grid min-h-0 flex-1 lg:grid-cols-[400px_1fr]">
-        <aside className="grid content-start gap-4 overflow-y-auto border-r bg-sidebar p-4">
-          <div className="grid gap-1.5">
-            <Label htmlFor="mode">{t('technique')}</Label>
-            <Select value={modeName} onValueChange={pickMode}>
-              <SelectTrigger id="mode" className="w-full"><SelectValue /></SelectTrigger>
-              <SelectContent>{modes.map(m => <SelectItem key={m.name} value={m.name}>{ui(`${m.name}.title`, m.title)}</SelectItem>)}</SelectContent>
-            </Select>
-            {mode && <p className="text-xs text-muted-foreground">{ui(`${mode.name}.description`)}</p>}
-          </div>
-          <div className="grid gap-1.5">
-            <Label htmlFor="example">{t('example')}</Label>
-            <Select value={'example' in source ? source.example : ''} onValueChange={pickExample}>
-              <SelectTrigger id="example" className="w-full"><SelectValue placeholder={'file' in source ? source.file.name : ''} /></SelectTrigger>
-              <SelectContent>{examples.map(e => <SelectItem key={e} value={e}>{t(`examples.${e}`, { defaultValue: e.replace(/_/g, ' ') })}</SelectItem>)}</SelectContent>
-            </Select>
-            <Button variant="outline" className="mt-2 cursor-pointer justify-start" onClick={() => document.getElementById('file')?.click()}>
-              <Upload aria-hidden /> {'file' in source ? source.file.name : t('upload')}
-            </Button>
-            <input id="file" type="file" hidden accept=".stl,.obj,.ply,.off,.glb,.gltf,.3mf,.step,.stp"
-              onChange={e => { const f = e.target.files?.[0]; if (f) setSource({ file: f }) }} />
-          </div>
-          <div className="flex items-center gap-2">
-            <Switch id="all" checked={all} onCheckedChange={setAll} />
-            <Label htmlFor="all">{t('advanced')}</Label>
-          </div>
-          <Tabs defaultValue="technique">
-            <TabsList className="grid h-auto! w-full grid-cols-3">{GROUPS.map(g => <TabsTrigger key={g} value={g} className="data-[state=active]:bg-accent!">{t(`group.${g}`)}</TabsTrigger>)}</TabsList>
-            {GROUPS.map(g => <TabsContent key={g} value={g} className="grid gap-4 pt-2">{fields(g)}</TabsContent>)}
-          </Tabs>
-        </aside>
-        <main className="flex min-h-0 flex-col gap-3 p-4">
-          <div className="flex items-start gap-4">
-            <div className="flex-1">
-              <SliceStatus busy={state.busy} stage={stage} done={state.error || !plan ? '' : t('ready', {
-                parts: t('nParts', { count: plan.counts.parts }), sheets: t('nSheets', { count: plan.sheets }), took: result!.took })} />
-            </div>
-            {result && <Button asChild size="sm"><a href={`api/job/${CLIENT}/${result.job}/export?fmt=svg,dxf`} download><Download aria-hidden /> {t('download')}</a></Button>}
-          </div>
-          <div className="grid max-h-48 shrink-0 gap-2 overflow-y-auto">
-            {state.error && <Alert variant="destructive"><CircleX aria-hidden /><AlertTitle>{t('failed', { detail: state.error })}</AlertTitle></Alert>}
-            {plan && (['errors', 'warnings', 'notes'] as const).filter(k => plan[k].length).map(k => (
-              <Alert key={k} variant={k === 'errors' ? 'destructive' : 'default'} className={k === 'warnings' ? 'text-warning *:data-[slot=alert-description]:text-foreground' : ''}>
-                {k === 'errors' ? <CircleX aria-hidden /> : k === 'warnings' ? <TriangleAlert aria-hidden /> : <Info aria-hidden />}
-                <AlertTitle>{t(k)} ({plan[k].length})</AlertTitle>
-                <AlertDescription><ul className="list-disc pl-4">{plan[k].map(x => <li key={x}>{said(x)}</li>)}</ul></AlertDescription>
-              </Alert>
-            ))}
-          </div>
-          {/* both stay mounted: the 3D view keeps its camera while the sheets are looked at */}
-          <Tabs defaultValue="3d" className="min-h-0 flex-1">
-            <div className="flex items-center gap-4">
-              <TabsList>
-                <TabsTrigger value="3d" className="data-[state=active]:bg-accent!"><Box aria-hidden /> {t('view3d')}</TabsTrigger>
-                <TabsTrigger value="sheets" className="data-[state=active]:bg-accent!"><Layers aria-hidden /> {t('sheets')}{plan ? ` (${plan.sheets})` : ''}</TabsTrigger>
-              </TabsList>
-              <div className="ml-auto flex items-center gap-2">
-                <Switch id="ghost" checked={ghost} onCheckedChange={setGhost} />
-                <Label htmlFor="ghost">{t('showModel')}</Label>
-              </div>
-            </div>
-            <TabsContent value="3d" forceMount className="min-h-0 overflow-hidden rounded-md border data-[state=inactive]:hidden">
-              <Suspense fallback={null}><Viewer3D plan={early.plan ?? (result?.plan as unknown as Plan3D) ?? null} model={early.model ?? result?.model} showModel={ghost} /></Suspense>
-            </TabsContent>
-            <TabsContent value="sheets" forceMount className="grid min-h-0 content-start gap-3 overflow-y-auto data-[state=inactive]:hidden">
-              {result && <SheetViewer sheets={result.sheets} />}
-              <p className="text-xs text-muted-foreground">{ui(`${modeName}.legend`)}</p>
-            </TabsContent>
-          </Tabs>
+        </header>
+
+        <main className="relative min-h-0 flex-1">
+          {state.error && (
+            <Alert variant="destructive" className="absolute top-3 left-1/2 z-10 w-auto max-w-xl -translate-x-1/2 shadow-lg">
+              <CircleX aria-hidden /><AlertTitle className="line-clamp-none">{t('failed', { detail: state.error })}</AlertTitle>
+            </Alert>
+          )}
+          <Suspense fallback={null}>
+            <Editor plan={early.plan ?? plan ?? null} model={early.model ?? result?.model} showModel={ghost}
+              mode={modeName} params={params} values={values} set={setMany} messages={messages} />
+          </Suspense>
         </main>
-      </div>
-    </div>
+      </SidebarInset>
+    </SidebarProvider>
   )
 }
