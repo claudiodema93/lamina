@@ -83,6 +83,10 @@ export function pointAt(plan: Seen, mode: string, value: (name: string) => unkno
   }
   if (mode === 'radial') return { axes: parallelAxis(plan, (value('axes') as number[][][]) ?? [], P) }
   if (mode === 'curve' && plan.axes && plan.mid) {
+    const near = Math.max(...plan.bbox) * 0.04, branches = (value('branches') as number[][][]) ?? []
+    // shortcut: the parts' own edits (offset, tilt…) keep their labels, so a later branch's go to the one before it; the original renumbered them
+    const b = branches.findIndex(([s0, e0]) => toSegment(P, s0, e0) < near)   // a click on a branch takes it away
+    if (b >= 0) return { branches: branches.filter((_, k) => k !== b) }
     const idx = PLANE_IDX[String(value('plane') ?? 'xz')] ?? PLANE_IDX.xz, Q = P.map((v, i) => v - plan.mid![i])
     const pt = idx.map(i => r1(dot(Q, plan.axes![i])))
     const now = (value('curve') as number[][])?.length ? (value('curve') as number[][]) : plan.curve_pts ?? []
@@ -92,4 +96,48 @@ export function pointAt(plan: Seen, mode: string, value: (name: string) => unkno
     return { curve: list }
   }
   return null
+}
+
+// ---- handles: the points the points tool lets you drag in the 3D view (a radial axis's ends, the curve's points, a
+// branch's ends), each with where it is now; `moveHandle` says what a drop at P sets.
+// shortcut: ends only; the original page also dragged a whole axis by its line
+export type Handle = { id: string; at: Pt; kind: 'axis' | 'curve' | 'branch' }
+const lines = (plan: Seen, value: (n: string) => unknown, name: string) =>
+  (((value(name) as number[][][])?.length ? value(name) : plan.axes3d) ?? []) as number[][][]
+const curveNow = (plan: Seen, value: (n: string) => unknown) =>
+  ((value('curve') as number[][])?.length ? (value('curve') as number[][]) : plan.curve_pts ?? []).map(x => [x[0], x[1]])
+function frame(value: (n: string) => unknown) {   // the curve plane's two directions, and the one across it
+  const [ui, vi] = PLANE_IDX[String(value('plane') ?? 'xz')] ?? PLANE_IDX.xz
+  return { ui, vi, w: 3 - ui - vi }
+}
+
+export function handles(plan: Seen, mode: string, value: (n: string) => unknown): Handle[] {
+  if (mode === 'radial') return lines(plan, value, 'axes').flatMap((l, i) => l.map((q, e) => ({ id: `axes:${i}:${e}`, at: q as Pt, kind: 'axis' as const })))
+  if (mode !== 'curve' || !plan.axes || !plan.mid) return []
+  const { ui, vi, w } = frame(value), pts = curveNow(plan, value), across = plan.curve_pts ?? []
+  const at = ([u, v]: number[], k: number) => {   // off the plane by as much as the plan put it, when it is the same curve
+    const c = across.length === pts.length ? across[k][2] ?? 0 : 0
+    return add(add(add(plan.mid!, plan.axes![ui], u), plan.axes![vi], v), plan.axes![w], c) as Pt
+  }
+  return [
+    ...pts.map((q, k) => ({ id: `curve:${k}`, at: at(q, k), kind: 'curve' as const })),
+    ...lines(plan, value, 'branches').flatMap((l, i) => l.map((q, e) => ({ id: `branches:${i}:${e}`, at: q as Pt, kind: 'branch' as const }))),
+  ]
+}
+
+export function moveHandle(plan: Seen, mode: string, value: (n: string) => unknown, id: string, P: Pt): Values {
+  const [name, a, b] = id.split(':'), i = +a, e = +b
+  if (name === 'curve') {
+    const { ui, vi } = frame(value), Q = sub(P, plan.mid!), list = curveNow(plan, value)
+    list[i] = [r1(dot(Q, plan.axes![ui])), r1(dot(Q, plan.axes![vi]))]
+    return { curve: list.sort((x, y) => x[0] - y[0]) }   // it runs along the plane's first axis
+  }
+  const list = lines(plan, value, name).map(l => l.map(q => rnd(q)))
+  let to: number[] = P
+  if (mode === 'radial') {   // on the plane the other axes share, so the spine through every axis survives the drag
+    const sp = sharedPlane(list.filter((_, k) => k !== i).flat().concat([list[i][1 - e]]), plan.bbox, P)
+    if (sp) to = add(P, sp[0], -dot(sub(P, sp[1]), sp[0]))
+  }
+  list[i][e] = rnd(to)
+  return { [name]: list }
 }

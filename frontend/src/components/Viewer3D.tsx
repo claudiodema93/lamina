@@ -1,7 +1,8 @@
-import { Bounds, GizmoHelper, GizmoViewport, Line, OrbitControls, useBounds } from '@react-three/drei'
+import { Bounds, GizmoHelper, GizmoViewport, Html, Line, OrbitControls, useBounds } from '@react-three/drei'
 import { Canvas, useLoader, useThree, type ThreeEvent } from '@react-three/fiber'
 import { memo, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import type { Handle } from '@/lib/points'
 import * as THREE from 'three'
 import { STLLoader } from 'three/addons/loaders/STLLoader.js'
 import { mergeGeometries, toCreasedNormals } from 'three/addons/utils/BufferGeometryUtils.js'
@@ -252,8 +253,57 @@ export type Edits = {
   faces: Set<number>; onFaces: (faces: Set<number>) => void
   removed: Pt[][]; onRestore: (i: number) => void
   onPoint: (P: Pt, slice: string, shift: boolean) => void   // the points tool, or Alt+click: a point put or taken where the model was clicked
+  handles: Handle[]; onHandle: (id: string, P: Pt) => void   // the points tool: ends and points to drag (lib/points.ts)
   // a part being slid, before it is cut again: along its normal (offset, mm) or turned about its middle (tilt, roll, °)
   moved?: { label: string; k: 'offset' | 'tilt' | 'roll'; by: number; pivot: Pt } | null
+}
+
+// The points tool's handles: a sphere a point, the axes and branches drawn between their ends. A drag moves the sphere
+// on a plane facing the camera through its centre (orbit to reach the third direction); the drop is what is kept.
+const HUE = { axis: '#f5b84a', curve: '#4f8cff', branch: '#5fcf80' }
+function Handles({ plan, handles, onHandle }: { plan: Plan; handles: Handle[]; onHandle: Edits['onHandle'] }) {
+  const { t } = useTranslation()
+  const { camera } = useThree()
+  const [drag, setDrag] = useState<{ id: string; at: Pt; plane: THREE.Plane } | null>(null)
+  const [hover, setHover] = useState<string | null>(null)
+  const r = Math.max(...plan.bbox) * 0.018
+  const at = (h: Handle) => (drag?.id === h.id ? drag.at : h.at)
+  const ends = new Map<string, Handle[]>()
+  for (const h of handles) if (h.kind !== 'curve') { const k = h.id.replace(/:\d+$/, ''); ends.set(k, [...(ends.get(k) ?? []), h]) }
+  return (
+    <group>
+      {[...ends.values()].map(([a, b]) => b && <Line key={a.id} points={[at(a), at(b)]} color={HUE[a.kind]} lineWidth={2} dashed dashSize={r * 1.5} gapSize={r} depthTest={false} renderOrder={3} />)}
+      {handles.map(h => (
+        <mesh key={h.id} position={at(h)} renderOrder={4}
+          onPointerOver={e => { e.stopPropagation(); setHover(h.id) }} onPointerOut={() => setHover(null)}
+          onPointerDown={e => {
+            if (e.button !== 0) return
+            e.stopPropagation(); (e.target as Element).setPointerCapture(e.pointerId)
+            const n = camera.getWorldDirection(new THREE.Vector3())
+            setDrag({ id: h.id, at: h.at, plane: new THREE.Plane().setFromNormalAndCoplanarPoint(n, vec(h.at)) })
+          }}
+          onPointerMove={e => {
+            if (drag?.id !== h.id) return
+            e.stopPropagation()
+            const P = e.ray.intersectPlane(drag.plane, new THREE.Vector3())
+            if (P) setDrag({ ...drag, at: [P.x, P.y, P.z] })
+          }}
+          onPointerUp={e => {
+            if (drag?.id !== h.id) return
+            e.stopPropagation(); (e.target as Element).releasePointerCapture(e.pointerId)
+            if (drag.at !== h.at) onHandle(h.id, drag.at)
+            setDrag(null)
+          }}
+          onClick={e => e.stopPropagation()}>
+          <sphereGeometry args={[hover === h.id || drag?.id === h.id ? r * 1.35 : r, 20, 14]} />
+          <meshBasicMaterial color={HUE[h.kind]} depthTest={false} transparent opacity={0.95} />
+        </mesh>
+      ))}
+      {hover && !drag && <Html position={handles.find(h => h.id === hover)?.at} center style={{ pointerEvents: 'none', transform: 'translateY(-1.6rem)' }}>
+        <span className="rounded bg-card px-1.5 py-0.5 text-xs whitespace-nowrap text-card-foreground shadow">{t(`handle.${handles.find(h => h.id === hover)?.kind}`)}</span>
+      </Html>}
+    </group>
+  )
 }
 
 // Everything in the scene that a tool acts on, with the pointer routed to the tool in hand.
@@ -352,6 +402,7 @@ function Scene({ plan, tool, edits, look }: { plan: Plan; tool: Tool; edits: Edi
   return (
     <>
       <Parts plan={plan} lit={tool === 'select' ? (edits.selected ?? hoverPart) : tool === 'points' ? hoverPart : null} handlers={handlers} moved={edits.moved} look={tool === 'select' ? look : LOOK} />
+      {tool === 'points' && <Handles plan={plan} handles={edits.handles} onHandle={edits.onHandle} />}
       {tool === 'seams' && plan.edges3d && <EdgeLines plan={plan} seams={painting ?? edits.seams} hover={hoverEdge} />}
       {tool === 'faces' && plan.faces3d && <FaceLayer plan={plan} tris={tris} selected={edits.faces} removed={edits.removed} onRestore={edits.onRestore} />}
     </>

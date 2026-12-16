@@ -32,3 +32,20 @@ test('curve, shift: a branch from the nearest point of the curve out to the clic
 test('radial: a new axis through the click, parallel to the nearest and as long', () => {
   assert.deepEqual(pointAt(plan, 'radial', from({}), [20, 5, 3], 'R-1'), { axes: [[[0, 0, -30], [0, 0, 30]], [[20, 5, -27], [20, 5, 33]]] })
 })
+
+test('handles: a radial axis has two ends; a dropped end stays on the plane the others share', async () => {
+  const { handles, moveHandle } = await import('./points.ts')
+  const two = { ...plan, axes3d: [[[0, 0, -30], [0, 0, 30]], [[20, 0, -30], [20, 0, 30]]] } as Plan
+  assert.deepEqual(handles(two, 'radial', from({})).map(h => h.id), ['axes:0:0', 'axes:0:1', 'axes:1:0', 'axes:1:1'])
+  assert.deepEqual(moveHandle(two, 'radial', from({}), 'axes:1:1', [25, 9, 40]), { axes: [[[0, 0, -30], [0, 0, 30]], [[20, 0, -30], [25, 0, 40]]] })
+})
+
+test('handles: a curve point dropped is read back into its plane, in order', async () => {
+  const { handles, moveHandle } = await import('./points.ts')
+  assert.deepEqual(handles(plan, 'curve', from({})).filter(h => h.kind === 'curve').map(h => h.at), [[-40, 0, 0], [40, 0, 0]])
+  assert.deepEqual(moveHandle(plan, 'curve', from({}), 'curve:0', [60, 7, 5]), { curve: [[40, 0], [60, 5]] })
+})
+
+test('curve: a click on a branch takes it away', () => {
+  assert.deepEqual(pointAt(plan, 'curve', from({ branches: [[[0, 0, -7], [0, 0, -20]]] }), [0, 1, -15], 'R-1'), { branches: [] })
+})

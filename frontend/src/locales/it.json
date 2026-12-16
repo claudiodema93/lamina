@@ -213,10 +213,11 @@
   "sheetSeams": "Giunzioni",
   "sheetSeamsHelp": "Clicca uno spigolo di un pannello per farne una giunzione, o una tua per restituirla",
   "pointsHelp": {
-    "curve": "Clicca il modello per mettere un punto della curva che seguono le costole; clicca un punto per toglierlo (ne restano due). Maiusc+clic: una diramazione fin lì (una zampa, un braccio). Alt+clic fa lo stesso con ogni strumento.",
+    "curve": "Clicca il modello per mettere un punto della curva che seguono le costole; clicca un punto per toglierlo (ne restano due). Maiusc+clic: una diramazione fin lì (una zampa, un braccio); un clic su una diramazione la toglie. Alt+clic fa lo stesso con ogni strumento.",
     "lines": "Clicca il modello: lì va un tassello dritto attraverso tutta la pila; clicca un tassello per toglierlo. Alt+clic fa lo stesso con ogni strumento.",
     "dowels": "Clicca uno strato: lì va un tuo tassello, attraverso ogni strato in cui entra; clicca un tassello per toglierlo. Alt+clic fa lo stesso con ogni strumento.",
-    "radial": "Clicca il modello: lì passa un nuovo asse, parallelo al più vicino; spostalo al centro del lobo in Assi. Alt+clic fa lo stesso con ogni strumento."
+    "radial": "Clicca il modello: lì passa un nuovo asse, parallelo al più vicino; spostalo al centro del lobo in Assi. Alt+clic fa lo stesso con ogni strumento.",
+    "drag": "Trascina una sfera colorata per spostarla: estremità di un asse (gialla), punto della curva (blu), estremità di una diramazione (verde). Si sposta nel piano dello schermo: gira la vista col tasto destro per muoverla nella terza direzione."
   },
   "removeItem": "Togli {{item}}",
   "noneYet": "Nessuno per ora",
@@ -243,5 +244,10 @@
     "reset": "Ripristina curva",
     "help": "Trascina un punto, oppure selezionalo e usa le frecce; doppio clic sulla linea per aggiungerne uno. Le linee verticali sono le fette.",
     "helpDeg": "Trascina un punto, oppure selezionalo e usa le frecce; doppio clic sulla linea per aggiungerne uno. Le linee verticali sono i piani; la curva si chiude su se stessa."
+  },
+  "handle": {
+    "axis": "Estremità dell'asse: trascinala",
+    "curve": "Punto della curva: trascinalo",
+    "branch": "Estremità della diramazione: trascinala"
   }
 }

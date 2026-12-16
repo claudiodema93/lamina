@@ -14,7 +14,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip
 import { ViewBar } from '@/components/ViewBar'
 import { EDGE, LOOK, Viewer3D, type Edits, type Look, type Tool } from '@/components/Viewer3D'
 import { sentence, ui } from '@/i18n'
-import { pointAt } from '@/lib/points'
+import { handles, moveHandle, pointAt } from '@/lib/points'
 import { edgeKind, faceTriangles, sliceCentre, synthetic, toFile, type Plan, type Pt, type Slice } from '@/lib/plan'
 import type { Said } from '@/lib/say'
 
@@ -63,18 +63,20 @@ function Editor({ plan, model, showModel, mode, params, values, set, messages, s
 
   const seams = (values.seams as Pt[][] | undefined) ?? []
   const removed = (values.removed as Pt[][] | undefined) ?? []
+  const value = useCallback((k: string) => (k in values ? values[k] : params.find(p => p.name === k)?.default), [values, params])
   const edits: Edits = useMemo(() => ({
     selected, onSelect: setSelected,
     seams, onSeams: s => set({ seams: s }),
     faces, onFaces: setFaces,
     removed, onRestore: i => set({ removed: removed.filter((_, j) => j !== i) }),
     moved,
+    handles: tool === 'points' && plan && !plan.partial ? handles(plan, mode, value) : [],
+    onHandle: (id, P) => { if (plan) set(moveHandle(plan, mode, value, id, P)) },
     onPoint: (P, label, shift) => {
-      const value = (k: string) => (k in values ? values[k] : params.find(p => p.name === k)?.default)
       const changes = plan && pointAt(plan, mode, value, P, label, shift)
       if (changes) set(changes)
     },
-  }), [selected, seams, faces, removed, set, moved, plan, mode, values, params])
+  }), [selected, seams, faces, removed, set, moved, plan, mode, value, tool])
 
   const tools: [Tool, ReactNode, string][] = [['select', <MousePointer2 />, 'V'], ['points', <MapPin />, 'A'], ['seams', <Scissors />, 'S'], ['faces', <Triangle />, 'F']]
   const usable = (id: Tool) => id === 'select' || (id === 'points' ? pointable : folded)
@@ -107,6 +109,7 @@ function Editor({ plan, model, showModel, mode, params, values, set, messages, s
         {tool === 'points' && plan && (
           <Panel title={t('tool.points')} icon={<MapPin />} onClose={() => choose('select')} closeLabel={t('close')}>
             <p className="text-xs text-muted-foreground">{t(mode === 'radial' ? 'pointsHelp.radial' : mode === 'curve' ? 'pointsHelp.curve' : values.placement === 'lines' ? 'pointsHelp.lines' : 'pointsHelp.dowels')}</p>
+            {(mode === 'radial' || mode === 'curve') && <p className="text-xs text-muted-foreground">{t('pointsHelp.drag')}</p>}
           </Panel>
         )}
         {tool === 'seams' && plan && <SeamPanel plan={plan} seams={seams} onClear={() => set({ seams: [] })} onDone={() => choose('select')} />}

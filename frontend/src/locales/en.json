@@ -213,10 +213,11 @@
   "sheetSeams": "Seams",
   "sheetSeamsHelp": "Click an edge of a panel to make it a seam, or click one of yours to give it back",
   "pointsHelp": {
-    "curve": "Click the model to put a point of the curve the ribs follow; click one to take it away (two stay). Shift+click: a branch out to there (a leg, an arm). Alt+click does the same with any tool.",
+    "curve": "Click the model to put a point of the curve the ribs follow; click one to take it away (two stay). Shift+click: a branch out to there (a leg, an arm); a click on a branch takes it away. Alt+click does the same with any tool.",
     "lines": "Click the model: a straight dowel through the whole stack goes there; click one to take it away. Alt+click does the same with any tool.",
     "dowels": "Click a layer: a dowel of yours goes there, through every layer it fits; click one to take it away. Alt+click does the same with any tool.",
-    "radial": "Click the model: a new axis goes through there, parallel to the nearest one; move it to the lobe's centre in Axes. Alt+click does the same with any tool."
+    "radial": "Click the model: a new axis goes through there, parallel to the nearest one; move it to the lobe's centre in Axes. Alt+click does the same with any tool.",
+    "drag": "Drag a coloured sphere to move it: an axis end (yellow), a curve point (blue), a branch end (green). It moves across the screen: turn the view with the right button to move it the third way."
   },
   "removeItem": "Remove {{item}}",
   "noneYet": "None yet",
@@ -243,5 +244,10 @@
     "reset": "Reset curve",
     "help": "Drag a point, or focus it and use the arrow keys; double-click the line to add one. The upright lines are the slices.",
     "helpDeg": "Drag a point, or focus it and use the arrow keys; double-click the line to add one. The upright lines are the planes; the curve closes on itself."
+  },
+  "handle": {
+    "axis": "Axis end: drag it",
+    "curve": "Curve point: drag it",
+    "branch": "Branch end: drag it"
   }
 }
