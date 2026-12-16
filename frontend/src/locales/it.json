@@ -1,0 +1,25 @@
+{
+  "technique": "Tecnica",
+  "example": "Esempio",
+  "model": "Il tuo modello",
+  "upload": "Apri un modello 3D…",
+  "advanced": "Tutte le impostazioni",
+  "slicing": "affettatura…",
+  "ready": "{{parts}} pezzi su {{sheets}} fogli in {{took}} s",
+  "failed": "Affettatura non riuscita: {{detail}}",
+  "errors": "Errori",
+  "warnings": "Avvisi",
+  "notes": "Note",
+  "sheets": "Fogli",
+  "download": "Scarica SVG + DXF (.zip)",
+  "language": "Lingua",
+  "group": {
+    "model": "Modello",
+    "technique": "Tecnica",
+    "slices": "Fette",
+    "sheet": "Foglio",
+    "fit": "Accoppiamento",
+    "checks": "Controlli"
+  },
+  "notYet": "Si imposta nella vista 3D: non ancora in questa pagina"
+}

@@ -1,0 +1,25 @@
+{
+  "technique": "Technique",
+  "example": "Example",
+  "model": "Your model",
+  "upload": "Open a 3D model…",
+  "advanced": "All settings",
+  "slicing": "slicing…",
+  "ready": "{{parts}} parts on {{sheets}} sheets in {{took}} s",
+  "failed": "Slicing failed: {{detail}}",
+  "errors": "Errors",
+  "warnings": "Warnings",
+  "notes": "Notes",
+  "sheets": "Sheets",
+  "download": "Download SVG + DXF (.zip)",
+  "language": "Language",
+  "group": {
+    "model": "Model",
+    "technique": "Technique",
+    "slices": "Slices",
+    "sheet": "Sheet",
+    "fit": "Fit",
+    "checks": "Checks"
+  },
+  "notYet": "Set in the 3D view: not in this page yet"
+}
