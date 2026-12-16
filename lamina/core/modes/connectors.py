@@ -196,8 +196,8 @@ class Connectors:
         self.flush_ends()
         if self.shown:
             shown = list(dict.fromkeys(self.shown))
-            ctx.notes_extra = " · ".join(x for x in [ctx.notes_extra, f"hide dowels: {len(shown)} pair(s) of layers have no covered room "
-                                                     f"for two dowels and keep theirs where they can show — {', '.join(shown[:6])}{'…' if len(shown) > 6 else ''}"] if x)
+            ctx.notes_extra.append(f"hide dowels: {len(shown)} pair(s) of layers have no covered room "
+                                                     f"for two dowels and keep theirs where they can show — {', '.join(shown[:6])}{'…' if len(shown) > 6 else ''}")
         if p["placement"] == "aligned" and p["dowels"]:
             used = {(round(x, 2), round(y, 2)) for s in self.slices for x, y, *_ in s.cutkeys}
             for x, y in p["dowels"]:

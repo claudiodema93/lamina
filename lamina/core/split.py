@@ -7,6 +7,7 @@ import shapely
 from shapely.geometry import Point, Polygon, LineString, box
 from shapely.ops import unary_union
 from .geometry import as_lines, as_multi, circle, min_dims
+from .messages import say
 from .model import Piece
 from .notch import RELIEF_ROOM
 
@@ -89,7 +90,7 @@ def _strips(profile, axis, room, tab_w, sl, bit=0.0, offset=0.0, joint="tabs", m
     # with its 5 mm margin): one try at two strips, not every count to MAX_PIECES for every strip of every pass.
     n = max(2, math.ceil((w if axis == 0 else h) / usable)) if usable > 0 else 2
     if n > MAX_PIECES:                                    # a part many sheets long is a wrong setting, not a puzzle
-        sl.errors.append(f"{w:.0f}×{h:.0f} mm is {n} sheets long: use a bigger sheet or `one_sheet`, a smaller model, or a technique with smaller parts")
+        sl.errors.append(say("sheets_long", w_mm=w, h_mm=h, count=n))
         return [profile]
     # the marks of an earlier pass: a cut along one would split it between two pieces, so the cut slides off it
     avoid = [ln.buffer(tab_w * 0.25) for _, ln in marks or () if ln.intersects(profile)]
@@ -141,8 +142,7 @@ def _strips_of(profile, axis, n, usable, tab_w, bit=0.0, offset=0.0, joint="tabs
             if cuts[k - 1] + 2 * tab_w < x < cuts[k + 1] - 2 * tab_w and x - cuts[k - 1] <= usable and cuts[k + 1] - x <= usable and clean(k, x):
                 cuts[k] = x; break
         else:
-            errors.append(f"no split position across {'x' if axis == 0 else 'y'} keeps the pieces whole: every one leaves a loose region held by nothing — "
-                          f"a bigger sheet, `one_sheet`, a smaller model, or fewer crossing slices")
+            errors.append(say("no_split_whole", axis="x" if axis == 0 else "y"))
     pieces_geom = []
     for i in range(n):
         a, b = cuts[i], cuts[i + 1]
@@ -190,9 +190,7 @@ def _strips_of(profile, axis, n, usable, tab_w, bit=0.0, offset=0.0, joint="tabs
             pieces_geom[other] = pieces_geom[other].difference(t if g is None else unary_union([t.buffer(offset / 2), g]))
             tabs.append(t)
         if not tabs:
-            warnings.append(f"no puzzle tab fits along the split at {c:.0f} mm (an opening is in the way): glue that joint, or move the split with a different sheet size"
-                            if joint == "tabs" else
-                            f"no joint mark fits along the split at {c:.0f} mm (an opening is in the way): mark that joint by hand, or move the split with a different sheet size")
+            warnings.append(say("no_tab_fits" if joint == "tabs" else "no_mark_fits", at_mm=c))
     return [as_multi(g) for g in pieces_geom if not g.is_empty], cuts, errors, warnings, marks
 
 
@@ -270,6 +268,6 @@ def split_slice(sl, sheet, margin, tab_w, grain=False, bit=0.0, offset=0.0, join
     if marks:
         sl.lines = sl.lines + marks                     # a list of its own: the slice's stays as kept
     sl.pieces = pieces_of(sl, geoms)
-    sl.warnings.append(f"split into {len(sl.pieces)} pieces ({w:.0f}×{h:.0f} mm does not fit the sheet)")
+    sl.warnings.append(say("split_into", count=len(sl.pieces), w_mm=w, h_mm=h))
     if wide > tab_w:
-        sl.warnings.append(f"its puzzle tabs are {wide:.1f} mm wide, not {tab_w:g}: the {bit:g} mm bit cannot cut a socket neck narrower than itself")
+        sl.warnings.append(say("tabs_wider", wide_mm=wide, tab_mm=tab_w, bit_mm=bit))

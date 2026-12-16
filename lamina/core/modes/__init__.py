@@ -10,6 +10,7 @@ import importlib, pkgutil
 from dataclasses import dataclass, field
 import numpy as np
 from ..geometry import frame, rot_about
+from ..messages import say
 
 REGISTRY: dict[str, type[Mode]] = {}
 FIT_SIZE = 40.0                       # mm across the fit test's stand-in (Mode.fit, solid.fit_plan), unless the technique needs more
@@ -390,7 +391,7 @@ class Ctx:
         self.errors = []          # mode-level errors (bad parameter combinations)
         self.fixes = []           # … and their one-click fixes
         self.warnings = []        # what the technique left out that was asked for (a note is for what needs no action)
-        self.notes_extra = ""     # what the technique wants said in the plan's notes
+        self.notes_extra = []     # what the technique wants said in the plan's notes, one sentence each
         self.cover_r = None       # how far across its plane a part counts as covering the surface (plan.coverage); None = a default
         self.cover_skip = None    # triangles (n × 3 × 3, mm) where the parts are not meant to cover the model (folded: the removed faces)
         self.view = view_defaults()  # what the technique hands the 3D view, merged into the plan as is: set ctx.view[key]
@@ -416,13 +417,10 @@ class Ctx:
         pos, k = got
         self.view["spacing"].append({"param": param, "positions": [round(float(q), 3) for q in pos], "length": float(length), "unit": unit, "scale": round(float(k), 4)})
         if p["spacing_fix"] != "count" and len(pos) > MAX_SLICES:    # more than the cap with model left over: stop, as count_by_thickness does
-            self.errors.append(f"the spacing curve lays {MAX_SLICES} slices along {length:.0f} mm of model and does not reach its end — more "
-                               f"than can be cut. A model this big is usually a units slip (lifesize, or saved in centimetres): set `size` to "
-                               f"the real size, or raise the curve's spacing")
+            self.errors.append(say("curve_too_many", most=MAX_SLICES, length_mm=length))
             return []
         if abs(k - 1) > 0.5 and p["spacing_fix"] == "count":
-            self.notes_extra = " · ".join(x for x in [self.notes_extra, f"spacing curve ({param}): the count and the drawn spacings disagree — "
-                                                      f"the curve is scaled {k:.2f}× to fit {len(pos)}; change the count or the curve"] if x)
+            self.notes_extra.append(say("curve_scaled", param=param, k=k, count=len(pos)))
         return pos
 
     def frame(self, label, origin, normal, up_hint=(0, 0, 1)):
@@ -473,11 +471,9 @@ class Ctx:
             grown = float(self.ext[axis] - self.sized[axis]) if axis is not None else 0.0
             want = MAX_SLICES * (t + gap) - gap - 0.01 + 2 * self.p["margin"]        # the length that holds MAX_SLICES layers
             f = (want - grown) / (length - grown)
-            e = (f"{n} slices of {t:g} mm along {room:.0f} mm of model — more than the {MAX_SLICES} that can be cut. A model "
-                 f"this big is usually a units slip (lifesize, or saved in centimetres): set `size` to the real size, "
-                 f"or use thicker material, more space, or `count`")
+            e = say("too_many_slices", count=n, t_mm=t, room_mm=room, most=MAX_SLICES)
             self.errors.append(e)
-            self.fixes.append({"error": e, "options": [{"title": f"scale the model to {f:.0%} ({want:.0f} mm along the stack: {MAX_SLICES} layers)",
+            self.fixes.append({"error": e, "options": [{"title": say("fix_scale_stack", scale=f, want_mm=want, most=MAX_SLICES),
                                                         "set": {"scale": round(self.p["scale"] * f, 4)}}]})
             return 0
         return n

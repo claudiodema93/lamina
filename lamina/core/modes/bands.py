@@ -593,12 +593,12 @@ class Bands(Mode):
         n = sum(len(b.cut_to or as_multi(b.profile).geoms) for b in later)
         cuts = sum(len(self.cut_points(b)) for b in later)
         corners = sum(c for cs in self.corners.values() for c, *_ in cs.values())
-        ctx.notes_extra = (f"assembly: {' → '.join(f.upper() for f in self.order)} — the {self.first.upper()} bands go in whole, then the "
+        ctx.notes_extra = [(f"assembly: {' → '.join(f.upper() for f in self.order)} — the {self.first.upper()} bands go in whole, then the "
                            f"other {n} pieces one at a time, each slid in along its slots, in an order worked out piece by piece; "
                            f"{cuts} cut(s) let the locked bands in" + ("" if p["band_cuts"] else " (cutting is off)")
                            + (f"; {corners} corner(s) between two slots cut off, glued in last" if corners else "")
                            + ("" if not self.moved else " · moved off a grazing joint (`move grazing bands`): "
-                              + "; ".join(f"{lab} {o:+.1f} mm, {why}" for lab, (o, why) in self.moved.items())))
+                              + "; ".join(f"{lab} {o:+.1f} mm, {why}" for lab, (o, why) in self.moved.items())))]
 
     def parts(self, bands):
         """Every band's pieces as lamina/core/slidein.py takes them, labelled as plan.build will label them, each with the ways

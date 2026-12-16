@@ -611,8 +611,8 @@ class Folded(Mode):
                                           f"clips come off the bed and break. Set `snap wall` to {need:g} mm: the walls and the clips over them "
                                           "grow taller, and the clips stand on more")
         if p["joint"] == "click" and self.smaller:
-            ctx.notes_extra = " · ".join(x for x in [ctx.notes_extra, f"{len(self.smaller)} click joint(s) are made smaller to fit a narrow "
-                                       f"frame or a short seam (seams {', '.join(map(str, sorted(self.smaller)))})"] if x)
+            ctx.notes_extra.append(f"{len(self.smaller)} click joint(s) are made smaller to fit a narrow "
+                                       f"frame or a short seam (seams {', '.join(map(str, sorted(self.smaller)))})")
         if p["joint"] == "click" and self.hinged and self.inside:   # a piece with a seam but no click on any: nothing holds it
             for sl in slices:
                 mine = sorted(j for j, k in order if any(s.sl is sl for s in all_sides[k]))
@@ -621,13 +621,13 @@ class Folded(Mode):
                                              "holds it to the rest. Make the windows smaller (`windows in faces`), use bigger "
                                              "triangles, or a smaller `click size`", "no-joint"))
         if p["joint"] == "click" and self.lowered:
-            ctx.notes_extra = " · ".join(x for x in [ctx.notes_extra, f"{len(self.lowered)} click joint(s) on short seams have a lower tooth, "
+            ctx.notes_extra.append(f"{len(self.lowered)} click joint(s) on short seams have a lower tooth, "
                                        f"so their bar is not stretched past what {p.get('material_kind') or p.get('material')} takes: they "
-                                       f"hold less (seams {', '.join(map(str, sorted(self.lowered)))})"] if x)
+                                       f"hold less (seams {', '.join(map(str, sorted(self.lowered)))})")
         if p["joint"] == "click" and self.located:
-            ctx.notes_extra = " · ".join(x for x in [ctx.notes_extra, f"{len(self.located)} seam(s) close in the same motion as one "
+            ctx.notes_extra.append(f"{len(self.located)} seam(s) close in the same motion as one "
                                        "with a click: they have a locator, the tooth without its ridge, so only one click goes in at "
-                                       f"a time (seams {', '.join(map(str, sorted(self.located)))})"] if x)
+                                       f"a time (seams {', '.join(map(str, sorted(self.located)))})")
         for sl, js, far in getattr(self, "tight", {}).values() if p["joint"] == "click" else ():
             press, strain = max(far)
             sl.warnings.append(f"{len(set(js))} click joint(s) are stiff: about {press / 9.81:.0f} kg to press one shut, and its bar must stretch "
@@ -694,9 +694,9 @@ class Folded(Mode):
             try:                                              # lamina.core.solid cuts the grooves with it; the browser build has no wheel for it
                 import manifold3d  # noqa: F401
             except ImportError:                               # a note: nothing is wrong with the model (Marcel, bug 079)
-                ctx.notes_extra = " · ".join(x for x in [ctx.notes_extra, "this build cannot cut the fold grooves into the print files "
+                ctx.notes_extra.append("this build cannot cut the fold grooves into the print files "
                                                          "(it runs in the browser): the panels would export plain and not fold. Export the "
-                                                         "print plates from the installed app"] if x)
+                                                         "print plates from the installed app")
         n_panels = len(slices)
         if not p["separate"] and n_panels > 0.6 * len(mesh.faces):
             ctx.errors.append(f"unfolding gave {n_panels} panels for {len(mesh.faces)} faces — use a bigger facet size or enlarge the sheet")
@@ -705,8 +705,8 @@ class Folded(Mode):
         self.check_folds(ctx, panels, seams)
         if len(ctx.errors) == said:                           # a sheet that does not fold at all has said so: how far it folds is moot
             self.check_closing(slices)
-        ctx.notes_extra = " · ".join(x for x in [f"unfolded {len(mesh.faces)} triangles into {n_panels} panel(s), {len(seams)} seams"
-                                                 + (f"; {int(gone.sum())} faces removed" if gone.any() else ""), ctx.notes_extra] if x)   # the joints' notes after it
+        ctx.notes_extra.insert(0, f"unfolded {len(mesh.faces)} triangles into {n_panels} panel(s), {len(seams)} seams"
+                               + (f"; {int(gone.sum())} faces removed" if gone.any() else ""))   # the joints' notes after it
         # A piece of the surface the removed faces cut off from the rest is still cut, as panels of its own: said, never dropped
         parts = trimesh.graph.connected_components(mesh.face_adjacency, nodes=np.arange(len(mesh.faces)))
         cut_off = len(parts) - len(trimesh.graph.connected_components(whole.face_adjacency, nodes=np.arange(len(whole.faces)))) if gone.any() else 0

@@ -69,7 +69,8 @@ def across(src, dst, pts, z=0.0):
 
 
 def say(ctx, text):
-    ctx.notes_extra = " · ".join(x for x in [ctx.notes_extra, text] if x)
+    if text:
+        ctx.notes_extra.append(text)
 
 
 def hang_floating(pieces, held, need, chain, cyclic=False):

@@ -101,6 +101,28 @@ MESSAGES: dict[str, str] = {
     "past_the_edge": "{part} is laid past the edge of sheet {sheet} (to {x_mm:.0f} × {y_mm:.0f} mm on {w_mm:g} × {h_mm:g}), "
                      "though it fits the sheet turned: the cut file would run off the sheet. Please report it; a slightly "
                      "bigger sheet or another face size lays it out again",
+    # ---- how many slices, and the curve that spaces them (lamina/core/modes/__init__.py)
+    "too_many_slices": "{count} slices of {t_mm:g} mm along {room_mm:.0f} mm of model — more than the {most} that can be cut. A "
+                       "model this big is usually a units slip (lifesize, or saved in centimetres): set `size` to the real size, "
+                       "or use thicker material, more space, or `count`",
+    "curve_too_many": "the spacing curve lays {most} slices along {length_mm:.0f} mm of model and does not reach its end — more "
+                      "than can be cut. A model this big is usually a units slip (lifesize, or saved in centimetres): set `size` "
+                      "to the real size, or raise the curve's spacing",
+    "curve_scaled": "spacing curve ({param}): the count and the drawn spacings disagree — the curve is scaled {k:.2f}× to fit "
+                    "{count}; change the count or the curve",
+    "fix_scale_stack": "scale the model to {scale:.0%} ({want_mm:.0f} mm along the stack: {most} layers)",
+    # ---- a part split to fit the sheet (lamina/core/split.py)
+    "sheets_long": "{w_mm:.0f}×{h_mm:.0f} mm is {count} sheets long: use a bigger sheet or `one_sheet`, a smaller model, or a "
+                   "technique with smaller parts",
+    "no_split_whole": "no split position across {axis} keeps the pieces whole: every one leaves a loose region held by nothing "
+                      "— a bigger sheet, `one_sheet`, a smaller model, or fewer crossing slices",
+    "no_tab_fits": "no puzzle tab fits along the split at {at_mm:.0f} mm (an opening is in the way): glue that joint, or move "
+                   "the split with a different sheet size",
+    "no_mark_fits": "no joint mark fits along the split at {at_mm:.0f} mm (an opening is in the way): mark that joint by hand, "
+                    "or move the split with a different sheet size",
+    "split_into": "split into {count} pieces ({w_mm:.0f}×{h_mm:.0f} mm does not fit the sheet)",
+    "tabs_wider": "its puzzle tabs are {wide_mm:.1f} mm wide, not {tab_mm:g}: the {bit_mm:g} mm bit cannot cut a socket neck "
+                  "narrower than itself",
     "fix_split": "split oversize parts",
     "fix_scale": "scale the model to {scale:.0%} ({size} mm)",
     "fix_one_sheet": "one long sheet (cut the strip apart at the machine)",

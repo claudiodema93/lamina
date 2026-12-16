@@ -314,8 +314,8 @@ class Curve(Mode):
             if turn != diff:
                 place[i] = (place[i][0], prev + turn, *place[i][2:]); turned += 1
         if turned:
-            ctx.notes_extra = (f"{turned} rib(s) turned less than the curve so they do not cross inside the model or "
-                               f"run past the spines; a gentler curve or fewer ribs keeps them perpendicular")
+            ctx.notes_extra = [f"{turned} rib(s) turned less than the curve so they do not cross inside the model or "
+                               f"run past the spines; a gentler curve or fewer ribs keeps them perpendicular"]
         ribs = []
         for i, (_, ang, _) in enumerate(place):
             # ribs stay square to the curve within its plane: turning them with the sideways drift as well makes

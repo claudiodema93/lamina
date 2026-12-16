@@ -352,8 +352,7 @@ def build(model_path, mode_name, raw_params, out=None, mesh_out=None):
     progress("measuring coverage", 0.94)
     cov = coverage(mesh if ctx.view["clip"] is None else mesh.slice_plane(*ctx.view["clip"]), slices, ctx.cover_r or max(mesh.extents) / 8, lat=max(3.0, p["thickness"]), skip=ctx.cover_skip)
     progress("done", 1.0)
-    if ctx.notes_extra:
-        notes.append(ctx.notes_extra)
+    notes += ctx.notes_extra
     if cov < 0.9 and (slices or not ctx.errors):    # stopped before the first slice: the error says why, not this
         notes.append(say("low_coverage", coverage=cov))
 

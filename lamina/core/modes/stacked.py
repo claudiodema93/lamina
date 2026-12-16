@@ -303,8 +303,8 @@ class Stacked(Mode):
         if loose:
             ends = {slices[0].label, slices[-1].label}
             what = ("turn on `solid ends`, or a narrower wall" if set(loose) & ends and not ctx.p["ring_caps"] else "a narrower wall, or fewer slices")
-            ctx.notes_extra = " · ".join(x for x in [ctx.notes_extra, f"ring slices: {', '.join(loose[:6])}{'…' if len(loose) > 6 else ''} "
-                                                     f"touch(es) no neighbour — each sits inside the hole of the ring next to it: {what}"] if x)
+            ctx.notes_extra.append(f"ring slices: {', '.join(loose[:6])}{'…' if len(loose) > 6 else ''} "
+                                                     f"touch(es) no neighbour — each sits inside the hole of the ring next to it: {what}")
 
     @staticmethod
     def cover_r(ctx, pos, drawn, length, n):
@@ -378,7 +378,7 @@ class Stacked(Mode):
             return out
         kept = [z for z in pos if -room / 2 < z < room / 2]
         if len(kept) < len(pos):
-            ctx.notes_extra = " · ".join(x for x in [ctx.notes_extra, f"shift {s:g} mm: {len(pos) - len(kept)} slice(s) moved past the end of the model and left out"] if x)
+            ctx.notes_extra.append(f"shift {s:g} mm: {len(pos) - len(kept)} slice(s) moved past the end of the model and left out")
         return kept
 
     def profiles(self, ctx, slices):
