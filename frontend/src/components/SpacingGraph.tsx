@@ -1,23 +1,24 @@
 import { useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Plus, RotateCcw, Trash2, Waves } from 'lucide-react'
+import { Plus, RotateCcw, Sparkles, Trash2, Waves } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { addPoint, closed, type Curve, type Shape, SHAPES, smooth, spline } from '@/lib/spacing'
+import { addPoint, closed, type Curve, follow, type Shape, SHAPES, smooth, spline } from '@/lib/spacing'
 import { inU } from '@/lib/units'
 import { useUnit } from '@/lib/unit-context'
 
 // The spacing curve's graph: the distance between neighbouring slices (up) against the way along the model (across),
 // or the angle round the axis for radial. Drag a point (arrow keys when it has focus), double-click the line to add one;
 // the upright lines are where the last cut put the slices. A drag is kept on release only, so it cuts once.
-// shortcut: no "follow the model" shape and no model strip under the graph, as the original page had; port them if asked
-const W = 360, H = 190, L = 44, R = 10, T = 10, B = 160
+// Under it, when the plan tells the slices' widths, the model drawn from them: one bar a slice, as wide as the slice.
+const W = 360, L = 44, R = 10, T = 10, B = 160, STRIP = 44
 const gx = (t: number) => L + t * (W - L - R), gy = (f: number) => B - f * (B - T)
 
 type Props = {
   label: string; value: Curve; fallback: Curve; onChange: (v: Curve) => void
-  lo: number; hi: number; deg: boolean; positions?: number[]; length?: number
+  lo: number; hi: number; deg: boolean; positions?: number[]; length?: number; widths?: number[] | null
 }
-export function SpacingGraph({ label, value, fallback, onChange, lo, hi, deg, positions, length }: Props) {
+export function SpacingGraph({ label, value, fallback, onChange, lo, hi, deg, positions, length, widths }: Props) {
+  const H = widths ? 190 + STRIP : 190, wmax = widths ? Math.max(...widths, 1e-6) : 1
   const { t } = useTranslation(), u = useUnit()
   const svg = useRef<SVGSVGElement>(null)
   const [drag, setDrag] = useState<Curve | null>(null)
@@ -46,6 +47,11 @@ export function SpacingGraph({ label, value, fallback, onChange, lo, hi, deg, po
         {(Object.keys(SHAPES) as Shape[]).filter(k => !(deg && k === 'start')).map(k => (
           <Button key={k} variant="outline" size="sm" className="h-7 cursor-pointer px-2 text-xs" onClick={() => { setSel(null); put(SHAPES[k](at)) }}>{t(`spacing.shape.${k}`)}</Button>
         ))}
+        {!deg && widths && positions && length && (
+          <Button variant="outline" size="sm" className="h-7 cursor-pointer px-2 text-xs" onClick={() => {
+            const c = follow(at, { param: '', positions, length }, widths); if (c) { setSel(null); put(c) }
+          }}><Sparkles />{t('spacing.shape.model')}</Button>
+        )}
       </div>
       <svg ref={svg} viewBox={`0 0 ${W} ${H}`} className="w-full touch-none rounded-md border bg-card select-none" role="group" aria-label={label}
         onDoubleClick={e => { const [tt] = where(e), i = pts.findIndex(p => p[0] > tt); if (i <= 0) return
@@ -57,6 +63,10 @@ export function SpacingGraph({ label, value, fallback, onChange, lo, hi, deg, po
         <text x={L} y={B + 16} className="fill-muted-foreground text-[9px]">{deg ? '0°' : t('spacing.start')}</text>
         <text x={W - R} y={B + 16} textAnchor="end" className="fill-muted-foreground text-[9px]">{deg ? '180°' : length ? `${inU(length, u)} ${u}` : t('spacing.end')}</text>
         {positions && <text x={(L + W - R) / 2} y={B + 16} textAnchor="middle" className="fill-muted-foreground text-[9px]">{t('spacing.count', { count: positions.length })}</text>}
+        {widths && positions && positions.map((q, k) => {   // the model strip: a bar a slice, as wide as the slice
+          const h = (widths[k] / wmax) * (STRIP - 8), y = B + 24 + (STRIP - 8 - h) / 2
+          return <rect key={k} x={gx(q / (length || 1)) - 1.5} y={y} width={3} height={Math.max(1, h)} rx={1} className="fill-muted-foreground/60" />
+        })}
         <polyline points={line} fill="none" className="stroke-primary" strokeWidth={2} />
         {pts.map(([tt, s], i) => (
           <circle key={i} cx={gx(tt)} cy={gy(frac(s))} r={sel === i ? 7 : 5.5} tabIndex={0} role="slider"

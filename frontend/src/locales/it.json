@@ -231,7 +231,8 @@
       "even": "uniforme",
       "ends": "fitta alle estremità",
       "mid": "fitta al centro",
-      "start": "fitta all'inizio"
+      "start": "fitta all'inizio",
+      "model": "segui il modello"
     },
     "start": "inizio",
     "end": "fine",

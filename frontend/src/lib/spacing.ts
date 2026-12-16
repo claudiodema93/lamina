@@ -49,3 +49,27 @@ export const smooth = (pts: Curve): Curve =>
 // the fan closes on itself: the last spacing is the first
 export const closed = (pts: Curve, periodic: boolean): Curve =>
   periodic && pts.length > 1 ? pts.map((p, k) => (k === pts.length - 1 ? [p[0], pts[0][1]] : p)) : pts
+
+type Spread = { param: string; positions: number[]; length: number }
+// The widths of the slices a curve spread, in its order: the group of slices as many as the curve's positions (the
+// n-th curve of that many takes the n-th such group).
+// shortcut: matched by count, so a slice dropped by the checks means no widths; the planner could send them with the positions
+export function widths(spread: Spread[], slices: { group: string; extents?: number[] }[], param: string): number[] | null {
+  const sp = spread.find(s => s.param === param); if (!sp) return null
+  const by: Record<string, typeof slices> = {}
+  for (const s of slices) (by[s.group] ??= []).push(s)
+  const n = sp.positions.length, fit = Object.values(by).filter(a => a.length === n), k = spread.filter(s => s.positions.length === n).indexOf(sp)
+  const a = fit[Math.min(k, fit.length - 1)]
+  return a && n > 1 && a.every(s => s.extents) ? a.map(s => Math.max(...s.extents!)) : null
+}
+// "follow the model": small gaps where the model's width changes fast between neighbouring slices, large where it
+// does not, at 7 places. Read off the slices on screen: a finer first slicing gives a finer proposal.
+export function follow(at: (f: number) => number, sp: Spread, w: number[]): Curve | null {
+  if (w.length < 4) return null
+  const q = sp.positions, r = w.slice(1).map((x, i) => Math.abs(x - w[i]) / Math.max(1e-6, q[i + 1] - q[i]))
+  const t = r.map((_, i) => (q[i] + q[i + 1]) / 2 / sp.length), mx = Math.max(...r, 1e-9)
+  return [0, 1, 2, 3, 4, 5, 6].map(k => {
+    const u = k / 6, near = r.filter((_, i) => Math.abs(t[i] - u) <= 1 / 6)   // the mean over a sixth of the way either side
+    return [+u.toFixed(4), at(0.85 - 0.75 * (near.length ? near.reduce((a, b) => a + b) / near.length : 0) / mx)]
+  })
+}

@@ -6,6 +6,7 @@ import { ModelPanel } from '@/components/ModelPanel'
 import { ParamField } from '@/components/ParamField'
 import { SizingField } from '@/components/SizingField'
 import { SpacingGraph } from '@/components/SpacingGraph'
+import { widths } from '@/lib/spacing'
 import { TechniquePicker } from '@/components/TechniquePicker'
 import { Separator } from '@/components/ui/separator'
 import type { Plan } from '@/lib/plan'
@@ -67,7 +68,8 @@ export function SettingsSidebar({ modes, mode, onMode, source, plan, onChoose, v
         <span className="text-sm font-medium">{label}</span>
         <SpacingGraph label={label} value={(value(p.name) as number[][]) ?? []} fallback={p.default as number[][]} onChange={v => set(p.name, v)}
           lo={+(value('spacing_min') as number) || 0} hi={+(value('spacing_max') as number) || 1}
-          deg={params.find(q => q.name === 'spacing_min')?.unit === 'deg'} positions={sp?.positions} length={sp?.length} />
+          deg={params.find(q => q.name === 'spacing_min')?.unit === 'deg'} positions={sp?.positions} length={sp?.length}
+          widths={plan?.spacing && widths(plan.spacing, plan.slices, p.name)} />
       </div>
     )
   }

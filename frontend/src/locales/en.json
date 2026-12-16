@@ -231,7 +231,8 @@
       "even": "even",
       "ends": "dense at both ends",
       "mid": "dense in the middle",
-      "start": "dense at the start"
+      "start": "dense at the start",
+      "model": "follow the model"
     },
     "start": "start",
     "end": "end",

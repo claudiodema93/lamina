@@ -13,6 +13,7 @@ export type Fix = { error: string; options: { title: string; set: Record<string,
 export type Slice = {
   label: string; group: string; M: number[][]; thickness: number; note?: string
   errors: string[]; warnings: string[]; pieces: Piece[]; fixes?: Fix[]
+  extents?: [number, number]   // the slice's width and height in its own plane
 }
 // an edge of a folded model: its number, what the unfolder made it, its two ends and the way out of the surface
 export type EdgeKind = 'fold' | 'seam' | 'chosen'
