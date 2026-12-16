@@ -8,6 +8,7 @@ from . import Mode, Param, register, spacing_params
 from .radial import Radial
 from ..geometry import as_multi, frame, plane_plane_line, section_polygons, to_local
 from ..model import Slice
+from ..messages import say
 from ..notch import interlock
 
 PLANES = {"xz": (0, 2, 1), "yz": (1, 2, 0), "xy": (0, 1, 2)}      # (u, v, w=plane normal)
@@ -80,8 +81,8 @@ class Curve(Mode):
         if sl.label[1:2].isdigit():
             return None
         if sl.group == "X":
-            return {"title": f"add a spine ({ctx.p['spines'] + 1} in total)", "set": {"spines": ctx.p["spines"] + 1}}
-        return {"title": f"add a rib ({ctx.p['count'] + 1} in total)", "set": {"count": ctx.p["count"] + 1, "distribution": "count"}}
+            return {"title": say("fix_add_spine", total=ctx.p["spines"] + 1), "set": {"spines": ctx.p["spines"] + 1}}
+        return {"title": say("fix_add_rib", total=ctx.p["count"] + 1), "set": {"count": ctx.p["count"] + 1, "distribution": "count"}}
 
     @staticmethod
     def reach(ctx, eu, ev, Q, s, keep):
@@ -139,7 +140,7 @@ class Curve(Mode):
             if np.linalg.norm(C - b, axis=1).min() < np.linalg.norm(C - a, axis=1).min():
                 a, b = b, a                                      # drawn from the tip: a joint at the hoof owns the body
             if np.linalg.norm(b - a) < 1e-6:
-                ctx.errors.append(f"branch {i + 1} has no length: give it a start and a tip (they are the same point)")
+                ctx.errors.append(say("branch_no_length", branch=i + 1))
                 continue
             d = (b - a) / np.linalg.norm(b - a)
             j = int(np.linalg.norm(C - a, axis=1).argmin()); t = C[min(j + 1, len(C) - 1)] - C[max(j - 1, 0)]
@@ -150,7 +151,7 @@ class Curve(Mode):
             J = ctx.frame(f"J-{i + 1}", a, d, up_hint=ns)
             a = a + d * ((J[:3, 3] - a) @ J[:3, 2]) / (d @ J[:3, 2]); L = float((b - a) @ d)
             if L < 1e-6:
-                ctx.errors.append(f"branch {i + 1}: its joint (J-{i + 1}) is moved past its tip")
+                ctx.errors.append(say("branch_joint_past", branch=i + 1))
                 continue
             out.append([i, a, b, d, L, ns, J])
         lobes, b3d = Radial._parted(ctx, [((a + b) / 2, d, L / 2, ns) for _, a, b, d, L, ns, _ in out], [br[0] + 1 for br in out])
@@ -198,8 +199,7 @@ class Curve(Mode):
                 interlock([r], ks, ctx, r.M[:3, 0], -r.M[:3, 0])
             interlock(ribs, ks, ctx, d, -d)
             if ks and not any(x.startswith("R-") for x in ks[0].engages):
-                ctx.errors.append(f"branch {i + 1}: its start is past the body's ribs, nothing holds it — extend the "
-                                  f"curve over it, or move the start (J-{i + 1}) into the body")
+                ctx.errors.append(say("branch_unheld", branch=i + 1))
             out += lrs + ks
         return out
 
@@ -314,8 +314,7 @@ class Curve(Mode):
             if turn != diff:
                 place[i] = (place[i][0], prev + turn, *place[i][2:]); turned += 1
         if turned:
-            ctx.notes_extra = [f"{turned} rib(s) turned less than the curve so they do not cross inside the model or "
-                               f"run past the spines; a gentler curve or fewer ribs keeps them perpendicular"]
+            ctx.notes_extra = [say("ribs_turned", count=turned)]
         ribs = []
         for i, (_, ang, _) in enumerate(place):
             # ribs stay square to the curve within its plane: turning them with the sideways drift as well makes

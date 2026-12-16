@@ -4,6 +4,7 @@ from shapely.geometry import LineString, Point
 from . import Mode, Param, family_marks, register, spacing_params
 from ..model import LOOSE, Slice, kind_of
 from ..geometry import as_multi, frame, rot_about, section_polygons, to_local, to_world
+from ..messages import say
 from ..notch import interlock
 
 
@@ -73,9 +74,9 @@ class Interlocked(Mode):
     def crossing_fix(self, ctx, sl, point):
         """A slice of the other family through `point` would hold it."""
         up, a1, a2, e1, e2, eu = self.axes(ctx)
-        other, e, key = ("2nd", e2, "extra_y") if sl.group == "X" else ("1st", e1, "extra_x")
+        code, e, key = ("fix_add_2nd", e2, "extra_y") if sl.group == "X" else ("fix_add_1st", e1, "extra_x")
         s = round(float(np.dot(np.asarray(point) - ctx.mid, e)), 1)
-        return {"title": f"add a {other}-family slice at {s:g} mm", "set": {key: list(ctx.p[key]) + [s]}}
+        return {"title": say(code, at_mm=s), "set": {key: list(ctx.p[key]) + [s]}}
 
     def hold(self, slices, ctx):
         """Auto-fix's crossing slices for the groups nothing joins to the rest. A slice through the middle of a loose

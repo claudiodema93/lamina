@@ -9,6 +9,7 @@ from shapely.ops import unary_union
 from ..model import ABC, Slice
 from ..geometry import dowel, dowel_leverage, hole_reach, LEVERAGE_OK, rect_along, as_multi, frame_xy, into, layer_gap, to_local
 from ..labels import mark_box, mark_rot
+from ..messages import say
 
 _dist = lambda a, b: math.hypot(a[0] - b[0], a[1] - b[1])   # noqa: E731
 
@@ -196,15 +197,13 @@ class Connectors:
         self.flush_ends()
         if self.shown:
             shown = list(dict.fromkeys(self.shown))
-            ctx.notes_extra.append(f"hide dowels: {len(shown)} pair(s) of layers have no covered room "
-                                                     f"for two dowels and keep theirs where they can show — {', '.join(shown[:6])}{'…' if len(shown) > 6 else ''}")
+            ctx.notes_extra.append(say("dowels_shown", count=len(shown), parts=", ".join(shown[:6]) + ("…" if len(shown) > 6 else "")))
         if p["placement"] == "aligned" and p["dowels"]:
             used = {(round(x, 2), round(y, 2)) for s in self.slices for x, y, *_ in s.cutkeys}
             for x, y in p["dowels"]:
                 if (round(x, 2), round(y, 2)) not in used:
                     # on the material but with no room it has its rings too (bug 083): not "outside the material"
-                    self.slices[0].warnings.append(f"dowel point ({x:g}, {y:g}) is cut in no pair of slices: it is outside the material, or too near "
-                                                   "its edge for the hole and its wall (a ring marks each such place) — alt-click nearer the middle of a slice")
+                    self.slices[0].warnings.append(say("dowel_point_unused", x_mm=x, y_mm=y))
         return self.extra
 
     def flush_ends(self):
@@ -235,16 +234,11 @@ class Connectors:
         across = self.d - p["pin_fit"]
         short = [n for e, *_ in self.pins for n, own in zip(e["pins"], e["flush"]) if not own and n < SHORT_PIN]
         if self.d < SMALL_PIN:
-            self.ctx.warnings.append(f"standoff pins {across:g} mm across print as two halves {across / 2:.2g} mm high. No print has confirmed "
-                                     f"a pin this small yet: print one to check. For bigger pins, set the dowel diameter to {SMALL_PIN:g} mm or more")
+            self.ctx.warnings.append(say("pins_small", across_mm=across, half_mm=across / 2, min_mm=SMALL_PIN))
         if short:
             # random shares a hole too where a piece is held by a rod carried up from the pair below (bug 083: 94 of
             # the escher's 624 pins), so it is offered only to an aligned or drawn stack, and never as "no hole shared"
-            self.ctx.warnings.append(f"{len(short)} standoff pin(s) in shared holes are {min(short):g} mm long: half the layer. No print has "
-                                     "confirmed a pin this short yet: print one to check. For longer pins, "
-                                     + ("use thicker sheet" if p["placement"] == "random" else
-                                        "set dowel placement to random: then most holes take one standoff, whose pin is as long as the "
-                                        "layer is thick. Or use thicker sheet"))
+            self.ctx.warnings.append(say("pins_short_random" if p["placement"] == "random" else "pins_short", count=len(short), long_mm=min(short)))
 
     # ------------------------------------------------------------ one connector
     def cut(self, x, y, ang, tab_w):

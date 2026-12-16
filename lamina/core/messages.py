@@ -154,6 +154,51 @@ MESSAGES: dict[str, str] = {
     "fix_scale": "scale the model to {scale:.0%} ({size} mm)",
     "fix_one_sheet": "one long sheet (cut the strip apart at the machine)",
 
+    # ---- stacked layers (lamina/core/modes/stacked.py, connectors.py)
+    "floats_space": "space = {gap_mm:g} mm between slices but no connectors — the slices would float: set connect to tab "
+                    "(spacers) or dowel, or set space to 0",
+    "floats_apart": "up to {gap_mm:g} mm between slices but no connectors — the slices would float: set connect to tab "
+                    "(spacers) or dowel",
+    "many_hole_numbers": "{count} hole numbers to engrave: switch hole marks to tick to cut engraving time by about "
+                         "{share:.0%} (a short line beside each hole whose dowel goes up, in place of its number)",
+    "fix_tick": "hole marks: tick",
+    "ring_stuck": "{count} piece(s) longer than `max_length` or too big for the sheet found no clean place to be cut (holes "
+                  "or slots close together all along): cut by hand, or move the dowels",
+    "ring_plain_cuts": "{count} of its {made} cut(s) have no room for a puzzle tab (a narrow wall): glue those",
+    "rings_loose": "ring slices: {parts} touch(es) no neighbour — each sits inside the hole of the ring next to it: {what}",
+    "rings_caps": "turn on `solid ends`, or a narrower wall",
+    "rings_wall": "a narrower wall, or fewer slices",
+    "overlap_curve": "spacing curve: {count} pair(s) of slices overlap — {a} and {b} are {apart_mm:.1f} mm apart, less than "
+                     "the material: raise the curve there or `spacing from`, use fewer slices, or thinner material",
+    "overlap_shift": "shift: {count} pair(s) of slices overlap — {a} and {b} are {apart_mm:.1f} mm apart, less than the "
+                     "material: use fewer slices, thinner material, or a smaller shift",
+    "shift_capped": "{most} slices from the shifted start and the model not covered: capped — use thicker material, more "
+                    "space, or `count`",
+    "shift_left_out": "shift {shift_mm:g} mm: {count} slice(s) moved past the end of the model and left out",
+    "dowels_shown": "hide dowels: {count} pair(s) of layers have no covered room for two dowels and keep theirs where they "
+                    "can show — {parts}",
+    "dowel_point_unused": "dowel point ({x_mm:g}, {y_mm:g}) is cut in no pair of slices: it is outside the material, or too "
+                          "near its edge for the hole and its wall (a ring marks each such place) — alt-click nearer the "
+                          "middle of a slice",
+    "pins_small": "standoff pins {across_mm:g} mm across print as two halves {half_mm:.2g} mm high. No print has confirmed a "
+                  "pin this small yet: print one to check. For bigger pins, set the dowel diameter to {min_mm:g} mm or more",
+    "pins_short": "{count} standoff pin(s) in shared holes are {long_mm:g} mm long: half the layer. No print has confirmed a "
+                  "pin this short yet: print one to check. For longer pins, set dowel placement to random: then most holes "
+                  "take one standoff, whose pin is as long as the layer is thick. Or use thicker sheet",
+    "pins_short_random": "{count} standoff pin(s) in shared holes are {long_mm:g} mm long: half the layer. No print has "
+                         "confirmed a pin this short yet: print one to check. For longer pins, use thicker sheet",
+    # ---- interlocked grids and curves (lamina/core/modes/interlocked.py, curve.py)
+    "fix_add_1st": "add a 1st-family slice at {at_mm:g} mm",
+    "fix_add_2nd": "add a 2nd-family slice at {at_mm:g} mm",
+    "fix_add_spine": "add a spine ({total} in total)",
+    "fix_add_rib": "add a rib ({total} in total)",
+    "branch_no_length": "branch {branch} has no length: give it a start and a tip (they are the same point)",
+    "branch_joint_past": "branch {branch}: its joint (J-{branch}) is moved past its tip",
+    "branch_unheld": "branch {branch}: its start is past the body's ribs, nothing holds it — extend the curve over it, or "
+                     "move the start (J-{branch}) into the body",
+    "ribs_turned": "{count} rib(s) turned less than the curve so they do not cross inside the model or run past the spines; "
+                   "a gentler curve or fewer ribs keeps them perpendicular",
+
     # ---- one-click fixes: a button's title (lamina/core/checks.py suggest_fixes)
     "fix_dowels": "hold the stack with dowels",
     "fix_pegs_spacers": "hold the stack with pegs and spacers",

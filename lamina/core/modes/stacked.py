@@ -12,6 +12,7 @@ from ..font import strokes
 from ..checks import CONNECT_FIXES, space_closes
 from ..geometry import as_multi, as_lines, section_polygons, into, layer_gap
 from ..labels import mark_box, mark_rot
+from ..messages import say
 from ..nest import placed
 from ..ring import collared, ring as ring_of
 from ..ringcut import Ring, cut_marks, marked, shorten
@@ -150,8 +151,7 @@ class Stacked(Mode):
         apart = max((layer_gap(a, b) for a, b in zip(slices, slices[1:])), default=0.0)   # where they are: a count or a curve spreads them too
         if apart > 0 and p["connect"] == "none":
             setting = space_closes(p) and apart == round(p["space"], 3)                      # the gap is the setting's, not a moved layer's
-            msg = (f"{'space = ' if setting else 'up to '}{apart:g} mm between slices but no connectors — the slices would float: "
-                   f"set connect to tab (spacers) or dowel" + (", or set space to 0" if setting else ""))
+            msg = say("floats_space" if setting else "floats_apart", gap_mm=apart)
             ctx.errors.append(msg)
             ctx.fixes.append({"error": msg, "options": CONNECT_FIXES})
         extra = conn.run() if conn else []
@@ -213,10 +213,9 @@ class Stacked(Mode):
                  + sum(lines(f"{tag} {pc.label}" if tag and not pc.label_short else pc.label) + (pc.leader is not None)
                        for pc in pieces if pc.label_pos))
         if saved > 0:
-            msg = (f"{numbers} hole numbers to engrave: switch hole marks to tick to cut engraving time by about "
-                   f"{100 * saved / total:.0f}% (a short line beside each hole whose dowel goes up, in place of its number)")
+            msg = say("many_hole_numbers", count=numbers, share=saved / total)
             notes.append(msg)
-            ctx.fixes.append({"error": msg, "options": [{"title": "hole marks: tick", "set": {"hole_marks": "tick"}}]})
+            ctx.fixes.append({"error": msg, "options": [{"title": say("fix_tick"), "set": {"hole_marks": "tick"}}]})
 
     @staticmethod
     def hide(slices):
@@ -250,10 +249,9 @@ class Stacked(Mode):
         geom, made, plain, stuck = shorten(sl, ctx.p, ctx.p["max_length"], rings, sl.profile,
                                            None if joint == "tabs" else marked(sl, ctx.p, joint))
         if stuck:
-            sl.warnings.append(f"{stuck} piece(s) longer than `max_length` or too big for the sheet found no clean place to be cut "
-                               "(holes or slots close together all along): cut by hand, or move the dowels")
+            sl.warnings.append(say("ring_stuck", count=stuck))
         if plain and joint == "tabs":
-            sl.warnings.append(f"{plain} of its {made} cut(s) have no room for a puzzle tab (a narrow wall): glue those")
+            sl.warnings.append(say("ring_plain_cuts", count=plain, made=made))
         if made and joint != "tabs":
             sl.lines = sl.lines + [m for rg in rings for _, cut, _ in rg.cuts for m in cut_marks(cut, joint)]
         return list(as_multi(geom).geoms) if made else None
@@ -302,9 +300,8 @@ class Stacked(Mode):
                  if b.ring is not None and not any(n is not None and not into(n.M, b.M, n.raw).intersection(b.raw).is_empty for n in (a, c))]
         if loose:
             ends = {slices[0].label, slices[-1].label}
-            what = ("turn on `solid ends`, or a narrower wall" if set(loose) & ends and not ctx.p["ring_caps"] else "a narrower wall, or fewer slices")
-            ctx.notes_extra.append(f"ring slices: {', '.join(loose[:6])}{'…' if len(loose) > 6 else ''} "
-                                                     f"touch(es) no neighbour — each sits inside the hole of the ring next to it: {what}")
+            what = say("rings_caps" if set(loose) & ends and not ctx.p["ring_caps"] else "rings_wall")
+            ctx.notes_extra.append(say("rings_loose", parts=", ".join(loose[:6]) + ("…" if len(loose) > 6 else ""), what=what))
 
     @staticmethod
     def cover_r(ctx, pos, drawn, length, n):
@@ -351,10 +348,7 @@ class Stacked(Mode):
             tight = [(a, b, z2 - z1) for a, b, z1, z2, t1, t2 in zip(labels, labels[1:], pos, pos[1:], th, th[1:]) if z2 - z1 < (t1 + t2) / 2 - 1e-6]
             if tight:
                 a, b, g = min(tight, key=lambda x: x[2])
-                why = "raise the curve there or `spacing from`, use fewer slices, or thinner material" if drawn is not None else \
-                      "use fewer slices, thinner material, or a smaller shift"
-                ctx.errors.append(f"{'spacing curve' if drawn is not None else 'shift'}: {len(tight)} pair(s) of slices overlap — "
-                                  f"{a} and {b} are {g:.1f} mm apart, less than the material: {why}")
+                ctx.errors.append(say("overlap_curve" if drawn is not None else "overlap_shift", count=len(tight), a=a, b=b, apart_mm=g))
         return labels, pos, th, drawn
 
     def shifted(self, ctx, pos, name, length, t, gap, refill):
@@ -374,11 +368,11 @@ class Stacked(Mode):
                     break
                 out.append(z + tk / 2); z += tk + gap
             if len(out) == MAX_SLICES:
-                ctx.errors.append(f"{MAX_SLICES} slices from the shifted start and the model not covered: capped — use thicker material, more space, or `count`")
+                ctx.errors.append(say("shift_capped", most=MAX_SLICES))
             return out
         kept = [z for z in pos if -room / 2 < z < room / 2]
         if len(kept) < len(pos):
-            ctx.notes_extra.append(f"shift {s:g} mm: {len(pos) - len(kept)} slice(s) moved past the end of the model and left out")
+            ctx.notes_extra.append(say("shift_left_out", shift_mm=s, count=len(pos) - len(kept)))
         return kept
 
     def profiles(self, ctx, slices):
