@@ -29,7 +29,7 @@ DELETE /api/library/<file>[?size=&mtime=] → {removed}: with size and mtime, on
 
 from __future__ import annotations
 import base64, contextlib, errno, hashlib, io, ipaddress, itertools, json, os, pathlib, re, shutil, stat, sys, tempfile, threading, time, zipfile
-from typing import Literal
+from typing import Any, Literal
 from fastapi import Depends, FastAPI, UploadFile, File, Form, HTTPException, Request
 from fastapi.concurrency import run_in_threadpool
 from fastapi.exceptions import RequestValidationError
@@ -37,6 +37,7 @@ from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.staticfiles import StaticFiles
 from fastapi.responses import FileResponse, JSONResponse, Response, StreamingResponse
 from lamina.core import progress as build_progress
+from lamina.web import schema as S
 from lamina.core.plan import build, MODES, swap_in
 from lamina.core.mesh import CAD_SUFFIXES
 from lamina.core.export import design_name, export, key_text, measure_sheets, svg_doc, items_for_sheet, sheet_title
@@ -139,7 +140,16 @@ async def serving(_app):
         build_progress.parts = before
 
 
-app = FastAPI(title="Lamina", lifespan=serving)
+# The answers' models (lamina/web/schema.py) are what openapi.json says. Every error answers {detail}: HTTPException's
+# own shape, and the two handlers below give the rest the same. Where a model has optional fields, one the endpoint
+# left out stays out (response_model_exclude_unset), as the browser build answers it
+ERRORS: dict[int | str, dict[str, Any]] = {code: {"model": S.ApiError} for code in (400, 403, 404, 409, 412, 413, 422, 500)}
+app = FastAPI(title="Lamina", lifespan=serving, responses=ERRORS)
+
+
+def download(media_type: str, what: str) -> dict:
+    """A route that answers a file, not JSON: what OpenAPI says it returns."""
+    return {"response_class": Response, "responses": {200: {"content": {media_type: {}}, "description": what}}}
 
 # Where the build is up to, so the page can say "sectioning 12 / 29 · 48 %" instead of "slicing…" for a minute. A
 # slice runs in the threadpool, one build per thread, so the file to write to rides on the thread that is building.
@@ -200,7 +210,7 @@ def _parts(plan):
 build_progress.report = _report
 
 
-@app.get("/api/progress")
+@app.get("/api/progress", response_model=S.Progress | S.Empty, response_model_exclude_unset=True)
 def progress(client: str):
     """The stage the client's slice is in. Nothing readable (no build yet, or a stage half written) = empty."""
     try:
@@ -241,19 +251,19 @@ app.mount("/jobs", StaticFiles(directory=JOBS), name="jobs")
 app.mount("/static", StaticFiles(directory=STATIC), name="static")
 
 
-@app.get("/")
+@app.get("/", include_in_schema=False)
 def index():
     return FileResponse(STATIC / "index.html")
 
 
-@app.get("/changelog.md")
+@app.get("/changelog.md", include_in_schema=False)
 def changelog():
     """What's new, read from the one CHANGELOG.md in the repo — the published build copies it here too, so the
     dialog fetches the same relative path whichever way Lamina is being run."""
     return FileResponse(bundled("CHANGELOG.md"), media_type="text/markdown")
 
 
-@app.get("/api/modes")
+@app.get("/api/modes", response_model=list[S.Mode])
 def modes():
     return [m.schema() for m in MODES.values()]
 
@@ -265,7 +275,7 @@ def modes():
 PROJECT_VERSION = 4
 
 
-@app.get("/api/project")
+@app.get("/api/project", response_model=S.Project, response_model_exclude_unset=True)
 def project():
     """What the page needs to know about project files before it saves one, and with LAMINA_LIBRARY set, `library`:
     the server's folder by name, and what is wrong with it ('' when nothing). A field of this call, not a call of its
@@ -409,7 +419,7 @@ def now_at(p: pathlib.Path):
     return (st.st_size, mtime_ms(st)) if stat.S_ISREG(st.st_mode) else None
 
 
-@app.get("/api/library", dependencies=ON_OWN_HOST)
+@app.get("/api/library", dependencies=ON_OWN_HOST, response_model=S.Library)
 def library_list():
     """Every project file straight in the folder, by name, size and time (links and sub-folders left out, so nothing
     outside shows even its size), with what is wrong with the folder for the page's folder line."""
@@ -426,7 +436,7 @@ def library_list():
     return {"name": LIBRARY.name, "problem": library_problem(), "files": sorted(files, key=lambda f: f["file"])}
 
 
-@app.get("/api/library/{file:path}", dependencies=ON_OWN_HOST)
+@app.get("/api/library/{file:path}", dependencies=ON_OWN_HOST, **download("application/json", "the project file as it is"))
 def library_read(file: str):
     """A project file as it is, streamed from the file opened here: a big project is never held whole in memory, and a
     write swapped in meanwhile does not change what this read sends."""
@@ -466,7 +476,7 @@ def _swap_in(tmp: str, p: pathlib.Path, file: str, check: bool, want) -> dict:
     return {"size": st.st_size, "mtime": mtime_ms(st)}
 
 
-@app.put("/api/library/{file:path}", dependencies=ON_OWN_HOST)
+@app.put("/api/library/{file:path}", dependencies=ON_OWN_HOST, response_model=S.Stamp)
 async def library_write(file: str, request: Request, expect: Literal["absent"] | None = None, size: int | None = None,
                         mtime: int | None = None):
     """The file swapped in whole: the body goes to a dot-file beside it first (no listing shows it), flushed to the
@@ -501,7 +511,7 @@ async def library_write(file: str, request: Request, expect: Literal["absent"] |
             os.unlink(tmp)
 
 
-@app.delete("/api/library/{file:path}", dependencies=ON_OWN_HOST)
+@app.delete("/api/library/{file:path}", dependencies=ON_OWN_HOST, response_model=S.Removed)
 def library_remove(file: str, size: int | None = None, mtime: int | None = None):
     """The file deleted. With `size` and `mtime`, only while it still has them (the page's removeIf), checked and
     deleted under the lock, so a write that lands meanwhile stays. `removed` is true when it is gone, also when it was."""
@@ -521,12 +531,12 @@ def library_remove(file: str, size: int | None = None, mtime: int | None = None)
     return {"removed": True}
 
 
-@app.get("/api/examples")
+@app.get("/api/examples", response_model=list[str])
 def examples():
     return sorted(p.stem for p in EXAMPLES.glob("*.stl"))
 
 
-@app.get("/api/presets")
+@app.get("/api/presets", response_model=dict[str, S.Preset])
 def presets():
     """The technique and parameters each bundled example opens with (examples/presets.json): every one slices clean.
     No file (a build that did not ship it) = no presets, not a failed page."""
@@ -589,7 +599,7 @@ def page_plan(plan: dict) -> dict:
     return {**plan, "slices": [{**sl, "pieces": [piece(pc) for pc in sl["pieces"]]} for sl in plan["slices"]]}
 
 
-@app.post("/api/slice")
+@app.post("/api/slice", response_model=S.SliceResult)
 def slice_model(client: str = Form(...), mode: str = Form(...), params: str = Form("{}"), example: str = Form(""), job: str = Form(""), memo: str = Form("{}"), model: UploadFile | None = File(None)):
     """A job = one source model (working-files/jobs/<client>/<id>/source.txt points at it); re-slicing reuses it.
     Plain `def`: slicing is CPU-bound and can take 15 s, so it runs in the threadpool and nobody else waits on it."""
@@ -638,7 +648,7 @@ def slice_model(client: str = Form(...), mode: str = Form(...), params: str = Fo
     return JSONResponse({"job": job, "plan": page_plan(plan), "sheets": sheets, "model": ghost, "took": took, "estimate": estimate})
 
 
-@app.get("/api/session")
+@app.get("/api/session", response_model=S.Session | S.Empty)
 def session(client: str):
     """The last thing this client sliced — mode, parameters, model job, per-technique memory — so its refresh resumes
     it. `alive` says whether the job's model is still on disk."""
@@ -650,7 +660,7 @@ def session(client: str):
     return s
 
 
-@app.delete("/api/session")
+@app.delete("/api/session", response_model=S.Empty)
 def clear(client: str):
     """The UI's "clear my data": everything this tab sliced — models, cut files, session — goes at once, whatever the TTL."""
     shutil.rmtree(client_dir(client), ignore_errors=True)
@@ -738,7 +748,7 @@ def _scale(plan: dict, scale: float, size: float) -> float:
     return size / max(plan["bbox"]) if size > 0 else scale
 
 
-@app.get("/api/job/{client}/{job}/export")
+@app.get("/api/job/{client}/{job}/export", **download("application/zip", "the cut files"))
 def job_export(client: str, job: str, fmt: str = "svg,dxf", labels: int = 1, per_piece: int = 0, key: int = 1, units: str = "",
                grouped: int = 1):
     jd, plan = _plan(client, job)
@@ -748,7 +758,7 @@ def job_export(client: str, job: str, fmt: str = "svg,dxf", labels: int = 1, per
                                                     grouped=bool(grouped)), name)
 
 
-@app.get("/api/job/{client}/{job}/source")
+@app.get("/api/job/{client}/{job}/source", response_model=S.Source)
 def job_source(client: str, job: str):
     """The uploaded model as base64 (for project files that embed it)."""
     jd = job_dir(client, job)
@@ -757,7 +767,7 @@ def job_source(client: str, job: str):
     return model_b64(jd)
 
 
-@app.get("/api/job/{client}/{job}/proto")
+@app.get("/api/job/{client}/{job}/proto", **download("application/zip", "the print set"))
 def job_proto(client: str, job: str, scale: float = 1.0, size: float = 0.0, labels: str = "groove", font: float = 5.0, min_thick: float = 1.2, offset: float = 0.2):
     """Prototyping set: every part flat as STL at `scale` (or scaled so the model's longest side = `size` mm), slots
     `offset` printed mm wider than the material, label engraved as a groove or cut as a hole, `font` mm tall at
@@ -788,7 +798,7 @@ def job_proto(client: str, job: str, scale: float = 1.0, size: float = 0.0, labe
     return made
 
 
-@app.get("/api/job/{client}/{job}/fit")
+@app.get("/api/job/{client}/{job}/fit", **download("application/zip", "the printed fit test"))
 def job_fit(client: str, job: str, scale: float = 1.0, size: float = 0.0, labels: str = "groove", font: float = 5.0, min_thick: float = 1.2, offset: float = 0.2, step: float = 0.1):
     """Print fit test: five small assemblies with the job's joints at print slot offsets around `offset` (printed
     mm), each part engraved with its value (see lamina.core.solid.fit_set) — plate.3mf, one STL per variant, README, zipped."""
@@ -798,7 +808,7 @@ def job_fit(client: str, job: str, scale: float = 1.0, size: float = 0.0, labels
                 f"{design_name(plan)}_{plan['mode']}_print-fit-test_x{scale:.3g}.zip")
 
 
-@app.get("/api/job/{client}/{job}/fitcut")
+@app.get("/api/job/{client}/{job}/fitcut", **download("application/zip", "the cut fit test"))
 def job_fitcut(client: str, job: str, fmt: str = "svg,dxf", labels: int = 1, step: float = 0.1, units: str = ""):
     """Fit test as cut files at 1:1 for the real machine and material: five small assemblies with the job's joints
     at slot offsets around its own, a folder of sheets each (see lamina.core.solid.fit_sheets) — zipped with a README."""
@@ -807,7 +817,7 @@ def job_fitcut(client: str, job: str, fmt: str = "svg,dxf", labels: int = 1, ste
     return _zip(client, jd, plan, lambda tmp: fit_sheets(plan, tmp, fmts, bool(labels), step), f"{design_name(plan)}_{plan['mode']}_cut-fit-test_{'-'.join(fmts)}.zip")
 
 
-@app.get("/api/job/{client}/{job}/kerftest")
+@app.get("/api/job/{client}/{job}/kerftest", **download("application/zip", "the kerf test"))
 def job_kerftest(client: str, job: str, fmt: str = "svg,dxf", labels: int = 1, units: str = ""):
     """The kerf test (lamina.core.calibrate): seven squares and their holes, each pair drawn for one kerf around the job's, to cut
     from a scrap first. The square that fits its hole snug gives the kerf to type in. Zipped with a README."""
@@ -816,7 +826,7 @@ def job_kerftest(client: str, job: str, fmt: str = "svg,dxf", labels: int = 1, u
     return _zip(client, jd, plan, lambda tmp: kerf_test(plan, tmp, fmts, bool(labels)), f"{design_name(plan)}_kerf-test_{'-'.join(fmts)}.zip")
 
 
-@app.get("/api/job/{client}/{job}/key")
+@app.get("/api/job/{client}/{job}/key", **download("text/plain", "the assembly key"))
 def job_key(client: str, job: str, units: str = ""):
     """The assembly key on its own (the same text as in the sheets zip): the Export tab's Build it step."""
     _, plan = _plan(client, job)
@@ -825,7 +835,7 @@ def job_key(client: str, job: str, units: str = ""):
                     headers={"Content-Disposition": f'attachment; filename="{design_name(plan)} assembly-key.txt"'})
 
 
-@app.get("/api/job/{client}/{job}/standoffs")
+@app.get("/api/job/{client}/{job}/standoffs", **download("model/3mf", "the standoffs"))
 def job_standoffs(client: str, job: str, fit: int = 0):
     """The standoffs' print file on its own (the 3MF of the sheets zip), for the printer's button on the Export tab.
     fit=1: the standoffs of the fit test, at the job's own slot offset (their pins do not change with it)."""
@@ -844,7 +854,7 @@ def job_standoffs(client: str, job: str, fit: int = 0):
     return Response(data, media_type="model/3mf", headers={"Content-Disposition": f'attachment; filename="{f.name}"'})
 
 
-@app.get("/api/job/{client}/{job}/contents")
+@app.get("/api/job/{client}/{job}/contents", response_model=S.Contents, response_model_exclude_unset=True)
 def job_contents(client: str, job: str, scale: float = 1.0, size: float = 0.0, labels: str = "groove", font: float = 5.0,
                  min_thick: float = 1.2, offset: float = 0.2):
     """What the print files hold, for the Export tab's buttons, read from the files themselves: the names in a printed
@@ -861,12 +871,12 @@ def job_contents(client: str, job: str, scale: float = 1.0, size: float = 0.0, l
     return out
 
 
-@app.get("/api/job/{client}/{job}/stl")
+@app.get("/api/job/{client}/{job}/stl", **download("model/stl", "the assembled model, or one part"))
 def job_stl(client: str, job: str, part: str = ""):
     return _solid_file(client, job, part, "stl")
 
 
-@app.get("/api/job/{client}/{job}/step")
+@app.get("/api/job/{client}/{job}/step", **download("model/step", "the model as solids for CAD"))
 def job_step(client: str, job: str, part: str = "", body: int = 0):
     """The same model as true solids for CAD: flat faces, no triangles (see lamina.core.step). `body` 1: the whole model
     fused into one solid (lamina.core.solid.one_body) instead of a solid per part."""
