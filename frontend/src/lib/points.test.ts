@@ -6,7 +6,8 @@ import { pointAt } from './points.ts'
 
 const M = [[1, 0, 0, 0], [0, 1, 0, 0], [0, 0, 1, 12], [0, 0, 0, 1]]   // a layer 12 mm up
 const plan = { bbox: [100, 80, 60], slices: [{ label: 'Z-3', M }], mid: [0, 0, 0], axes: [[1, 0, 0], [0, 1, 0], [0, 0, 1]],
-  curve_pts: [[-40, 0], [40, 0]] } as unknown as Plan
+  curve_pts: [[-40, 0], [40, 0]], curve3d: [[-40, 0, 0], [0, 0, 0], [40, 0, 0]],
+  axes3d: [[[0, 0, -30], [0, 0, 30]]] } as unknown as Plan
 const from = (v: Record<string, unknown>) => (k: string) => v[k]
 
 test('stacked: a dowel in the layer, and the same click takes it away', () => {
@@ -22,4 +23,12 @@ test('stacked, placement lines: a dowel through the whole stack', () => {
 test('curve: a point in its plane, in order; the last two stay', () => {
   assert.deepEqual(pointAt(plan, 'curve', from({ plane: 'xz' }), [0, 9, 20], 'R-1'), { curve: [[-40, 0], [0, 20], [40, 0]] })
   assert.equal(pointAt(plan, 'curve', from({}), [40, 0, 1], 'R-1'), null)
+})
+
+test('curve, shift: a branch from the nearest point of the curve out to the click', () => {
+  assert.deepEqual(pointAt(plan, 'curve', from({}), [0, 0, -20], 'R-1', true), { branches: [[[0, 0, -7], [0, 0, -20]]] })
+})
+
+test('radial: a new axis through the click, parallel to the nearest and as long', () => {
+  assert.deepEqual(pointAt(plan, 'radial', from({}), [20, 5, 3], 'R-1'), { axes: [[[0, 0, -30], [0, 0, 30]], [[20, 5, -27], [20, 5, 33]]] })
 })

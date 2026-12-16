@@ -42,7 +42,7 @@ function Editor({ plan, model, showModel, mode, params, values, set, messages, s
   const [moved, setMoved] = useState<Edits['moved']>(null)   // a part being slid, until the plan cut with it arrives
   useEffect(() => { setFaces(new Set()); setMoved(null) }, [plan])
   useEffect(() => { if (plan && !plan.partial && selected && !plan.slices.some(s => s.label === selected)) setSelected(null) }, [plan, selected])
-  const pointable = mode === 'stacked' || mode === 'curve'   // the techniques a click can put a point on (lib/points.ts)
+  const pointable = mode === 'stacked' || mode === 'curve' || mode === 'radial'   // the techniques a click can put a point on (lib/points.ts)
   useEffect(() => {
     if (plan && !plan.partial && ((tool === 'points' && !pointable) || ((tool === 'seams' || tool === 'faces') && !plan.edges3d))) setTool('select')
   }, [plan, tool, pointable])
@@ -69,9 +69,9 @@ function Editor({ plan, model, showModel, mode, params, values, set, messages, s
     faces, onFaces: setFaces,
     removed, onRestore: i => set({ removed: removed.filter((_, j) => j !== i) }),
     moved,
-    onPoint: (P, label) => {
+    onPoint: (P, label, shift) => {
       const value = (k: string) => (k in values ? values[k] : params.find(p => p.name === k)?.default)
-      const changes = plan && pointAt(plan, mode, value, P, label)
+      const changes = plan && pointAt(plan, mode, value, P, label, shift)
       if (changes) set(changes)
     },
   }), [selected, seams, faces, removed, set, moved, plan, mode, values, params])
@@ -106,7 +106,7 @@ function Editor({ plan, model, showModel, mode, params, values, set, messages, s
         )}
         {tool === 'points' && plan && (
           <Panel title={t('tool.points')} icon={<MapPin />} onClose={() => choose('select')} closeLabel={t('close')}>
-            <p className="text-xs text-muted-foreground">{t(mode === 'curve' ? 'pointsHelp.curve' : values.placement === 'lines' ? 'pointsHelp.lines' : 'pointsHelp.dowels')}</p>
+            <p className="text-xs text-muted-foreground">{t(mode === 'radial' ? 'pointsHelp.radial' : mode === 'curve' ? 'pointsHelp.curve' : values.placement === 'lines' ? 'pointsHelp.lines' : 'pointsHelp.dowels')}</p>
           </Panel>
         )}
         {tool === 'seams' && plan && <SeamPanel plan={plan} seams={seams} onClear={() => set({ seams: [] })} onDone={() => choose('select')} />}

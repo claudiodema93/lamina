@@ -244,7 +244,7 @@ export type Edits = {
   seams: Pt[][]; onSeams: (seams: Pt[][]) => void
   faces: Set<number>; onFaces: (faces: Set<number>) => void
   removed: Pt[][]; onRestore: (i: number) => void
-  onPoint: (P: Pt, slice: string) => void   // the points tool, or Alt+click: a point put or taken where the model was clicked
+  onPoint: (P: Pt, slice: string, shift: boolean) => void   // the points tool, or Alt+click: a point put or taken where the model was clicked
   // a part being slid, before it is cut again: along its normal (offset, mm) or turned about its middle (tilt, roll, °)
   moved?: { label: string; k: 'offset' | 'tilt' | 'roll'; by: number; pivot: Pt } | null
 }
@@ -302,7 +302,7 @@ function Scene({ plan, tool, edits, look }: { plan: Plan; tool: Tool; edits: Edi
     onClick: e => {
       if (e.delta > 5) return
       e.stopPropagation()
-      if (e.altKey && e.object.userData.slice) edits.onPoint([e.point.x, e.point.y, e.point.z], e.object.userData.slice)
+      if (e.altKey && e.object.userData.slice) edits.onPoint([e.point.x, e.point.y, e.point.z], e.object.userData.slice, e.shiftKey)
       else edits.onSelect(e.object.userData.slice ?? null)
     },
   } : tool === 'points' ? {
@@ -310,7 +310,7 @@ function Scene({ plan, tool, edits, look }: { plan: Plan; tool: Tool; edits: Edi
     onPointerLeave: () => setHoverPart(null),
     onClick: e => {
       if (e.delta > 5 || !e.object.userData.slice) return
-      e.stopPropagation(); edits.onPoint([e.point.x, e.point.y, e.point.z], e.object.userData.slice)
+      e.stopPropagation(); edits.onPoint([e.point.x, e.point.y, e.point.z], e.object.userData.slice, e.shiftKey)
     },
   } : tool === 'seams' ? {
     onPointerDown: down,

@@ -20,8 +20,50 @@ function toSegment(P: number[], a: number[], b: number[]) {
   return Math.hypot(...P.map((v, i) => v - (a[i] + t * ab[i])))
 }
 
-export function pointAt(plan: Plan & { mid?: number[]; axes?: number[][]; curve_pts?: number[][] }, mode: string,
-  value: (name: string) => unknown, P: Pt, slice: string): Values | null {
+type Seen = Plan & { mid?: number[]; axes?: number[][]; curve_pts?: number[][]; curve3d?: number[][]; axes3d?: number[][][] }
+const sub = (a: number[], b: number[]) => a.map((v, i) => v - b[i])
+const add = (a: number[], b: number[], k = 1) => a.map((v, i) => v + k * b[i])
+const len = (a: number[]) => Math.hypot(...a)
+const cross = (a: number[], b: number[]) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]
+const unit = (a: number[]) => { const l = len(a) || 1; return a.map(v => v / l) }
+const rnd = (a: number[]) => a.map(r1)
+
+// A branch out to P from the nearest point of the curve (a leg, an arm), its joint inside the body: moved across the
+// curve's plane to P's own side, so a splayed leg has its joint in the leg, not in the air between the legs.
+function branchTo(plan: Seen, plane: string, P: Pt): number[][] {
+  const c = plan.curve3d!.reduce((a, q) => (len(sub(q, P)) < len(sub(a, P)) ? q : a)), [ui, vi] = PLANE_IDX[plane] ?? PLANE_IDX.xz
+  const w = plan.axes![3 - ui - vi], v = sub(P, c), inP = add(v, w, -dot(v, w))
+  return [rnd(add(P, len(inP) > len(v) / 2 ? inP : v, -0.65)), rnd(P)]
+}
+
+// The plane every axis shares, or null when they leave it free: on one line, the plane through it and P; on one plane,
+// that plane; skew, or fewer than two ends, none. A new axis is put on it, so the spine through every axis survives.
+function sharedPlane(ends: number[][], bbox: number[], P: number[]): [number[], number[]] | null {   // [normal, a point on it]
+  if (ends.length < 2) return null
+  const tol = Math.max(...bbox) * 0.01, c = ends.reduce((a, p) => add(a, p)).map(v => v / ends.length)
+  let u: number[] = [], best = 0
+  for (const p of ends) for (const q of ends) { const d = sub(q, p); if (len(d) > best) { best = len(d); u = unit(d) } }
+  if (best < tol) return null
+  const across = (p: number[]) => { const d = sub(p, c); return add(d, u, -dot(d, u)) }
+  let w: number[] = [], wbest = 0
+  for (const p of ends) { const d = across(p); if (len(d) > wbest) { wbest = len(d); w = d } }
+  if (wbest < tol) { const d = across(P); return len(d) < tol ? null : [unit(cross(u, d)), c] }
+  const n = unit(cross(u, w))
+  return ends.some(p => Math.abs(dot(sub(p, c), n)) > tol) ? null : [n, c]
+}
+
+// A new radial axis through P, parallel to the nearest one and as long (a dumbbell: one fan per ball; then move it to
+// the ball's centre in the form). Each axis owns the part of the model nearest to it.
+function parallelAxis(plan: Seen, now: number[][][], P: Pt): number[][][] {
+  const h = (plan.bbox[2] || 100) / 2, list = now.length ? now : plan.axes3d?.length ? plan.axes3d : [[[0, 0, -h], [0, 0, h]]]
+  const near = list.reduce((a, l) => (toSegment(P, l[0], l[1]) < toSegment(P, a[0], a[1]) ? l : a))
+  const d = sub(near[1], near[0]), L = len(d), u = unit(d)
+  const sp = sharedPlane((plan.axes3d ?? []).flat(), plan.bbox, P)
+  const Q = sp ? add(P, sp[0], -dot(sub(P, sp[1]), sp[0])) : P
+  return [...list.map(l => l.map(q => rnd(q))), [rnd(add(Q, u, -L / 2)), rnd(add(Q, u, L / 2))]]
+}
+
+export function pointAt(plan: Seen, mode: string, value: (name: string) => unknown, P: Pt, slice: string, shift = false): Values | null {
   const d = (value('dowel_d') as number) || 6
   if (mode === 'stacked' && value('placement') === 'lines') {
     const list = (value('lines') as Pt[][]) ?? [], i = list.findIndex(([a, b]) => toSegment(P, a, b) < d)
@@ -36,6 +78,10 @@ export function pointAt(plan: Plan & { mid?: number[]; axes?: number[][]; curve_
     if (i >= 0) return { dowels: list.filter((_, k) => k !== i) }
     return { dowels: [...list, pt], placement: 'aligned', ...(value('connect') === 'none' ? { connect: 'tab' } : {}) }   // a dowel needs connectors on
   }
+  if (mode === 'curve' && shift && plan.curve3d?.length && plan.axes) {   // a branch out to the click: a leg, an arm
+    return { branches: [...((value('branches') as number[][][]) ?? []), branchTo(plan, String(value('plane') ?? 'xz'), P)] }
+  }
+  if (mode === 'radial') return { axes: parallelAxis(plan, (value('axes') as number[][][]) ?? [], P) }
   if (mode === 'curve' && plan.axes && plan.mid) {
     const idx = PLANE_IDX[String(value('plane') ?? 'xz')] ?? PLANE_IDX.xz, Q = P.map((v, i) => v - plan.mid![i])
     const pt = idx.map(i => r1(dot(Q, plan.axes![i])))
