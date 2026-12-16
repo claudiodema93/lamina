@@ -90,13 +90,22 @@ export default function App() {
     setSource({ example: name })
   }
   const pickMode = (name: string) => { setModeName(name); setValues({}) }
+  const [selected, setSelected] = useState<string | null>(null)
+  const [reading, setReading] = useState(false)
   const setOne = useCallback((name: string, v: unknown) => setValues(vs => ({ ...vs, [name]: v })), [])
   const setMany = useCallback((changes: Values) => setValues(vs => ({ ...vs, ...changes })), [])
 
   const plan = result?.plan as unknown as Plan | undefined
   const messages = result?.messages ?? {}
   const said = (text: string) => sentence(text, messages[text])
-  const counts = plan ? KINDS.map(([k]) => plan[k].length) : [0, 0, 0]
+  // every message, as the original page lists them: the plan's own, then each part's with its name, which selects it
+  const listed = plan ? {
+    errors: [...plan.errors.map(text => ({ text })), ...(plan.dropped ?? []).flatMap(s => s.errors.map(text => ({ text, label: s.label }))),
+      ...plan.slices.flatMap(s => s.errors.map(text => ({ text, label: s.label, pick: true })))],
+    warnings: [...plan.warnings.map(text => ({ text })), ...plan.slices.flatMap(s => s.warnings.map(text => ({ text, label: s.label, pick: true })))],
+    notes: plan.notes.map(text => ({ text })),
+  } as Record<typeof KINDS[number][0], { text: string; label?: string; pick?: boolean }[]> : null
+  const counts = listed ? KINDS.map(([k]) => listed[k].length) : [0, 0, 0]
   const base = result && `api/job/${CLIENT}/${result.job}`
 
   return (
@@ -116,7 +125,7 @@ export default function App() {
           </div>
 
           {/* errors, warnings and notes: counted on the button, read in the popover */}
-          <Popover>
+          <Popover open={reading} onOpenChange={setReading}>
             <PopoverTrigger asChild>
               <Button variant="outline" size="sm" disabled={!plan} aria-label={t('messages')} className={cn(counts[0] > 0 && 'border-destructive/60')}>
                 <MessageSquareText aria-hidden />
@@ -128,10 +137,18 @@ export default function App() {
             <PopoverContent align="end" className="max-h-[70vh] w-[min(36rem,90vw)] overflow-y-auto">
               <h2 className="mb-2 font-semibold">{t('messages')}</h2>
               {plan && counts.every(n => !n) && <p className="text-sm text-muted-foreground">{t('nothingToSay')}</p>}
-              {plan && KINDS.map(([k, Icon, color]) => plan[k].length > 0 && (
+              {listed && KINDS.map(([k, Icon, color], i) => counts[i] > 0 && (
                 <section key={k} className="mb-3 last:mb-0">
-                  <h3 className={cn('mb-1 flex items-center gap-1.5 text-sm font-medium', color)}><Icon className="size-4" aria-hidden />{t(k)} ({plan[k].length})</h3>
-                  <ul className="grid gap-1.5 pl-6 text-sm">{plan[k].map(x => <li key={x} className="list-disc">{said(x)}</li>)}</ul>
+                  <h3 className={cn('mb-1 flex items-center gap-1.5 text-sm font-medium', color)}><Icon className="size-4" aria-hidden />{t(k)} ({counts[i]})</h3>
+                  <ul className="grid gap-1.5 pl-6 text-sm">{listed[k].map((x, j) => (
+                    <li key={j} className="list-disc">
+                      {x.label && (x.pick
+                        ? <button type="button" className="mr-1 cursor-pointer font-medium text-primary underline-offset-2 hover:underline"
+                            title={t('selectPart')} onClick={() => { setSelected(x.label!); setReading(false) }}>{x.label}:</button>
+                        : <span className="mr-1 font-medium">{x.label}:</span>)}
+                      {said(x.text)}
+                    </li>
+                  ))}</ul>
                 </section>
               ))}
             </PopoverContent>
@@ -182,7 +199,8 @@ export default function App() {
           )}
           <Suspense fallback={null}>
             <Editor plan={early.plan ?? plan ?? null} model={early.model ?? result?.model} showModel={ghost}
-              mode={modeName} params={params} values={values} set={setMany} messages={messages} />
+              mode={modeName} params={params} values={values} set={setMany} messages={messages}
+              selected={selected} onSelect={setSelected} />
           </Suspense>
         </main>
       </SidebarInset>

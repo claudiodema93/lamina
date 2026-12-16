@@ -154,5 +154,6 @@
     "map_one": "{{count}} pezzo con un valore suo · seleziona un pezzo nella vista 3D",
     "map_other": "{{count}} pezzi con un valore loro · seleziona un pezzo nella vista 3D"
   },
-  "clear": "Azzera"
+  "clear": "Azzera",
+  "selectPart": "Seleziona questo pezzo"
 }

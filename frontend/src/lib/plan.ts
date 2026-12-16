@@ -21,6 +21,7 @@ export type Plan = {
   edges3d?: Edge[]; faces3d?: Faces; partial?: boolean
   counts: { parts: number; errors: number; warnings: number }; sheets: number
   errors: string[]; warnings: string[]; notes: string[]
+  dropped?: { label: string; errors: string[] }[]   // parts left out of the sheets, and why
 }
 
 export const matrix = (M: number[][]) => new THREE.Matrix4().set(...(M.flat() as Parameters<THREE.Matrix4['set']>))

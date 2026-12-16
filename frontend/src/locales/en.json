@@ -154,5 +154,6 @@
     "map_one": "{{count}} part with a value of its own · select a part in the 3D view",
     "map_other": "{{count}} parts with a value of their own · select a part in the 3D view"
   },
-  "clear": "Clear"
+  "clear": "Clear",
+  "selectPart": "Select this part"
 }

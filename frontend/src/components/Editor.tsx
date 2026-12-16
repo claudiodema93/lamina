@@ -19,16 +19,16 @@ type Props = {
   plan: Plan | null; model?: string; showModel: boolean
   mode: string; params: Param[]; values: Values; set: (changes: Values) => void
   messages: Record<string, Said>
+  selected: string | null; onSelect: (label: string | null) => void   // the page's: a message selects its part too
 }
 
 const typing = (e: KeyboardEvent) => e.target instanceof HTMLElement && e.target.closest('input, textarea, select, [contenteditable=true]')
 
 // The 3D view and what acts on it: the tools at its left, and the panel of the selected part or of the tool in hand
 // at its right. Its own chunk, with three.js: the page shows before it arrives.
-export default function Editor({ plan, model, showModel, mode, params, values, set, messages }: Props) {
+export default function Editor({ plan, model, showModel, mode, params, values, set, messages, selected, onSelect: setSelected }: Props) {
   const { t } = useTranslation()
   const [tool, setTool] = useState<Tool>('select')
-  const [selected, setSelected] = useState<string | null>(null)
   const [faces, setFaces] = useState<Set<number>>(new Set())
   const folded = !!plan?.edges3d && !plan.partial
   const slice = plan?.slices.find(s => s.label === selected)
