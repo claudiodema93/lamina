@@ -188,6 +188,100 @@ MESSAGES: dict[str, str] = {
                   "take one standoff, whose pin is as long as the layer is thick. Or use thicker sheet",
     "pins_short_random": "{count} standoff pin(s) in shared holes are {long_mm:g} mm long: half the layer. No print has "
                          "confirmed a pin this short yet: print one to check. For longer pins, use thicker sheet",
+    # ---- folded panels (lamina/core/modes/folded.py; the merged faces' reasons: lamina/core/mesh.py flatten)
+    "hinge_too_thick": "hinge {hinge_mm:g} mm is not thinner than the {t_mm:g} mm sheet: there is nothing to cut a groove in, "
+                       "so no fold is grooved. Set `hinge` below the sheet thickness",
+    "joint_needs_print": "the {joint} joint is for printed panels: it needs a printed material, a `hinge` above 0 and `score "
+                         "side` inside (its walls stand on the face that is up on the bed). The seams are left plain",
+    "too_many_triangles": "{asked} {want} triangles, more than {limit}: set the facet size to {need_mm:.0f} mm or more{more}. "
+                          "Simplified to {cap} triangles so you can still see the result.",
+    "asked_facet": "facet {facet_mm:g} mm needs",
+    "asked_every": "facet 0 keeps every triangle of this model —",
+    "limit_separate": "the {cap} separate faces this will cut",
+    "limit_unfold": "the {cap} this can unfold",
+    "or_separate": ", or use `separate` faces",
+    "every_face_removed": "every face of the model is removed: nothing is left to cut. Put some faces back (the `select faces` "
+                          "tool in the 3D view)",
+    "clips_small": "the clips stand on {area:.0f} mm² on the bed and are {tall_mm:g} mm tall: small clips come off the bed and "
+                   "break. Set `snap wall` to {need_mm:g} mm: the walls and the clips over them grow taller, and the clips stand on more",
+    "clicks_smaller": "{count} click joint(s) are made smaller to fit a narrow frame or a short seam (seams {seams})",
+    "no_click": "{part} has no click joint on any of its seams ({seams}): nothing holds it to the rest. Make the windows smaller "
+                "(`windows in faces`), use bigger triangles, or a smaller `click size`",
+    "clicks_lowered": "{count} click joint(s) on short seams have a lower tooth, so their bar is not stretched past what "
+                      "{material} takes: they hold less (seams {seams})",
+    "clicks_located": "{count} seam(s) close in the same motion as one with a click: they have a locator, the tooth without "
+                      "its ridge, so only one click goes in at a time (seams {seams})",
+    "clicks_stiff": "{count} click joint(s) are stiff: about {kg:.0f} kg to press one shut, and its bar must stretch {stretch:.0f} "
+                    "% to let the tooth past ({material} takes about {most:g} %). They may not go in, or break. Lower `tooth "
+                    "height`, `bar thickness` or `bar support`, or print one seam to try it",
+    "seams_plain": "{count} seam(s) left plain: they bend past what the {joint} joint can do (up to {out_deg:.0f}° outward and "
+                   "{in_deg:.0f}° inward). {seams_list}. Glue them: a plain seam's edges are cut to meet face to face",
+    "joint_click": "click",
+    "joint_clip": "clip (snap)",
+    "seam_why": "seam {seam}: {why}",
+    "bends_out": "it bends {deg:.0f}° outward, more than {most:.0f}°: its walls would lean too far to print",
+    "bends_in": "it bends {deg:.0f}° inward, more than {most:.0f}°: its walls would start more than {reach_mm:g} mm out over the edge",
+    "numbers_left_off": "{count} seam number(s) left off — no room beside the edge for a legible one (seams {seams}): the other "
+                        "side of each seam still carries it; a smaller font or a bigger facet size gives them room",
+    "seams_without": "{count} seam(s) without a {what} — no room inside the triangle even after shrinking the joint (seams "
+                     "{seams}): {cure}",
+    "joint_seam_number": "seam number",
+    "joint_hole": "hole",
+    "joint_rib_slot": "rib slot",
+    "joint_rib_handle": "rib big enough to handle",
+    "joint_tongue_slot": "tongue slot",
+    "joint_puzzle_hole": "puzzle hole",
+    "joint_click_why": "click joint ({why})",
+    "joint_snap_why": "snap wall ({why})",
+    "why_no_room": "no room beside the joints and folds next to it",
+    "why_seam_short": "the seam is too short",
+    "why_clip_short": "the seam is too short to slide a clip on",
+    "why_frame_narrow": "the frame beside the window is too narrow",
+    "why_bar_stiff": "a bar {span_mm:g} mm long cannot bend far enough for a tooth even {low_mm:g} mm high: a longer seam, or "
+                     "a smaller `click size`",
+    "why_tooth_walls": "the tooth needs walls {high_mm:.1f} mm high: raise `snap wall`",
+    "cure_click": "use bigger triangles or a smaller `click size`",
+    "cure_click_walls": "use bigger triangles or a smaller `click size`; or the clip joint, whose walls need no tooth",
+    "cure_snap": "use bigger triangles",
+    "cure_joint": "use fewer triangles (`simplify`), a bigger model, or smaller hole_d / inset / rib_w",
+    "press_into": "{count} seam edge(s) press up to {press_mm:.1f} mm into the next panel, beyond the {give_mm:.1f} mm that "
+                  "{t_mm:g} mm {material} gives: the panels will not close there. {remedy}",
+    "press_cut_back": "Use a joint with no tab on the edge (seam, rivet, laced, strip, rib) with `edge fit` inner, so the edge is cut back",
+    "press_too_small": "The faces there are too small to cut back that far: use a thinner sheet or a bigger facet size",
+    "joints_reduced": "{count} joint(s) made smaller than asked to fit their triangle — fine for paper, check strength for metal",
+    "no_grooves_here": "this build cannot cut the fold grooves into the print files (it runs in the browser): the panels would "
+                       "export plain and not fold. Export the print plates from the installed app",
+    "too_many_panels": "unfolding gave {panels} panels for {faces} faces — use a bigger facet size or enlarge the sheet",
+    "unfolded": "unfolded {faces} triangles into {panels} panel(s), {seams} seams{removed}",
+    "faces_removed": "; {count} faces removed",
+    "cut_off_pieces": "{count} piece(s) of the surface are cut off from the rest by the faces you removed, and are cut as "
+                      "panels of their own ({parts}): remove their faces too if they are not wanted (the `select faces` tool "
+                      "in the 3D view)",
+    "merged_unmade": "{count} of the {groups} groups of faces you merged are left as they are: {why_list}. Select faces that "
+                     "lie side by side in one piece, or unmerge them (the `select faces` tool in the 3D view)",
+    "merge_too_few": "fewer than two faces are there now",
+    "merge_not_one_piece": "they are not one piece with one rim (several pieces, a hole in the middle, or the whole model)",
+    "merge_turn": "they turn more than a quarter turn away from each other",
+    "merge_rim_crosses": "their rim crosses itself when it is laid flat",
+    "seams_lost": "{count} of the {chosen} seams you chose are on no edge of the model as it is now, and are left out: the "
+                  "facet size, the model or its size changed after you chose them. Choose them again (the `put a seam` tool "
+                  "in the 3D view), or go back to the settings you chose them with",
+    "wall_thin": "{count} face(s) lie on a wall of the model thinner than two sheets (down to {thin_mm:.1f} mm, the sheet is "
+                 "{t_mm:g} mm): the panel on the far side of that wall is in the way. Use a thinner sheet, or make the wall "
+                 "thicker (Model tab: thicken)",
+    "folds_cannot_close": "{count} fold(s) cannot close in {t_mm:g} mm sheet: folding takes depth × tan(bend / 2) off the "
+                          "inside of the bend on each side of a fold, and here the folds around a face need more than the "
+                          "whole face. Use a thinner sheet or a bigger facet size, or round the model less tightly: a curve "
+                          "needs a radius bigger than the sheet is thick",
+    "paper_thick": "paper thickness {paper_mm:g} mm is not thinner than the {t_mm:g} mm panels: the windows would be printed "
+                   "solid, so they are left open. Set `paper thickness` below the sheet thickness",
+    "folds_crack": "{count} fold(s) in {t_mm:g} mm {material}: {why}. Cut every face as its own panel (separate) and join them "
+                   "with a joint that needs no fold (rib, rivet or laced), or use a thinner or foldable material",
+    "cracks": "it does not fold, it cracks along the line",
+    "folds_up_to": "it folds along a score up to about {most_mm:g} mm",
+    "fix_separate_ribs": "every face its own panel, joined by ribs",
+    "fix_separate_ribs_note": "rigid panels, each rib cut at its seam's angle and slotted in from the back",
+    "tab_reduced": "seam {seam}: tab would overlap or touch the panel on either side — reduced to a plain seam (lower tab_h)",
     # ---- plaques: slices standing on a plate (lamina/core/modes/plaque.py, plate.py)
     "size": "{w_mm:.0f} × {h_mm:.0f} mm",
     "plate_file": "plate file: {notes_items}",

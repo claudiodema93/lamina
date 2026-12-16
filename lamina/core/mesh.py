@@ -130,7 +130,7 @@ def flatten(mesh, pick):
     or (None, why not). The flat face's triangles are the new mesh's last faces; the faces that stay keep their order.
     ponytail: one plane through whatever is picked; half a ball becomes a disc. That is the user's choice to make."""
     if pick.sum() < 2:
-        return None, "fewer than two faces are there now"
+        return None, say("merge_too_few")
     # Found again by their place on a mesh made with another facet size, the faces come back ragged: a face in the
     # middle not found, a stray one found beside them. The biggest piece is taken, with what it encloses.
     adj = mesh.face_adjacency
@@ -149,18 +149,18 @@ def flatten(mesh, pick):
     while loop and after[loop[-1]] != loop[0] and len(loop) <= len(rim):
         loop.append(after[loop[-1]])
     if len(loop) < 3 or len(after) != len(rim) or len(loop) != len(rim):
-        return None, "they are not one piece with one rim (several pieces, a hole in the middle, or the whole model)"
+        return None, say("merge_not_one_piece")
     area = mesh.area_faces[pick]
     n = (mesh.face_normals[pick] * area[:, None]).sum(0); n /= np.linalg.norm(n) or 1.0
     if (mesh.face_normals[pick] @ n).min() < 0.05:
-        return None, "they turn more than a quarter turn away from each other"
+        return None, say("merge_turn")
     o = (mesh.triangles_center[pick] * area[:, None]).sum(0) / area.sum()
     v = np.array(mesh.vertices)
     v[loop] -= ((v[loop] - o) @ n)[:, None] * n
     u = np.cross(n, [1.0, 0, 0] if abs(n[0]) < 0.9 else [0, 1.0, 0]); u /= np.linalg.norm(u)
     tris = _ears(np.c_[(v[loop] - o) @ u, (v[loop] - o) @ np.cross(n, u)])
     if tris is None:
-        return None, "their rim crosses itself when it is laid flat"
+        return None, say("merge_rim_crosses")
     new = trimesh.Trimesh(v, np.r_[mesh.faces[~pick], np.asarray(loop)[np.asarray(tris)]], process=False)
     new.remove_unreferenced_vertices()
     new.metadata.update(mesh.metadata)

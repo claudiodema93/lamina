@@ -16,7 +16,8 @@ from shapely.strtree import STRtree
 from dataclasses import dataclass, field
 from typing import NamedTuple
 from . import Mode, Param, register
-from ..model import Issue, Slice
+from ..messages import say
+from ..model import Slice
 from ..geometry import as_multi, circle, min_dims, rect_along, frame_xy, poly_coords
 from ..labels import PRINT_MARK, mark_box, mark_rot, mark_size, seam_text, tag_room
 from ..mesh import simplify, merge_small, flatten
@@ -405,8 +406,7 @@ class Folded(Mode):
         p = ctx.p; t = p["thickness"]; self.p = p; self.t = t; self.inside = p["score_side"] == "inside"
         self.hinged = bool(p["printed"]) and 0 < p["hinge"] < t        # printed with a living hinge at every fold
         if p["printed"] and p["hinge"] >= t:
-            ctx.errors.append(f"hinge {p['hinge']:g} mm is not thinner than the {t:g} mm sheet: there is nothing to cut a groove "
-                              f"in, so no fold is grooved. Set `hinge` below the sheet thickness")
+            ctx.errors.append(say("hinge_too_thick", hinge_mm=p["hinge"], t_mm=t))
         # the groove's skin, flat bottom and stop; all 0 for a sheet that is not grooved, where notch() is the plain t·tan(bend / 2)
         self.skin, self.land, self.stop = (p["hinge"], p["hinge_w"], math.radians(p["hinge_stop"])) if self.hinged else (0.0, 0.0, 0.0)
         self.styles = ("dashed", "dotted") if p["perforate"] else SCORE     # a mountain and a valley fold line
@@ -414,8 +414,7 @@ class Folded(Mode):
         self.thin_tabs = self.hinged and p["joint"] in THIN_TABS
         self.mitres = self.hinged and (p["joint"] in ("seam", "snap", "click") or self.thin_tabs)     # seam edges cut to half the bend, face to face
         if p["joint"] in ("snap", "click") and not (self.hinged and self.inside):
-            ctx.errors.append(f"the {p['joint']} joint is for printed panels: it needs a printed material, a `hinge` above 0 and `score side` inside "
-                              "(its walls stand on the face that is up on the bed). The seams are left plain")
+            ctx.errors.append(say("joint_needs_print", joint=p["joint"]))
         # Bound the face count itself, not the facet size. `facet` 0 means "keep every triangle", which made
         # target_faces return 0 and skipped this guard entirely — the one route into unfold() with no limit, so a
         # scanned mesh of 200 000 faces never came back and the server looked hung. Whichever way the count was
@@ -428,11 +427,10 @@ class Folded(Mode):
         want = target or len(ctx.mesh.faces)
         if want > cap:
             need = math.sqrt(ctx.mesh.area / (0.433 * cap))
-            asked = f"facet {p['facet']:g} mm needs" if p["facet"] else "facet 0 keeps every triangle of this model —"
-            limit = f"the {cap} separate faces this will cut" if p["separate"] else f"the {cap} this can unfold"
-            ctx.errors.append(f"{asked} {want} triangles, more than {limit}: set the facet size to {need:.0f} mm or "
-                              f"more{'' if p['separate'] else ', or use `separate` faces'}. Simplified to {cap} "
-                              f"triangles so you can still see the result.")
+            asked = say("asked_facet", facet_mm=p["facet"]) if p["facet"] else say("asked_every")
+            limit = say("limit_separate", cap=cap) if p["separate"] else say("limit_unfold", cap=cap)
+            ctx.errors.append(say("too_many_triangles", asked=asked, want=want, limit=limit, need_mm=need, cap=cap,
+                                  more="" if p["separate"] else say("or_separate")))
             target = cap
         mesh = simplify(ctx.mesh, target)
         if p["min_face"]:
@@ -463,7 +461,7 @@ class Folded(Mode):
         gone = faces_at(mesh, spots)
         if gone.all():
             ctx.view["faces3d"] = {"v": [], "f": [], "adj": [], "removed": int(gone.sum())}   # none left to select; the page still puts them back
-            ctx.errors.append("every face of the model is removed: nothing is left to cut. Put some faces back (the `select faces` tool in the 3D view)")
+            ctx.errors.append(say("every_face_removed"))
             return []
         if gone.any():
             mesh = mesh.copy(); mesh.update_faces(~gone); mesh.remove_unreferenced_vertices(); flat = flat[~gone]
@@ -607,63 +605,43 @@ class Folded(Mode):
                     self.p = keep
             if clip_area(p["snap_h"]) < CLIP_AREA:
                 need = next((h for h in np.arange(p["snap_h"], 20.01, 0.5) if clip_area(h) >= CLIP_AREA), 20.0)
-                slices[0].warnings.append(f"the clips stand on {clip_area(p['snap_h']):.0f} mm² on the bed and are {SNAP_CLIP:g} mm tall: small "
-                                          f"clips come off the bed and break. Set `snap wall` to {need:g} mm: the walls and the clips over them "
-                                          "grow taller, and the clips stand on more")
+                slices[0].warnings.append(say("clips_small", area=clip_area(p["snap_h"]), tall_mm=SNAP_CLIP, need_mm=need))
         if p["joint"] == "click" and self.smaller:
-            ctx.notes_extra.append(f"{len(self.smaller)} click joint(s) are made smaller to fit a narrow "
-                                       f"frame or a short seam (seams {', '.join(map(str, sorted(self.smaller)))})")
+            ctx.notes_extra.append(say("clicks_smaller", count=len(self.smaller), seams=", ".join(map(str, sorted(self.smaller)))))
         if p["joint"] == "click" and self.hinged and self.inside:   # a piece with a seam but no click on any: nothing holds it
             for sl in slices:
                 mine = sorted(j for j, k in order if any(s.sl is sl for s in all_sides[k]))
                 if mine and not set(mine) & set(self.held):
-                    sl.warnings.append(Issue(f"{sl.label} has no click joint on any of its seams ({', '.join(map(str, mine))}): nothing "
-                                             "holds it to the rest. Make the windows smaller (`windows in faces`), use bigger "
-                                             "triangles, or a smaller `click size`", "no-joint"))
+                    sl.warnings.append(say("no_click", "no-joint", part=sl.label, seams=", ".join(map(str, mine))))
         if p["joint"] == "click" and self.lowered:
-            ctx.notes_extra.append(f"{len(self.lowered)} click joint(s) on short seams have a lower tooth, "
-                                       f"so their bar is not stretched past what {p.get('material_kind') or p.get('material')} takes: they "
-                                       f"hold less (seams {', '.join(map(str, sorted(self.lowered)))})")
+            ctx.notes_extra.append(say("clicks_lowered", count=len(self.lowered), material=p.get("material_kind") or p.get("material"),
+                                       seams=", ".join(map(str, sorted(self.lowered)))))
         if p["joint"] == "click" and self.located:
-            ctx.notes_extra.append(f"{len(self.located)} seam(s) close in the same motion as one "
-                                       "with a click: they have a locator, the tooth without its ridge, so only one click goes in at "
-                                       f"a time (seams {', '.join(map(str, sorted(self.located)))})")
+            ctx.notes_extra.append(say("clicks_located", count=len(self.located), seams=", ".join(map(str, sorted(self.located)))))
         for sl, js, far in getattr(self, "tight", {}).values() if p["joint"] == "click" else ():
             press, strain = max(far)
-            sl.warnings.append(f"{len(set(js))} click joint(s) are stiff: about {press / 9.81:.0f} kg to press one shut, and its bar must stretch "
-                               f"{strain * 100:.0f} % to let the tooth past ({p.get('material_kind') or p.get('material')} takes about "
-                               f"{self.click_cap * 100:g} %). They may not go in, or break. Lower `tooth height`, `bar thickness` or "
-                               "`bar support`, or print one seam to try it")
+            sl.warnings.append(say("clicks_stiff", count=len(set(js)), kg=press / 9.81, stretch=strain * 100,
+                                   material=p.get("material_kind") or p.get("material"), most=self.click_cap * 100))
         for sl in slices:
             past = sorted((j, why) for s2, j, why in self.bent if s2 is sl)
             if past:                                          # bent past what the joint can do: each seam with its bend, and the cure
-                kind = "click" if p["joint"] == "click" else "clip (snap)"
-                sl.warnings.append(Issue(f"{len(past)} seam(s) left plain: they bend past what the {kind} joint can do (up to "
-                                         f"{2 * math.degrees(SNAP_LEAN):.0f}° outward and "
-                                         f"{2 * math.degrees(math.atan(1 - t / (t + SNAP_REACH))):.0f}° inward). "
-                                         + "; ".join(f"seam {j}: {why}" for j, why in past)
-                                         + ". Glue them: a plain seam's edges are cut to meet face to face", "no-joint"))
+                sl.warnings.append(say("seams_plain", "no-joint", count=len(past), joint=say("joint_click" if p["joint"] == "click" else "joint_clip"),
+                                       out_deg=2 * math.degrees(SNAP_LEAN), in_deg=2 * math.degrees(math.atan(1 - t / (t + SNAP_REACH))),
+                                       seams_list=[say("seam_why", seam=j, why=why) for j, why in past]))
             for what, js in sl.skipped.items():
                 ids = ", ".join(map(str, sorted(set(js))[:12])) + (" …" if len(set(js)) > 12 else "")
                 if what == "seam number":
-                    sl.warnings.append(f"{len(set(js))} seam number(s) left off — no room beside the edge for a legible one (seams {ids}): "
-                                       f"the other side of each seam still carries it; a smaller font or a bigger facet size gives them room")
+                    sl.warnings.append(say("numbers_left_off", count=len(set(js)), seams=ids))
                     continue
-                cure = ("use bigger triangles or a smaller `click size`" + ("; or the clip joint, whose walls need no tooth" if "tooth needs walls" in what else "")
-                        if what.startswith("click") else
-                        "use bigger triangles" if what.startswith("snap") else
-                        "use fewer triangles (`simplify`), a bigger model, or smaller hole_d / inset / rib_w")
-                sl.warnings.append(Issue(f"{len(set(js))} seam(s) without a {what} — no room inside the triangle even after shrinking the joint (seams {ids}): "
-                                         f"{cure}", "no-joint"))
+                cure = say(("cure_click_walls" if "tooth needs walls" in what else "cure_click") if what.startswith("click") else
+                           "cure_snap" if what.startswith("snap") else "cure_joint")
+                sl.warnings.append(say("seams_without", "no-joint", count=len(set(js)), what=what, seams=ids, cure=cure))
             if sl.pressed:
-                kind = p.get("material_kind") or p.get("material")
-                sl.warnings.append(Issue(f"{len(sl.pressed)} seam edge(s) press up to {max(sl.pressed):.1f} mm into the next panel, beyond the "
-                                         f"{give * t:.1f} mm that {t:g} mm {kind} gives: the panels will not close there. "
-                                         + ("Use a joint with no tab on the edge (seam, rivet, laced, strip, rib) with `edge fit` inner, so the edge is cut back"
-                                            if not back else "The faces there are too small to cut back that far: use a thinner sheet or a bigger facet size"),
-                                         "press", cut_back=bool(back)))     # the facet-size fix is for faces too small to cut back
+                sl.warnings.append(say("press_into", "press", {"cut_back": bool(back)}, count=len(sl.pressed), press_mm=max(sl.pressed),
+                                       give_mm=give * t, t_mm=t, material=p.get("material_kind") or p.get("material"),
+                                       remedy=say("press_too_small" if back else "press_cut_back")))     # the facet-size fix is for faces too small to cut back
             if sl.reduced:
-                sl.warnings.append(f"{sl.reduced} joint(s) made smaller than asked to fit their triangle — fine for paper, check strength for metal")
+                sl.warnings.append(say("joints_reduced", count=sl.reduced))
             if sl.additions:
                 # a tab's base lies on the panel's edge only to rounding: a hair outside and it stays a piece of its own
                 # (the ticked joint's ticks came off on Linux, not on Windows). Closing by 1 µm joins them, no edge moves
@@ -694,32 +672,26 @@ class Folded(Mode):
             try:                                              # lamina.core.solid cuts the grooves with it; the browser build has no wheel for it
                 import manifold3d  # noqa: F401
             except ImportError:                               # a note: nothing is wrong with the model (Marcel, bug 079)
-                ctx.notes_extra.append("this build cannot cut the fold grooves into the print files "
-                                                         "(it runs in the browser): the panels would export plain and not fold. Export the "
-                                                         "print plates from the installed app")
+                ctx.notes_extra.append(say("no_grooves_here"))
         n_panels = len(slices)
         if not p["separate"] and n_panels > 0.6 * len(mesh.faces):
-            ctx.errors.append(f"unfolding gave {n_panels} panels for {len(mesh.faces)} faces — use a bigger facet size or enlarge the sheet")
+            ctx.errors.append(say("too_many_panels", panels=n_panels, faces=len(mesh.faces)))
         self.check_walls(slices)
         said = len(ctx.errors)
         self.check_folds(ctx, panels, seams)
         if len(ctx.errors) == said:                           # a sheet that does not fold at all has said so: how far it folds is moot
             self.check_closing(slices)
-        ctx.notes_extra.insert(0, f"unfolded {len(mesh.faces)} triangles into {n_panels} panel(s), {len(seams)} seams"
-                               + (f"; {int(gone.sum())} faces removed" if gone.any() else ""))   # the joints' notes after it
+        ctx.notes_extra.insert(0, say("unfolded", faces=len(mesh.faces), panels=n_panels, seams=len(seams),
+                                      removed=say("faces_removed", count=int(gone.sum())) if gone.any() else ""))   # the joints' notes after it
         # A piece of the surface the removed faces cut off from the rest is still cut, as panels of its own: said, never dropped
         parts = trimesh.graph.connected_components(mesh.face_adjacency, nodes=np.arange(len(mesh.faces)))
         cut_off = len(parts) - len(trimesh.graph.connected_components(whole.face_adjacency, nodes=np.arange(len(whole.faces)))) if gone.any() else 0
         if cut_off > 0 and slices:
             islands = sorted(parts, key=lambda fs: mesh.area_faces[fs].sum())[:cut_off]
             names = sorted({owner[int(f)].label for fs in islands for f in fs}, key=lambda s: int(s[2:]))
-            slices[0].warnings.append(f"{cut_off} piece(s) of the surface are cut off from the rest by the faces you removed, and are cut "
-                                      f"as panels of their own ({', '.join(names[:8])}{' …' if len(names) > 8 else ''}): remove their "
-                                      f"faces too if they are not wanted (the `select faces` tool in the 3D view)")
+            slices[0].warnings.append(say("cut_off_pieces", count=cut_off, parts=", ".join(names[:8]) + (" …" if len(names) > 8 else "")))
         if unmade and slices:
-            slices[0].warnings.append(f"{len(unmade)} of the {len(p['merged'])} groups of faces you merged are left as they are: "
-                                      f"{'; '.join(sorted(set(unmade)))}. Select faces that lie side by side in one piece, or unmerge them "
-                                      f"(the `select faces` tool in the 3D view)")
+            slices[0].warnings.append(say("merged_unmade", count=len(unmade), groups=len(p["merged"]), why_list=sorted(set(unmade))))
         if not p["separate"]:
             ctx.view["edges3d"] = self.edges3d(seams, chosen)
         # the faces as they are now, for the page to select and remove: corners, and which two faces lie across each
@@ -727,9 +699,7 @@ class Folded(Mode):
         ctx.view["faces3d"] = {"v": np.round(mesh.vertices, 3).tolist(), "f": mesh.faces.tolist(),
                                "adj": mesh.face_adjacency.tolist(), "removed": int(gone.sum()), "merged": flat.tolist(), "unmade": len(unmade)}
         if lost and slices:
-            slices[0].warnings.append(f"{lost} of the {len(p['seams'])} seams you chose are on no edge of the model as it is now, and are left "
-                                      f"out: the facet size, the model or its size changed after you chose them. Choose them again "
-                                      f"(the `put a seam` tool in the 3D view), or go back to the settings you chose them with")
+            slices[0].warnings.append(say("seams_lost", count=lost, chosen=len(p["seams"])))
         return slices + extra
 
     def edges3d(self, seams, chosen):
@@ -762,9 +732,7 @@ class Folded(Mode):
         for sl in slices:
             thin = deep[sl.pn.faces]; n = int((thin < 2 * t).sum())
             if n:
-                sl.warnings.append(f"{n} face(s) lie on a wall of the model thinner than two sheets (down to {thin.min():.1f} mm, the sheet "
-                                   f"is {t:g} mm): the panel on the far side of that wall is in the way. Use a thinner sheet, or "
-                                   f"make the wall thicker (Model tab: thicken)")
+                sl.warnings.append(say("wall_thin", count=n, thin_mm=float(thin.min()), t_mm=t))
 
     def notch(self, bend):
         """What a fold by `bend` takes off the closing face on each side of its line (mm): half the opening of a printed
@@ -783,10 +751,7 @@ class Folded(Mode):
         for sl, f in zip(slices, folds):
             n = int(stuck[at:at + len(f)].sum()); at += len(f)
             if n:
-                sl.warnings.append(f"{n} fold(s) cannot close in {self.t:g} mm sheet: folding takes depth × tan(bend / 2) "
-                                   f"off the inside of the bend on each side of a fold, and here the folds around a face need "
-                                   f"more than the whole face. Use a thinner sheet or a bigger facet size, or round the model "
-                                   f"less tightly: a curve needs a radius bigger than the sheet is thick")
+                sl.warnings.append(say("folds_cannot_close", count=n, t_mm=self.t))
 
     def flats(self, pn):
         """The panel's flat pieces: its faces, grouped across the joined edges that do not bend (see creases)."""
@@ -842,8 +807,7 @@ class Folded(Mode):
         p = self.p; t = self.t; pt = p["paper_t"]             # and what the joint's holes or slots reach in from the edge
         paper = p["window_fill"] == "paper"; printed = paper and bool(p["printed"])
         if printed and pt >= t:
-            slices[0].warnings.append(f"paper thickness {pt:g} mm is not thinner than the {t:g} mm panels: the windows would be "
-                                      f"printed solid, so they are left open. Set `paper thickness` below the sheet thickness")
+            slices[0].warnings.append(say("paper_thick", paper_mm=pt, t_mm=t))
             paper = printed = False
         holes = lambda h: min(p["inset"], 0.2 * h) + min(p["hole_d"], 0.3 * h) / 2      # noqa: E731
         slot = lambda h: min(p["inset"], 0.1 * h) + min(p["rib_w"], max(0.22 * h, 2 * self.t))   # noqa: E731
@@ -1004,15 +968,14 @@ class Folded(Mode):
         folds = (0 if self.hinged else sum(len(self.creases(pn)) for pn in panels)) + (len(seams) if p["joint"] in FOLDED_JOINTS and not self.thin_tabs else 0)
         if most is None or not folds or self.t <= most:
             return
-        why = "it does not fold, it cracks along the line" if most == 0 else f"it folds along a score up to about {most:g} mm"
-        msg = (f"{folds} fold(s) in {self.t:g} mm {kind}: {why}. Cut every face as its own panel (separate) and join them with "
-               f"a joint that needs no fold (rib, rivet or laced), or use a thinner or foldable material")
+        why = say("cracks") if most == 0 else say("folds_up_to", most_mm=most)
+        msg = say("folds_crack", count=folds, t_mm=self.t, material=kind, why=why)
         ctx.errors.append(msg)
         fix = {"separate": True, "joint": "rib"}
         if (target_faces(ctx.mesh, p["facet"]) or len(ctx.mesh.faces)) > MAX_PANELS:    # each face is a part now: as few as build cuts
             fix["facet"] = math.ceil(math.sqrt(ctx.mesh.area / (0.433 * MAX_PANELS)))
-        ctx.fixes = [{"error": msg, "options": [{"title": "every face its own panel, joined by ribs", "set": fix,
-                                                 "note": "rigid panels, each rib cut at its seam's angle and slotted in from the back"}]}]
+        ctx.fixes = [{"error": msg, "options": [{"title": say("fix_separate_ribs"), "set": fix,
+                                                 "note": say("fix_separate_ribs_note")}]}]
 
     # ---------------------------------------------------------------- helpers
     @property
@@ -1164,7 +1127,7 @@ class Folded(Mode):
             at = at - n * (go + 0.8 + max(tag_room(text, PRINT_MARK)) / 2)   # the middle of the room the nester keeps for it
             sl.seam_tags.append((float(at[0]), float(at[1]), text))
             return
-        sl.skipped.setdefault("seam number", []).append(j)
+        sl.skipped.setdefault(say("joint_seam_number"), []).append(j)
 
     def fit_sizes(self, sides):
         """Joint sizes that fit both triangles: holes at ≤ 20 % of the triangle height, ≤ 30 % wide; rib slots start at
@@ -1270,7 +1233,7 @@ class Folded(Mode):
             placed.append(q)
         if len(placed) < want:
             for s in sides:
-                s.sl.skipped.setdefault("hole", []).append(j)
+                s.sl.skipped.setdefault(say("joint_hole"), []).append(j)
         for s in sides:
             self.mark(s, j, inset + hole_d / 2 + p["font"] * 0.45)
         if p["joint"] != "strip" or not placed:
@@ -1323,7 +1286,7 @@ class Folded(Mode):
         slots = [rect_along(s.A + (s.B - s.A) / 2 + s.n * inset, s.A + (s.B - s.A) / 2 + s.n * (inset + tab), tr + p["slot_offset"]) for s in sides]   # inset holds the cut-back: the same on both sides for a rib
         if not all(s.tri.buffer(-p["min_feature"] / 2).contains(sl_) and not self.collides(s, sl_) for s, sl_ in zip(sides, slots)):
             for s in sides:
-                s.sl.skipped.setdefault("rib slot", []).append(j)
+                s.sl.skipped.setdefault(say("joint_rib_slot"), []).append(j)
                 self.mark(s, j, p["font"] * 0.5)
             return []
         # rib frame: origin = edge midpoint, x = into panel A along its surface, y = into the model (−normal A), z ∥ edge
@@ -1347,7 +1310,7 @@ class Folded(Mode):
         rib = unary_union([arm(dA2, nA2), arm(dB2, nB2), corner]).buffer(0)
         if max(min_dims(rib)) < p["min_part"]:               # on a small face the rib shrinks with it: too small to cut and handle, it is no joint
             for s in sides:
-                s.sl.skipped.setdefault("rib big enough to handle", []).append(j)
+                s.sl.skipped.setdefault(say("joint_rib_handle"), []).append(j)
                 self.mark(s, j, p["font"] * 0.5)
             return []
         for s, sl_ in zip(sides, slots):
@@ -1390,10 +1353,9 @@ class Folded(Mode):
         deg = math.degrees(bend)
         if convex:
             most = 2 * math.degrees(SNAP_LEAN)
-            return "" if deg <= most + 1e-6 else f"it bends {deg:.0f}° outward, more than {most:.0f}°: its walls would lean too far to print"
+            return "" if deg <= most + 1e-6 else say("bends_out", deg=deg, most=most)
         most = 2 * math.degrees(math.atan(1 - self.t / (self.t + SNAP_REACH)))
-        return "" if deg <= most + 1e-6 else (f"it bends {deg:.0f}° inward, more than {most:.0f}°: its walls would start more than "
-                                             f"{SNAP_REACH:g} mm out over the edge")
+        return "" if deg <= most + 1e-6 else say("bends_in", deg=deg, most=most, reach_mm=SNAP_REACH)
 
     def click_parts(self, bend, convex, room=1e9, span=None, size=None):
         """The cross-sections of a click joint for a seam bent by `bend`, each [(u, z)] like snap_wall → a Click; or a
@@ -1447,10 +1409,10 @@ class Folded(Mode):
             if solid or press <= CLICK_PRESS * k * k:        # a free bar is no thicker than a hand presses shut
                 fits.append((float(x), b, fl, sup, free, press))
         if not fits:
-            return f"a bar {span:g} mm long cannot bend far enough for a tooth even {CLICK_LOW * k:g} mm high: a longer seam, or a smaller `click size`"
+            return say("why_bar_stiff", span_mm=span, low_mm=CLICK_LOW * k)
         tb, bite, fl, sup, free, force = next((f for f in fits if high(f[0], f[1]) <= self.p["snap_h"]), (None,) * 6)
         if tb is None:
-            return f"the tooth needs walls {high(*fits[-1][:2]):.1f} mm high: raise `snap wall`"
+            return say("why_tooth_walls", high_mm=high(*fits[-1][:2]))
         top = sb + tb; under = [q(low(d), -d) for d in np.linspace(-c, d2, 9)]
 
         def tooth(ridge):                                     # the wall with the tooth on it, its ridge this far up behind the bar
@@ -1537,7 +1499,7 @@ class Folded(Mode):
             spans = (CLICK_SPAN[0] * size, CLICK_SPAN[1] * size); post = CLICK_POST * size * p["click_post"]
             n = max(1, int(L // max(p["spacing"], 2 * (spans[1] + 2 * post))))
             longest = min(spans[1], math.floor(L / n - 3 - 2 * post))     # the bar as long as the seam lets it be
-            why = "the seam is too short" if longest < spans[0] else ""
+            why = say("why_seam_short") if longest < spans[0] else ""
             placed = self.click_at(j, sides, convex, bend, room, size, spans, post, n, L, longest, why, group, locate, free, va, e)
             if isinstance(placed, str):
                 why, placed = placed, 0
@@ -1548,7 +1510,7 @@ class Folded(Mode):
             if size < p["click_size"] - 1e-9:
                 self.smaller.append(j)
         if not placed:
-            a.sl.skipped.setdefault(f"click joint ({why or 'no room beside the joints and folds next to it'})", []).append(j)
+            a.sl.skipped.setdefault(say("joint_click_why", why=why or say("why_no_room")), []).append(j)
         return []
 
     def click_at(self, j, sides, convex, bend, room, size, spans, post, n, L, longest, why, group, locate, free, va, e):
@@ -1557,7 +1519,7 @@ class Folded(Mode):
         p = self.p; a, b = sides; placed = 0
         for span in ([] if why else sorted({longest, spans[0]}, reverse=True)):
             parts = self.click_parts(bend, convex, room, span, size)
-            why = parts if isinstance(parts, str) else "the frame beside the window is too narrow" if room < parts.reach + 0.8 else ""
+            why = parts if isinstance(parts, str) else say("why_frame_narrow") if room < parts.reach + 0.8 else ""
             if why:
                 break
             half, tooth, long = span / 2, CLICK_NOSE * size / 2, span + 2 * post
@@ -1626,9 +1588,9 @@ class Folded(Mode):
         # a clip goes on only along the seam, from beside a wall's end: a clip's length of seam has to be free there.
         # ponytail: counted inside the seam; an open end (a rim) has room past it too, a closed corner none
         free = (L / n - SNAP_LONG) / (2 if n == 1 else 1)    # beside a wall, on its roomier side
-        why = ("the seam is too short to slide a clip on" if free < SNAP_CLIP else "the frame beside the window is too narrow" if room < reach + 0.8 else "")
+        why = (say("why_clip_short") if free < SNAP_CLIP else say("why_frame_narrow") if room < reach + 0.8 else "")
         if why:
-            sides[0].sl.skipped.setdefault(f"snap wall ({why})", []).append(j)
+            sides[0].sl.skipped.setdefault(say("joint_snap_why", why=why), []).append(j)
             return []
         fa, fb = (int(x) for x in m.face_adjacency[k]); va, vb = m.face_adjacency_edges[k]
         e = m.vertices[vb] - m.vertices[va]; e /= np.linalg.norm(e)
@@ -1672,7 +1634,7 @@ class Folded(Mode):
                 width = 0.84 * L - 2 * inset * tan
                 slot = rect_along(b.A + (b.B - b.A) / 2 + b.n * inset - b.d * width / 2,
                                   b.A + (b.B - b.A) / 2 + b.n * inset + b.d * width / 2, t + p["slot_offset"])
-                self.cut_if_fits(b, slot, j, "tongue slot")
+                self.cut_if_fits(b, slot, j, say("joint_tongue_slot"))
         elif jt == "puzzle":
             neck = h * 0.55; head = h * 0.9
             mid = A + d * L / 2
@@ -1681,7 +1643,7 @@ class Folded(Mode):
             bm = b.A + (b.B - b.A) / 2 + b.n * inset
             hole = unary_union([circle(bm + b.n * head * 0.3, head + p["slot_offset"]),
                                 rect_along(bm - b.n * inset * 0.2, bm + b.n * head * 0.3, neck + p["slot_offset"])])
-            self.cut_if_fits(b, hole, j, "puzzle hole")
+            self.cut_if_fits(b, hole, j, say("joint_puzzle_hole"))
         else:
             if jt == "ticked":
                 h = min(h * 0.5, L * 0.3)
@@ -1705,7 +1667,7 @@ class Folded(Mode):
                     return self.tabs(j, [b, a], jt, convex, swapped=True, scale=scale)
                 if jt not in ("tongue", "puzzle") and h / 2 >= 2 * p["min_feature"]:   # those two cut b before this check
                     return self.tabs(j, [b, a], jt, convex, scale=scale / 2)        # [b, a] is the first order again
-                a.sl.warnings.append(f"seam {j}: tab would overlap or touch the panel on either side — reduced to a plain seam (lower tab_h)")
+                a.sl.warnings.append(say("tab_reduced", seam=j))
                 break
         else:
             a.sl.additions += polys
