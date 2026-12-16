@@ -1,8 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { CircleX, Download, Info, Loader2, TriangleAlert, Upload } from 'lucide-react'
+import { CircleX, Download, Info, TriangleAlert, Upload } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { api, CLIENT, detail, type Mode, type Param, type Preset, type SliceResult } from '@/api/client'
 import { ParamField } from '@/components/ParamField'
+import { SheetViewer } from '@/components/SheetViewer'
+import { SliceStatus } from '@/components/SliceStatus'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
@@ -131,7 +133,7 @@ export default function App() {
             <Label htmlFor="example">{t('example')}</Label>
             <Select value={'example' in source ? source.example : ''} onValueChange={pickExample}>
               <SelectTrigger id="example" className="w-full"><SelectValue placeholder={'file' in source ? source.file.name : ''} /></SelectTrigger>
-              <SelectContent>{examples.map(e => <SelectItem key={e} value={e}>{e.replace(/_/g, ' ')}</SelectItem>)}</SelectContent>
+              <SelectContent>{examples.map(e => <SelectItem key={e} value={e}>{t(`examples.${e}`, { defaultValue: e.replace(/_/g, ' ') })}</SelectItem>)}</SelectContent>
             </Select>
             <Button variant="outline" className="mt-2 cursor-pointer justify-start" onClick={() => document.getElementById('file')?.click()}>
               <Upload aria-hidden /> {'file' in source ? source.file.name : t('upload')}
@@ -149,10 +151,8 @@ export default function App() {
           </Tabs>
         </aside>
         <main className="grid content-start gap-4 overflow-y-auto p-4">
-          <p className="flex min-h-5 items-center gap-2 text-muted-foreground" role="status" aria-busy={state.busy}>
-            {state.busy && <Loader2 className="size-4 animate-spin" aria-hidden />}
-            {state.busy ? t('slicing') : state.error ? '' : plan && t('ready', { parts: plan.counts.parts, sheets: plan.sheets, took: result!.took })}
-          </p>
+          <SliceStatus busy={state.busy} done={state.error || !plan ? '' : t('ready', {
+            parts: t('nParts', { count: plan.counts.parts }), sheets: t('nSheets', { count: plan.sheets }), took: result!.took })} />
           {state.error && <Alert variant="destructive"><CircleX aria-hidden /><AlertTitle>{t('failed', { detail: state.error })}</AlertTitle></Alert>}
           {plan && (['errors', 'warnings', 'notes'] as const).filter(k => plan[k].length).map(k => (
             <Alert key={k} variant={k === 'errors' ? 'destructive' : 'default'} className={k === 'warnings' ? 'text-warning *:data-[slot=alert-description]:text-foreground' : ''}>
@@ -167,12 +167,7 @@ export default function App() {
                 <h2 className="font-semibold">{t('sheets')}</h2>
                 <Button asChild size="sm"><a href={`api/job/${CLIENT}/${result.job}/export?fmt=svg,dxf`} download><Download aria-hidden /> {t('download')}</a></Button>
               </div>
-              <div className="grid grid-cols-[repeat(auto-fill,minmax(320px,1fr))] gap-3">
-                {result.sheets.map((svg, i) => (
-                  <img key={i} alt={`${t('sheets')} ${i + 1}`} loading="lazy" className="w-full rounded-md border bg-white"
-                    src={`data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`} />
-                ))}
-              </div>
+              <SheetViewer sheets={result.sheets} />
               <p className="text-xs text-muted-foreground">{ui(`${modeName}.legend`)}</p>
             </>
           )}
