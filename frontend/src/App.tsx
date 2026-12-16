@@ -8,6 +8,8 @@ import { ModelDialog } from '@/components/ModelDialog'
 import { KINDS } from '@/lib/kinds'
 import { empty, record, redo, undo } from '@/lib/history'
 import { entries } from '@/lib/messages'
+import { UnitContext } from '@/lib/unit-context'
+import { inUnit, unitOf } from '@/lib/units'
 import { SheetViewer } from '@/components/SheetViewer'
 import { SliceStatus, useStage } from '@/components/SliceStatus'
 import { Alert, AlertTitle } from '@/components/ui/alert'
@@ -122,7 +124,8 @@ export default function App() {
   const messages = useMemo(() => result?.messages ?? {}, [result])
   const all = useMemo(() => (plan ? entries(plan) : []), [plan])
   const counts = KINDS.map(([k]) => all.filter(e => e.kind === k).length)
-  const said = useCallback((text: string) => sentence(text, messages[text]), [messages])
+  const unit = unitOf(values.units)
+  const said = useCallback((text: string) => inUnit(sentence(text, messages[text]), unit), [messages, unit])
   // a fix's changes, as the original page applied them: a map is merged into the one set, a list of parts left out
   // or of extra slices gains its new entries, anything else is replaced
   const applyFix = useCallback((sets: Record<string, unknown>[]) => setValues(vs => {
@@ -138,6 +141,7 @@ export default function App() {
   const base = result && `api/job/${CLIENT}/${result.job}`
 
   return (
+    <UnitContext.Provider value={unit}>
     <SidebarProvider style={{ '--sidebar-width': '24rem' } as React.CSSProperties} className="h-svh">
       <SettingsSidebar modes={modes} mode={mode} onMode={pickMode} source={source} plan={plan} onChoose={() => setChoosing(true)}
         values={values} set={setOne} />
@@ -205,6 +209,11 @@ export default function App() {
             </TooltipTrigger>
             <TooltipContent>{t('showModel')}</TooltipContent>
           </Tooltip>
+          {/* the unit lengths are shown in: the `units` setting itself (Sheet), which the DXF is written in too */}
+          <Select value={unit} onValueChange={v => setOne('units', v)}>
+            <SelectTrigger size="sm" aria-label={t('unit')} className="w-auto font-mono"><SelectValue /></SelectTrigger>
+            <SelectContent align="end">{(['mm', 'cm', 'in'] as const).map(k => <SelectItem key={k} value={k} className="font-mono">{k}</SelectItem>)}</SelectContent>
+          </Select>
           <Select value={i18n.language} onValueChange={l => setLanguage(l as Language)}>
             <SelectTrigger size="sm" aria-label={t('language')} className="w-auto"><SelectValue /></SelectTrigger>
             <SelectContent align="end">{Object.entries(LANGUAGES).map(([k, name]) => <SelectItem key={k} value={k}>{name}</SelectItem>)}</SelectContent>
@@ -225,5 +234,6 @@ export default function App() {
         </main>
       </SidebarInset>
     </SidebarProvider>
+    </UnitContext.Provider>
   )
 }

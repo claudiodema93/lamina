@@ -10,6 +10,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Slider } from '@/components/ui/slider'
 import { Switch } from '@/components/ui/switch'
 import { ui } from '@/i18n'
+import { useUnit } from '@/lib/unit-context'
+import { bounds, inU, inUnit, toMM } from '@/lib/units'
 
 // A setting: its label, unit and help from the catalogue under `scope` (the technique's name, or "common").
 // The kinds drawn here are the ones a form holds; those set in the 3D view (IN_VIEW) say how many there are; the rest
@@ -24,10 +26,13 @@ export function ParamField({ scope, param: p, value, onChange, hint, plain, axes
   const { t } = useTranslation()
   const key = `${scope}.${p.name}`, id = `p_${p.name}`
   const v = value === undefined ? p.default : value
-  const label = ui(`${key}.label`, p.name.replace(/_/g, ' ')) + (UNIT[p.unit] ?? '')
-  const help = ui(`${key}.help`)
+  const u = useUnit(), len = p.unit === 'mm'                  // a length: held in mm, shown and typed in the unit
+  const shown = (mm: number) => (len ? inU(mm, u) : mm), typed = (x: number) => (len ? toMM(x, u) : x)
+  const b = len ? bounds(p, u) : { min: p.min ?? null, max: p.max ?? null, step: p.step ?? null }
+  const label = ui(`${key}.label`, p.name.replace(/_/g, ' ')) + (len ? ` (${u})` : UNIT[p.unit] ?? '')
+  const help = inUnit(ui(`${key}.help`), u)
   const described = help ? `${id}_help` : undefined
-  const num = (x: string) => (x === '' ? p.default : p.type === 'int' ? Math.round(+x) : +x)
+  const num = (x: string) => (x === '' ? p.default : p.type === 'int' ? Math.round(+x) : typed(+x))
   let input
   if (p.type in IN_VIEW) {                          // set in the 3D view: here, how many there are, and a way to clear them
     const n = Array.isArray(v) ? v.length : v && typeof v === 'object' ? Object.keys(v).length : 0
@@ -57,20 +62,20 @@ export function ParamField({ scope, param: p, value, onChange, hint, plain, axes
         {[...Array(p.type === 'vec2' ? 2 : 3).keys()].map(i => (
           <InputGroup key={i}>
             <InputGroupAddon><span className="font-mono text-xs font-semibold uppercase">{'xyz'[i]}</span></InputGroupAddon>
-            <InputGroupInput id={i ? undefined : id} aria-describedby={described} type="number" step={p.step ?? 'any'} aria-label={`${label} ${'xyz'[i]}`}
-              value={hint && !xs[at(i)] ? '' : xs[at(i)] ?? 0} placeholder={hint ? String(+hint[i].toPrecision(3)) : undefined}
-              onChange={e => onChange(Object.assign([0, 0, 0].slice(0, p.type === 'vec2' ? 2 : 3).map((z, k) => xs[k] ?? z), { [at(i)]: +e.target.value || 0 }))} />
+            <InputGroupInput id={i ? undefined : id} aria-describedby={described} type="number" step={b.step ?? 'any'} aria-label={`${label} ${'xyz'[i]}`}
+              value={hint && !xs[at(i)] ? '' : shown(xs[at(i)] ?? 0)} placeholder={hint ? String(+shown(hint[i]).toPrecision(3)) : undefined}
+              onChange={e => onChange(Object.assign([0, 0, 0].slice(0, p.type === 'vec2' ? 2 : 3).map((z, k) => xs[k] ?? z), { [at(i)]: typed(+e.target.value || 0) }))} />
           </InputGroup>
         ))}
       </div>
     )
   } else {
-    const box = <Input id={id} aria-describedby={described} type="number" className="w-24" min={p.min ?? undefined} max={p.max ?? undefined}
-      step={p.step ?? (p.type === 'int' ? 1 : 'any')} value={v == null ? '' : Number(v)} onChange={e => onChange(num(e.target.value))} />
-    input = p.min != null && p.max != null && !plain ? (
+    const box = <Input id={id} aria-describedby={described} type="number" className="w-24" min={b.min ?? undefined} max={b.max ?? undefined}
+      step={b.step ?? (p.type === 'int' ? 1 : 'any')} value={v == null ? '' : shown(Number(v))} onChange={e => onChange(num(e.target.value))} />
+    input = b.min != null && b.max != null && !plain ? (
       <div className="flex items-center gap-3">
-        <Slider min={p.min} max={p.max} step={p.step ?? (p.type === 'int' ? 1 : (p.max - p.min) / 100)}
-          value={[Number(v ?? p.min)]} onValueChange={([x]) => onChange(x)} aria-label={label} />
+        <Slider min={b.min} max={b.max} step={b.step ?? (p.type === 'int' ? 1 : (b.max - b.min) / 100)}
+          value={[shown(Number(v ?? p.min))]} onValueChange={([x]) => onChange(typed(x))} aria-label={label} />
         {box}
       </div>
     ) : box

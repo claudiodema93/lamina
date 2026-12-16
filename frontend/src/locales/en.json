@@ -192,5 +192,6 @@
   },
   "aboutSetting": "About {{name}}",
   "undo": "Undo",
-  "redo": "Redo"
+  "redo": "Redo",
+  "unit": "Unit of length"
 }

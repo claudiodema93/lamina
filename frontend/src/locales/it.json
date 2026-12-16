@@ -192,5 +192,6 @@
   },
   "aboutSetting": "Informazioni su {{name}}",
   "undo": "Annulla",
-  "redo": "Ripeti"
+  "redo": "Ripeti",
+  "unit": "Unità di lunghezza"
 }

@@ -6,6 +6,8 @@ import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import type { Plan } from '@/lib/plan'
 import { number } from '@/lib/say'
+import { useUnit } from '@/lib/unit-context'
+import { inU } from '@/lib/units'
 
 type Props = {
   source: Source | null; plan?: Plan; params: Param[]; values: Values
@@ -17,6 +19,7 @@ const ORIGINAL = ['up_axis', 'rotate', 'scale', 'size']   // what "original size
 // turn about each axis, the turn that squares it up when it is a few degrees off, and the way back to how it came.
 export function ModelPanel({ source, plan, params, values, set, onChoose }: Props) {
   const { t } = useTranslation()
+  const u = useUnit()
   const value = (name: string) => (name in values ? values[name] : params.find(p => p.name === name)?.default)
   const rotate = (value('rotate') as number[] | undefined) ?? [0, 0, 0]
   // +90° a click, -90° with Shift: kept in (-180, 180] as the original page keeps it
@@ -48,7 +51,7 @@ export function ModelPanel({ source, plan, params, values, set, onChoose }: Prop
               {plan.bbox.map((v, i) => (
                 <div key={i} className="rounded-md border bg-card px-2 py-1.5">
                   <dt className="text-[11px] text-muted-foreground uppercase">{'xyz'[i]}</dt>
-                  <dd className="font-mono text-sm tabular-nums">{number(v, '.1f')} <span className="text-xs text-muted-foreground">mm</span></dd>
+                  <dd className="font-mono text-sm tabular-nums">{u === 'mm' ? number(v, '.1f') : inU(v, u).toFixed(2)} <span className="text-xs text-muted-foreground">{u}</span></dd>
                 </div>
               ))}
             </dl>

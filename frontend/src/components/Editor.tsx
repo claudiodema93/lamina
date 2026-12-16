@@ -1,6 +1,8 @@
 import { Box, MousePointer2, RotateCcw, Scissors, Trash2, Triangle, X } from 'lucide-react'
 import { memo, useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
+import { useUnit } from '@/lib/unit-context'
+import { inU, niceStep, toMM, UNIT } from '@/lib/units'
 import type { Param } from '@/api/client'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -108,9 +110,14 @@ function Panel({ title, icon, children, onClose, closeLabel }: { title: ReactNod
 
 // A number of the selected part, as a slider and a box: the slider shows while it moves, and the part is cut again
 // when it is let go (or the box is left), not at every step.
-function PartValue({ label, unit, value, min, max, step, onCommit }: {
+function PartValue(mm: {
   label: string; unit: string; value: number; min: number; max: number; step: number; onCommit: (v: number) => void
 }) {
+  // a length is given in mm and shown, slid and typed in the unit on show
+  const u = useUnit(), len = mm.unit === 'mm' && u !== 'mm'
+  const { label, unit, value, min, max, step, onCommit } = len
+    ? { ...mm, unit: u, value: inU(mm.value, u), min: inU(mm.min, u), max: inU(mm.max, u), step: niceStep(mm.step * UNIT[u]), onCommit: (v: number) => mm.onCommit(toMM(v, u)) }
+    : mm
   const [now, setNow] = useState(value)
   useEffect(() => setNow(value), [value])
   const id = `part_${label}`
