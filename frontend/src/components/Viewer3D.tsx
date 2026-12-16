@@ -1,6 +1,6 @@
 import { Bounds, GizmoHelper, GizmoViewport, Line, OrbitControls, useBounds } from '@react-three/drei'
 import { Canvas, useLoader, useThree, type ThreeEvent } from '@react-three/fiber'
-import { memo, Suspense, useEffect, useMemo, useRef, useState } from 'react'
+import { memo, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import * as THREE from 'three'
 import { STLLoader } from 'three/addons/loaders/STLLoader.js'
@@ -8,6 +8,12 @@ import { mergeGeometries, toCreasedNormals } from 'three/addons/utils/BufferGeom
 import { edgeKind, faceTriangles, fromFile, matrix, vec, type Edge, type Plan, type Pt, type Slice } from '@/lib/plan'
 
 export type Tool = 'select' | 'seams' | 'faces'
+// How the parts are looked at, never what is cut: pulled apart from the middle (explode, 1 = in place), cut open by a
+// plane square to an axis (section, 0 = off, 100 = all of it gone), and only the first `steps` parts of the build
+// order (null = all of them). The original page's view bar (js/scene.js applyExplode, applySection).
+export type Look = { explode: number; section: { axis: 0 | 1 | 2; pct: number }; steps: number | null }
+export const LOOK: Look = { explode: 1, section: { axis: 2, pct: 0 }, steps: null }
+const SECTION = new THREE.Plane()   // one plane for every part's material: moved, never made again
 
 // a family's colour (the old page's, js/catalog.js); the families in STRIPED are striped too, so two families differ
 // by pattern and not by colour alone
@@ -56,7 +62,7 @@ function pieceGeometry(slice: Slice, piece: Slice['pieces'][number]) {
   return merged
 }
 
-type Part = { key: string; slice: string; geometry: THREE.BufferGeometry; group: string; bad: boolean }
+type Part = { key: string; slice: string; geometry: THREE.BufferGeometry; group: string; bad: boolean; i: number; origin: THREE.Vector3 }
 type Handlers = {
   onPointerMove?: (e: ThreeEvent<PointerEvent>) => void
   onPointerDown?: (e: ThreeEvent<PointerEvent>) => void
@@ -64,12 +70,16 @@ type Handlers = {
   onPointerLeave?: () => void
 }
 
-function Parts({ plan, lit, handlers, moved }: { plan: Plan; lit: string | null; handlers: Handlers; moved?: Edits['moved'] }) {
+function Parts({ plan, lit, handlers, moved, look }: { plan: Plan; lit: string | null; handlers: Handlers; moved?: Edits['moved']; look: Look }) {
   const parts = useMemo(() => {
     const out: Part[] = []
+    let i = 0
     for (const s of plan.slices) for (const p of s.pieces) {
       const geometry = pieceGeometry(s, p)
-      if (geometry) out.push({ key: `${s.label}/${p.label}`, slice: s.label, geometry, group: s.group, bad: s.errors.length > 0 })
+      if (!geometry) continue
+      geometry.computeBoundingBox()
+      out.push({ key: `${s.label}/${p.label}`, slice: s.label, geometry, group: s.group, bad: s.errors.length > 0,
+        i: s.group === 'B' ? -1 : i++, origin: new THREE.Vector3(s.M[0][3], s.M[1][3], s.M[2][3]) })   // B: a lobe plane, outside the build order
     }
     return out
   }, [plan])
@@ -84,12 +94,25 @@ function Parts({ plan, lit, handlers, moved }: { plan: Plan; lit: string | null;
     return T.clone().multiply(new THREE.Matrix4().makeRotationAxis(col(moved.k === 'tilt' ? 0 : 1), (moved.by * Math.PI) / 180)).multiply(T.invert())
   }, [moved, plan])
   useEffect(() => { for (const t of [STRIPES, ACROSS]) t.repeat.setScalar(20 / Math.max(...plan.bbox)) }, [plan])   // about 20 stripes across the model
+  // each part pulled out along the line from the middle through its own plane's origin, as far as `explode` says
+  const at = (p: Part) => (p.i < 0 ? new THREE.Vector3() : p.origin.clone().multiplyScalar(look.explode - 1))
+  const cut = look.section.pct > 0
+  useLayoutEffect(() => {                               // the section plane, over the parts as they stand: before the frame is drawn
+    if (!cut) return
+    const box = new THREE.Box3()
+    for (const p of parts) if (p.i >= 0) box.union(p.geometry.boundingBox!.clone().translate(at(p)))
+    const k = look.section.axis, max = box.max.getComponent(k)
+    SECTION.normal.set(0, 0, 0).setComponent(k, -1)
+    SECTION.constant = max - (max - box.min.getComponent(k)) * look.section.pct / 100
+  }, [parts, look, cut]) // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <group {...handlers}>
       {parts.map(p => (
-        <mesh key={p.key} geometry={p.geometry} userData={{ slice: p.slice }}
+        <mesh key={p.key} geometry={p.geometry} userData={{ slice: p.slice }} position={at(p)}
+          visible={look.steps === null || p.i < look.steps}
           matrixAutoUpdate={!(shift && p.slice === moved?.label)} matrix={shift && p.slice === moved?.label ? shift : undefined}>
           <meshStandardMaterial color={p.bad ? BAD : COLORS[p.group] ?? 0xaaaaaa} roughness={0.7} metalness={0.05}
+            clippingPlanes={cut && p.i >= 0 ? [SECTION] : null} side={cut ? THREE.DoubleSide : THREE.FrontSide}
             emissive={p.slice === lit ? 0x664400 : 0x000000}
             map={p.bad ? null : p.group === 'Z' ? ACROSS : STRIPED.includes(p.group) ? STRIPES : null}
             polygonOffset={p.bad} polygonOffsetFactor={1} polygonOffsetUnits={1} />
@@ -190,7 +213,7 @@ export type Edits = {
 }
 
 // Everything in the scene that a tool acts on, with the pointer routed to the tool in hand.
-function Scene({ plan, tool, edits }: { plan: Plan; tool: Tool; edits: Edits }) {
+function Scene({ plan, tool, edits, look }: { plan: Plan; tool: Tool; edits: Edits; look: Look }) {
   const { camera, size } = useThree()
   const [hoverEdge, setHoverEdge] = useState<number | null>(null)
   const [hoverPart, setHoverPart] = useState<string | null>(null)
@@ -272,15 +295,15 @@ function Scene({ plan, tool, edits }: { plan: Plan; tool: Tool; edits: Edits }) 
   }
   return (
     <>
-      <Parts plan={plan} lit={tool === 'select' ? (edits.selected ?? hoverPart) : null} handlers={handlers} moved={edits.moved} />
+      <Parts plan={plan} lit={tool === 'select' ? (edits.selected ?? hoverPart) : null} handlers={handlers} moved={edits.moved} look={tool === 'select' ? look : LOOK} />
       {tool === 'seams' && plan.edges3d && <EdgeLines plan={plan} seams={painting ?? edits.seams} hover={hoverEdge} />}
       {tool === 'faces' && plan.faces3d && <FaceLayer plan={plan} tris={tris} selected={edits.faces} removed={edits.removed} onRestore={edits.onRestore} />}
     </>
   )
 }
 
-export const Viewer3D = memo(function Viewer3D({ plan, model, showModel, tool, edits }: {
-  plan: Plan | null; model?: string; showModel: boolean; tool: Tool; edits: Edits
+export const Viewer3D = memo(function Viewer3D({ plan, model, showModel, tool, edits, look }: {
+  plan: Plan | null; model?: string; showModel: boolean; tool: Tool; edits: Edits; look?: Look
 }) {
   const { t } = useTranslation()
   const id = model?.replace(/\?.*$/, '') ?? ''       // the model's file, not this slice's version of it
@@ -300,7 +323,7 @@ export const Viewer3D = memo(function Viewer3D({ plan, model, showModel, tool, e
       <directionalLight position={[1, -1, 2]} intensity={1.2} />
       <Bounds margin={1.2} maxDuration={matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 0.4}>
         <Fit what={`${id}|${shown}`} />
-        {plan && <Scene plan={plan} tool={live} edits={edits} />}
+        {plan && <Scene plan={plan} tool={live} edits={edits} look={look ?? LOOK} />}
         {model && showModel && <Suspense fallback={null}><Ghost url={model} clip={plan?.clip} onLoad={setLoaded} /></Suspense>}
       </Bounds>
       <OrbitControls makeDefault enableDamping zoomToCursor mouseButtons={buttons} />

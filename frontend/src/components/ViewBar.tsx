@@ -1,0 +1,52 @@
+import { Expand, ListOrdered, RotateCcw, SquareSplitVertical } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
+import { Button } from '@/components/ui/button'
+import { Slider } from '@/components/ui/slider'
+import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
+import { LOOK, type Look } from '@/components/Viewer3D'
+import type { Plan } from '@/lib/plan'
+
+// Under the view: pull the parts apart, cut the view open along an axis, and walk the build order a part at a time.
+// They change how the parts are seen, never what is cut, and are not saved.
+export function ViewBar({ plan, look, setLook }: { plan: Plan; look: Look; setLook: (l: Look) => void }) {
+  const { t } = useTranslation()
+  const order = plan.slices.filter(s => s.group !== 'B').flatMap(s => s.pieces.map(p => p.label))   // as the 3D view numbers them
+  const n = order.length, k = look.steps ?? n
+  const label = (text: string, icon: React.ReactNode, tip: string) => (
+    <Tooltip>
+      <TooltipTrigger asChild><span className="flex cursor-help items-center gap-1.5 text-xs font-medium whitespace-nowrap">{icon}{text}</span></TooltipTrigger>
+      <TooltipContent className="max-w-xs">{tip}</TooltipContent>
+    </Tooltip>
+  )
+  return (
+    <div role="toolbar" aria-label={t('look.bar')}
+      className="flex flex-wrap items-center gap-x-5 gap-y-2 rounded-lg border bg-card/95 px-3 py-2 text-card-foreground shadow-lg">
+      <div className="flex items-center gap-2">
+        {label(t('look.explode'), <Expand className="size-3.5" aria-hidden />, t('look.explodeHelp'))}
+        <Slider className="w-24" min={1} max={3} step={0.05} value={[look.explode]} onValueChange={([v]) => setLook({ ...look, explode: v })} aria-label={t('look.explode')} />
+      </div>
+      <div className="flex items-center gap-2">
+        {label(t('look.section'), <SquareSplitVertical className="size-3.5" aria-hidden />, t('look.sectionHelp'))}
+        <ToggleGroup type="single" size="sm" variant="outline" value={String(look.section.axis)} aria-label={t('look.axis')}
+          onValueChange={v => v && setLook({ ...look, section: { ...look.section, axis: +v as 0 | 1 | 2 } })}>
+          {[0, 1, 2].map(i => <ToggleGroupItem key={i} value={String(i)} className="h-7 cursor-pointer px-2 font-mono text-xs">{'xyz'[i]}</ToggleGroupItem>)}
+        </ToggleGroup>
+        <Slider className="w-24" min={0} max={100} step={1} value={[look.section.pct]} aria-label={t('look.section')}
+          onValueChange={([v]) => setLook({ ...look, section: { ...look.section, pct: v } })} />
+        <span className="w-9 text-right font-mono text-xs tabular-nums text-muted-foreground">{look.section.pct ? `${look.section.pct}%` : t('look.off')}</span>
+      </div>
+      <div className="flex items-center gap-2">
+        {label(t('look.steps'), <ListOrdered className="size-3.5" aria-hidden />, t('look.stepsHelp'))}
+        <Slider className="w-32" min={0} max={n} step={1} value={[k]} aria-label={t('look.steps')}
+          onValueChange={([v]) => setLook({ ...look, steps: v >= n ? null : v })} />
+        <span className="min-w-24 font-mono text-xs tabular-nums text-muted-foreground" aria-live="polite">
+          {k}/{n}{k > 0 && k < n ? ` · ${order[k - 1]}` : ''}
+        </span>
+      </div>
+      <Button variant="ghost" size="sm" className="h-7 cursor-pointer" disabled={JSON.stringify(look) === JSON.stringify(LOOK)} onClick={() => setLook(LOOK)}>
+        <RotateCcw aria-hidden />{t('look.reset')}
+      </Button>
+    </div>
+  )
+}

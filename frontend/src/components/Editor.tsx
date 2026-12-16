@@ -11,7 +11,8 @@ import { Kbd } from '@/components/ui/kbd'
 import { Slider } from '@/components/ui/slider'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
-import { EDGE, Viewer3D, type Edits, type Tool } from '@/components/Viewer3D'
+import { ViewBar } from '@/components/ViewBar'
+import { EDGE, LOOK, Viewer3D, type Edits, type Look, type Tool } from '@/components/Viewer3D'
 import { sentence, ui } from '@/i18n'
 import { edgeKind, faceTriangles, sliceCentre, synthetic, toFile, type Plan, type Pt, type Slice } from '@/lib/plan'
 import type { Said } from '@/lib/say'
@@ -36,6 +37,7 @@ function Editor({ plan, model, showModel, mode, params, values, set, messages, s
   const slice = plan?.slices.find(s => s.label === selected)
 
   // a new plan numbers its faces again; a part that is gone is not selected; a tool without its data puts itself away
+  const [look, setLook] = useState<Look>(LOOK)   // how the parts are looked at (ViewBar)
   const [moved, setMoved] = useState<Edits['moved']>(null)   // a part being slid, until the plan cut with it arrives
   useEffect(() => { setFaces(new Set()); setMoved(null) }, [plan])
   useEffect(() => { if (plan && !plan.partial && selected && !plan.slices.some(s => s.label === selected)) setSelected(null) }, [plan, selected])
@@ -67,10 +69,10 @@ function Editor({ plan, model, showModel, mode, params, values, set, messages, s
   const tools: [Tool, ReactNode, string][] = [['select', <MousePointer2 />, 'V'], ['seams', <Scissors />, 'S'], ['faces', <Triangle />, 'F']]
   return (
     <div className="relative size-full">
-      <Viewer3D plan={plan} model={model} showModel={showModel} tool={tool} edits={edits} />
+      <Viewer3D plan={plan} model={model} showModel={showModel} tool={tool} edits={edits} look={look} />
       {/* the tools, at the view's left: the one in hand is pressed */}
       <ToggleGroup type="single" orientation="vertical" variant="outline" value={tool} onValueChange={v => v && choose(v as Tool)}
-        className="absolute top-3 left-3 flex-col bg-card/90 shadow-md backdrop-blur" aria-label={t('view3d')}>
+        className="absolute top-3 left-3 flex-col bg-card/90 shadow-md" aria-label={t('view3d')}>
         {tools.map(([id, icon, key]) => (
           <Tooltip key={id}>
             <TooltipTrigger asChild>
@@ -83,6 +85,9 @@ function Editor({ plan, model, showModel, mode, params, values, set, messages, s
         ))}
       </ToggleGroup>
       {tool !== 'select' && <p className="pointer-events-none absolute bottom-3 left-3 rounded bg-card/90 px-2 py-1 text-xs text-muted-foreground">{t('esc')}</p>}
+      {tool === 'select' && plan && !plan.partial && (
+        <div className="absolute bottom-3 left-1/2 w-max max-w-[calc(100%-1.5rem)] -translate-x-1/2"><ViewBar plan={plan} look={look} setLook={setLook} /></div>
+      )}
       <div className="absolute top-3 right-3 bottom-3 flex w-80 flex-col justify-start gap-3 overflow-y-auto pointer-events-none *:pointer-events-auto">
         {tool === 'select' && slice && plan && (
           <Inspector key={slice.label} slice={slice} plan={plan} mode={mode} params={params} values={values} set={set}
@@ -99,7 +104,7 @@ function Editor({ plan, model, showModel, mode, params, values, set, messages, s
 
 function Panel({ title, icon, children, onClose, closeLabel }: { title: ReactNode; icon: ReactNode; children: ReactNode; onClose: () => void; closeLabel: string }) {
   return (
-    <section className="grid gap-3 rounded-lg border bg-card/95 p-3 shadow-lg backdrop-blur" aria-label={typeof title === 'string' ? title : undefined}>
+    <section className="grid gap-3 rounded-lg border bg-card/95 p-3 shadow-lg" aria-label={typeof title === 'string' ? title : undefined}>
       <header className="flex items-center gap-2">
         <span className="text-muted-foreground [&_svg]:size-4" aria-hidden>{icon}</span>
         <h2 className="flex-1 font-semibold">{title}</h2>

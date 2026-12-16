@@ -193,5 +193,17 @@
   "aboutSetting": "About {{name}}",
   "undo": "Undo",
   "redo": "Redo",
-  "unit": "Unit of length"
+  "unit": "Unit of length",
+  "look": {
+    "bar": "How the parts are seen",
+    "explode": "Explode",
+    "explodeHelp": "Pulls the parts apart from the middle, to see how they sit. The view only: the cut does not change.",
+    "section": "Section",
+    "sectionHelp": "Cuts the view with a plane square to an axis and takes away what lies beyond, to see inside. The view only.",
+    "axis": "Section axis",
+    "off": "off",
+    "steps": "Steps",
+    "stepsHelp": "The parts one at a time, in the order they are put together.",
+    "reset": "Back"
+  }
 }

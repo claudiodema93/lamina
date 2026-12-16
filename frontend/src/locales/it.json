@@ -193,5 +193,17 @@
   "aboutSetting": "Informazioni su {{name}}",
   "undo": "Annulla",
   "redo": "Ripeti",
-  "unit": "Unità di lunghezza"
+  "unit": "Unità di lunghezza",
+  "look": {
+    "bar": "Come si vedono i pezzi",
+    "explode": "Esplodi",
+    "explodeHelp": "Allontana i pezzi dal centro, per vedere come stanno. Solo la vista: il taglio non cambia.",
+    "section": "Sezione",
+    "sectionHelp": "Taglia la vista con un piano perpendicolare a un asse e toglie ciò che sta oltre, per guardare dentro. Solo la vista.",
+    "axis": "Asse della sezione",
+    "off": "no",
+    "steps": "Passi",
+    "stepsHelp": "I pezzi uno alla volta, nell'ordine in cui si montano.",
+    "reset": "Ripristina"
+  }
 }
