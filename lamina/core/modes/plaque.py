@@ -14,6 +14,7 @@ from shapely.strtree import STRtree
 from . import FIT_SIZE, Param, register
 from .connectors import ABC_LOWER, Connectors, Layer, hole_mark, hole_of
 from .stacked import Stacked
+from ..messages import say
 from ..model import Slice
 from ..geometry import as_lines, as_multi, frame, frame_xy, rot_about, to_local, to_world
 from ..labels import mark_box, mark_rot
@@ -68,7 +69,7 @@ def across(src, dst, pts, z=0.0):
     return to_local(dst, to_world(src, pts, z))
 
 
-def say(ctx, text):
+def note(ctx, text):
     if text:
         ctx.notes_extra.append(text)
 
@@ -169,7 +170,7 @@ def edge_seeds(parts):
 
 
 def size(g):
-    return f"{g.bounds[2] - g.bounds[0]:.0f} × {g.bounds[3] - g.bounds[1]:.0f} mm"
+    return say("size", w_mm=g.bounds[2] - g.bounds[0], h_mm=g.bounds[3] - g.bounds[1])
 
 
 def spread(a, b, p, turn, beside):
@@ -301,11 +302,11 @@ class Plaque(Stacked):
         try:
             shape, said = plate_shape(p, foot, fr.covered, fr.Mp)
         except ValueError as err:
-            e = f"plate file: {err}"
+            e = say("plate_file_error", error=str(err))
             ctx.errors.append(e)
-            ctx.fixes.append({"error": e, "options": [{"title": "use a rounded rectangle", "set": {"plate": "rounded"}}]})
+            ctx.fixes.append({"error": e, "options": [{"title": say("fix_plate_rounded"), "set": {"plate": "rounded"}}]})
             return []
-        say(ctx, said)
+        note(ctx, said)
         plate = Slice("W-1", "W", fr.Mp, fr.plate_t); plate.raw = as_multi(shape)
         pieces, held = self._teeth(ctx, lay, slices, plate, shape, fr)
         if not plate.cuts:                              # no slice stands on the plate: there is nothing to hang the rest on
@@ -321,15 +322,15 @@ class Plaque(Stacked):
         k = "xyz".index(p["back"][1]); ax = "xyz".index(p["axis"])
         n_p = ctx.ax[k] * (1.0 if p["back"][0] == "-" else -1.0)        # the plate's normal: out of the plate, toward the front
         if ax == k and p["layout"] == "parallel":
-            e = f"the slices stand on the plate, so their direction cannot be {p['axis']}, the axis the plate is square to"
+            e = say("plate_axis", axis=p["axis"])
             ctx.errors.append(e)
-            ctx.fixes.append({"error": e, "options": [{"title": f"slice along {a}", "set": {"axis": a}} for a in "xyz" if a != p["axis"]]})
+            ctx.fixes.append({"error": e, "options": [{"title": say("fix_slice_along", axis=a), "set": {"axis": a}} for a in "xyz" if a != p["axis"]]})
             return None
         plate_t = p["plate_thickness"] or p["thickness"]
         depth = ctx.mesh.vertices @ n_p
         z0 = float(depth.min()) + p["sink"]                             # the plate's front face
         if z0 >= depth.max() - 1e-6:
-            ctx.errors.append(f"sink = {p['sink']:g} mm is the whole depth of the model ({np.ptp(depth):.0f} mm): nothing is left in front of the plate")
+            ctx.errors.append(say("sink_too_deep", sink_mm=p["sink"], depth_mm=float(np.ptp(depth))))
             return None
         ctx.view["clip"] = [(n_p * z0).tolist(), n_p.tolist()]
         up = ctx.ax[1] if k == 2 else ctx.ax[2]
@@ -343,15 +344,14 @@ class Plaque(Stacked):
         it is and with the side it is thinnest across, which turns its biggest outline to the front."""
         p = ctx.p; k = "xyz".index(p["back"][1])
         depth = [float(np.ptp(ctx.mesh.vertices @ a)) for a in ctx.ax]
-        e = (f"nothing stands on the plate: at sink {p['sink']:g} mm no slice reaches it with room for a tooth, so every slice "
-             f"would float — sink the model further into the plate, or put another side of it against the plate")
+        e = say("nothing_stands", sink_mm=p["sink"])
         opts = []
         for j in dict.fromkeys((int(np.argmin(depth)), k)):  # ponytail: half the depth, a relief cut through the middle; the least sink that stands would keep more
             back = p["back"][0] + "xyz"[j]; sink = float(round(depth[j] / 2))
             s = {"back": back, "sink": sink} if j != k else {"sink": sink}
             if p["layout"] == "parallel" and p["axis"] == "xyz"[j]:     # the slices cannot run along the plate's normal: across the model's length
                 s["axis"] = "xyz"[max((a for a in range(3) if a != j), key=lambda a: depth[a])]
-            opts.append({"title": (f"back of the model {back}, sink {sink:g} mm" if j != k else f"sink {sink:g} mm"), "set": s})
+            opts.append({"title": say("fix_back_sink", back=back, sink_mm=sink) if j != k else say("fix_sink", sink_mm=sink), "set": s})
         ctx.errors.append(e)
         ctx.fixes.append({"error": e, "options": opts})
 
@@ -382,10 +382,10 @@ class Plaque(Stacked):
         least = core_need(n_tight, p["thickness"], p["slot_offset"])
         r = p["radius"] or least
         if r < least - 1e-6:
-            e = f"radius = {r:g} mm: {2 * n} half-slices of {p['thickness']:g} mm need a hole of at least {least:.1f} mm radius, or their inner ends collide"
+            e = say("fan_radius", radius_mm=r, halves=2 * n, t_mm=p["thickness"], least_mm=least)
             ctx.errors.append(e)
-            ctx.fixes.append({"error": e, "options": [{"title": f"radius {math.ceil(least * 2) / 2:g} mm", "set": {"radius": math.ceil(least * 2) / 2}},
-                                                      {"title": "radius automatic", "set": {"radius": 0}}]})
+            ctx.fixes.append({"error": e, "options": [{"title": say("fix_radius", radius_mm=math.ceil(least * 2) / 2), "set": {"radius": math.ceil(least * 2) / 2}},
+                                                      {"title": say("fix_radius_auto"), "set": {"radius": 0}}]})
             return None
         c = ctx.mid + fr.n_p * (fr.z0 - ctx.mid @ fr.n_p)               # the fan's centre, on the plate's front face
         slices = []
@@ -465,8 +465,7 @@ class Plaque(Stacked):
                 sl.engages.append(plate.label)          # its teeth go into the plate's slots: it stands on the plate, crossed or not
             pieces.append(mine); held.append(has); prev = here
         if short:
-            say(ctx, f"{len(short)} stretch(es) on the plate too short for {p['teeth']} teeth, "
-                     f"given fewer ({', '.join(sorted(set(short))[:8])}): a narrower tooth width fits more")
+            note(ctx, say("teeth_fewer", count=len(short), teeth=p["teeth"], parts=", ".join(sorted(set(short))[:8])))
         if msg := self.walls(plate.cuts, owner, mf):
             ctx.errors.append(msg)
         return pieces, held
@@ -493,15 +492,15 @@ class Plaque(Stacked):
             loose += [(sl.label, g) for sl, g in lost]; joined -= len(lost)
             slices = [s for s in slices if not s.raw.is_empty]
         if loose and join:
-            say(ctx, f"{len(loose)} floating piece(s) left out, no slice beside them can hold them: "
-                     + ", ".join(f"{lab} ({size(g)})" for lab, g in loose[:12]) + ("…" if len(loose) > 12 else ""))
+            note(ctx, say("floating_left_out", count=len(loose), more="…" if len(loose) > 12 else "",
+                          pieces_items=[say("piece_sized", part=lab, size=size(g)) for lab, g in loose[:12]]))
             by = {s.label: s for s in slices}                           # a piece big enough to matter is lost: the slice says so, not only the plan's notes
             for lab, g in loose:
                 x0, y0, x1, y1 = g.bounds
                 if lab in by and max(x1 - x0, y1 - y0) >= p["min_part"]:
-                    by[lab].warnings.append(f"a piece of this slice ({size(g)}) is left out: it does not reach the plate and no slice beside it can hold it")
+                    by[lab].warnings.append(say("piece_left_out", size=size(g)))
         if joined:
-            say(ctx, f"{joined} floating piece(s) hang from the slice beside them on spacers")
+            note(ctx, say("floating_hang", count=joined))
         # A hanging piece on fewer than three spacers can turn or tilt on them. It is said on its slice, where the
         # person looks for what is wrong with a part, and once in the notes with every slice it concerns.
         few = []
@@ -510,13 +509,10 @@ class Plaque(Stacked):
                 n = sum(g.intersects(c) for c in sl.cuts)
                 if g.bounds[1] > -plate_t / 2 and 0 < n < 3:              # no tooth: it hangs
                     few.append(sl.label)
-                    sl.warnings.append(f"a hanging piece of this slice has room for {n} spacer{'s' if n > 1 else ''}, not 3, and may turn or tilt: "
-                                       f"use fewer slices or thinner material, or a smaller spacer width")
+                    sl.warnings.append(say("few_spacers" if n > 1 else "one_spacer", count=n))
         few = sorted(set(few))
         if few:
-            say(ctx, f"{len(few)} floating piece(s) had room for fewer than 3 spacers and may turn or tilt "
-                     f"({', '.join(few[:8])}{'…' if len(few) > 8 else ''}): fewer slices or thinner material give them room, "
-                     f"and so does a smaller spacer width")
+            note(ctx, say("floating_few_spacers", count=len(few), parts=", ".join(few[:8]) + ("…" if len(few) > 8 else "")))
         return slices, extra
 
     def _flat_spacers(self, ctx, slices, holds, after):
@@ -588,8 +584,7 @@ class Plaque(Stacked):
                 if mine and alpha > math.radians(10):
                     wide += 1; tilt = max(tilt, math.degrees(half))
         if wide:
-            say(ctx, f"{wide} floating piece(s) hang on spacers that stand {tilt:.0f}° off square in their slots and are loose there: "
-                     "more planes make the fan denser, and the spacers stand squarer")
+            note(ctx, say("spacers_tilted", count=wide, tilt=tilt))
         return extra
 
     @staticmethod
@@ -632,7 +627,5 @@ class Plaque(Stacked):
         pairs = [(i, j) for i, j in zip(a, b) if i < j]
         if pairs:
             i, j = min(pairs, key=lambda q: slots[q[0]].distance(slots[q[1]]))
-            return (f"{len(pairs)} pair(s) of plate slots are less than {mf:g} mm apart — the plate would break between them "
-                    f"(closest: {owner[i]} and {owner[j]}, {slots[i].distance(slots[j]):.1f} mm): more space between the "
-                    f"slices, fewer or narrower teeth, or a lower min_feature")
+            return say("plate_slots_close", count=len(pairs), min_mm=mf, a=owner[i], b=owner[j], apart_mm=slots[i].distance(slots[j]))
         return None

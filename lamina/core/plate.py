@@ -7,6 +7,7 @@ from shapely import affinity
 from shapely.geometry import Point, Polygon, box
 
 from .geometry import as_multi, to_local
+from .messages import say
 from .vector import outlines
 
 SHAPES = ["circle", "ellipse", "rectangle", "rounded", "hexagon", "shield", "silhouette", "file"]
@@ -77,7 +78,7 @@ def plate_shape(p, foot, covered_mesh, Mp):
     said = ""
     if p["plate"] == "file":
         shape, parts = from_file(p["plate_file"], foot, p["plate_margin"])
-        said = "plate file: " + ", ".join(parts) if parts else ""
+        said = say("plate_file", notes_items=parts) if parts else ""
     elif p["plate"] == "silhouette":
         shape = silhouette(covered_mesh, Mp, p["plate_margin"])
     else:

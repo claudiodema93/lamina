@@ -7,7 +7,7 @@ import re
 
 import pytest
 
-from lamina.core.messages import MESSAGES, coded, collect, say
+from lamina.core.messages import MESSAGES, SEP, coded, collect, say
 from lamina.core.plan import build
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
@@ -16,7 +16,7 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 def render(c) -> str:
     """The English sentence from {code, params}, as a page would make its own: a param that is a sentence, said first."""
     one = lambda v: render(v) if isinstance(v, dict) and "code" in v else v
-    return MESSAGES[c["code"]].format(**{k: "; ".join(map(one, v)) if k.endswith("_list") else one(v) for k, v in c["params"].items()})
+    return MESSAGES[c["code"]].format(**{k: SEP[k.rsplit("_", 1)[-1]].join(map(one, v)) if isinstance(v, list) else one(v) for k, v in c["params"].items()})
 
 
 def test_every_code_said_is_in_the_catalogue_and_every_one_there_is_said():

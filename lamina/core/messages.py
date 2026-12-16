@@ -5,7 +5,7 @@ say(code, **params) gives an Issue (lamina.core.model): a str holding the Englis
 the cut files' README and every test read it as before, which also carries `code` and `params` for a page that
 translates it (the slice's `messages`, collect below). A param that is itself a said sentence (a remedy, "region 2")
 is a message of its own, translated on its own; a param named `*_list` is a list of them, said one after another
-with "; ". Lengths are in mm and named `*_mm`, so a page shows them in its unit.
+with "; " (`*_items`: with ", "). Lengths are in mm and named `*_mm`, so a page shows them in its unit.
 
 A template keeps the sentence exactly as it was written before it had a code: the page still finds a sentence's
 one-click fixes by its text, and the tests read the texts."""
@@ -188,6 +188,38 @@ MESSAGES: dict[str, str] = {
                   "take one standoff, whose pin is as long as the layer is thick. Or use thicker sheet",
     "pins_short_random": "{count} standoff pin(s) in shared holes are {long_mm:g} mm long: half the layer. No print has "
                          "confirmed a pin this short yet: print one to check. For longer pins, use thicker sheet",
+    # ---- plaques: slices standing on a plate (lamina/core/modes/plaque.py, plate.py)
+    "size": "{w_mm:.0f} × {h_mm:.0f} mm",
+    "plate_file": "plate file: {notes_items}",
+    "plate_file_error": "plate file: {error}",
+    "fix_plate_rounded": "use a rounded rectangle",
+    "plate_axis": "the slices stand on the plate, so their direction cannot be {axis}, the axis the plate is square to",
+    "fix_slice_along": "slice along {axis}",
+    "sink_too_deep": "sink = {sink_mm:g} mm is the whole depth of the model ({depth_mm:.0f} mm): nothing is left in front of the plate",
+    "nothing_stands": "nothing stands on the plate: at sink {sink_mm:g} mm no slice reaches it with room for a tooth, so every "
+                      "slice would float — sink the model further into the plate, or put another side of it against the plate",
+    "fix_back_sink": "back of the model {back}, sink {sink_mm:g} mm",
+    "fix_sink": "sink {sink_mm:g} mm",
+    "fan_radius": "radius = {radius_mm:g} mm: {halves} half-slices of {t_mm:g} mm need a hole of at least {least_mm:.1f} mm "
+                  "radius, or their inner ends collide",
+    "fix_radius": "radius {radius_mm:g} mm",
+    "fix_radius_auto": "radius automatic",
+    "teeth_fewer": "{count} stretch(es) on the plate too short for {teeth} teeth, given fewer ({parts}): a narrower tooth width fits more",
+    "floating_left_out": "{count} floating piece(s) left out, no slice beside them can hold them: {pieces_items}{more}",
+    "piece_sized": "{part} ({size})",
+    "piece_left_out": "a piece of this slice ({size}) is left out: it does not reach the plate and no slice beside it can hold it",
+    "floating_hang": "{count} floating piece(s) hang from the slice beside them on spacers",
+    "few_spacers": "a hanging piece of this slice has room for {count} spacers, not 3, and may turn or tilt: use fewer slices "
+                   "or thinner material, or a smaller spacer width",
+    "one_spacer": "a hanging piece of this slice has room for {count} spacer, not 3, and may turn or tilt: use fewer slices or "
+                  "thinner material, or a smaller spacer width",
+    "floating_few_spacers": "{count} floating piece(s) had room for fewer than 3 spacers and may turn or tilt ({parts}): fewer "
+                            "slices or thinner material give them room, and so does a smaller spacer width",
+    "spacers_tilted": "{count} floating piece(s) hang on spacers that stand {tilt:.0f}° off square in their slots and are loose "
+                      "there: more planes make the fan denser, and the spacers stand squarer",
+    "plate_slots_close": "{count} pair(s) of plate slots are less than {min_mm:g} mm apart — the plate would break between them "
+                         "(closest: {a} and {b}, {apart_mm:.1f} mm): more space between the slices, fewer or narrower teeth, "
+                         "or a lower min_feature",
     # ---- radial fans (lamina/core/modes/radial.py)
     "axis_no_length": "axis {axis} has no length: give it a start and an end (they are the same point)",
     "spine_one_plane": "spine: axes side by side on one plane share exactly one plane — cut 1 instead of {count}. Put every "
@@ -293,9 +325,13 @@ MESSAGES: dict[str, str] = {
 }
 
 
+SEP = {"list": "; ", "items": ", "}     # how a list param's sentences are said one after another, by its name's ending
+listed = lambda k: k.rsplit("_", 1)[-1] in SEP   # noqa: E731
+
+
 def say(code: str, kind: str = "", about: dict | None = None, **params) -> Issue:
     """The sentence `code` says with `params`, as an Issue: `kind` and `about` are what the fixes read (Issue)."""
-    text = {k: "; ".join(v) if k.endswith("_list") else v for k, v in params.items()}   # a list of sentences, said one after another
+    text = {k: SEP[k.rsplit("_", 1)[-1]].join(v) if listed(k) else v for k, v in params.items()}   # a list of sentences, said one after another
     said = Issue(MESSAGES[code].format(**text), kind, **(about or {}))
     said.code, said.params = code, params
     return said
@@ -307,7 +343,7 @@ def coded(said) -> dict | None:
     if not getattr(said, "code", ""):
         return None
     one = lambda v: coded(v) or v if isinstance(v, str) else v
-    return {"code": said.code, "params": {k: [one(x) for x in v] if k.endswith("_list") else one(v) for k, v in said.params.items()}}
+    return {"code": said.code, "params": {k: [one(x) for x in v] if listed(k) else one(v) for k, v in said.params.items()}}
 
 
 def collect(plan: dict) -> dict:
