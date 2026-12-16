@@ -22,10 +22,10 @@ export function ViewBar({ plan, look, setLook }: { plan: Plan; look: Look; setLo
   )
   return (
     <div role="toolbar" aria-label={t('look.bar')}
-      className="flex flex-wrap items-center gap-x-5 gap-y-2 rounded-lg border bg-card/95 px-3 py-2 text-card-foreground shadow-lg">
+      className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-lg border bg-card/95 px-3 py-2 text-card-foreground shadow-lg">
       <div className="flex items-center gap-2">
         {label(t('look.explode'), <Expand className="size-3.5" aria-hidden />, t('look.explodeHelp'))}
-        <Slider className="w-24" min={1} max={3} step={0.05} value={[look.explode]} onValueChange={([v]) => setLook({ ...look, explode: v })} aria-label={t('look.explode')} />
+        <Slider className="w-20" min={1} max={3} step={0.05} value={[look.explode]} onValueChange={([v]) => setLook({ ...look, explode: v })} aria-label={t('look.explode')} />
       </div>
       <div className="flex items-center gap-2">
         {label(t('look.section'), <SquareSplitVertical className="size-3.5" aria-hidden />, t('look.sectionHelp'))}
@@ -33,29 +33,34 @@ export function ViewBar({ plan, look, setLook }: { plan: Plan; look: Look; setLo
           onValueChange={v => v && setLook({ ...look, section: { ...look.section, axis: +v as 0 | 1 | 2 } })}>
           {[0, 1, 2].map(i => <ToggleGroupItem key={i} value={String(i)} className="h-7 cursor-pointer px-2 font-mono text-xs">{'xyz'[i]}</ToggleGroupItem>)}
         </ToggleGroup>
-        <Slider className="w-24" min={0} max={100} step={1} value={[look.section.pct]} aria-label={t('look.section')}
+        <Slider className="w-20" min={0} max={100} step={1} value={[look.section.pct]} aria-label={t('look.section')}
           onValueChange={([v]) => setLook({ ...look, section: { ...look.section, pct: v } })} />
         <span className="w-9 text-right font-mono text-xs tabular-nums text-muted-foreground">{look.section.pct ? `${look.section.pct}%` : t('look.off')}</span>
       </div>
       <div className="flex items-center gap-2">
         {label(t('look.steps'), <ListOrdered className="size-3.5" aria-hidden />, t('look.stepsHelp'))}
-        <Slider className="w-32" min={0} max={n} step={1} value={[k]} aria-label={t('look.steps')}
+        <Slider className="w-24" min={0} max={n} step={1} value={[k]} aria-label={t('look.steps')}
           onValueChange={([v]) => setLook({ ...look, steps: v >= n ? null : v })} />
-        <span className="min-w-24 font-mono text-xs tabular-nums text-muted-foreground" aria-live="polite">
+        <span className="min-w-16 font-mono text-xs tabular-nums text-muted-foreground" aria-live="polite">
           {k}/{n}{k > 0 && k < n ? ` · ${order[k - 1]}` : ''}
         </span>
       </div>
       {folds && (
         <div className="flex items-center gap-2">
           {label(t('look.fold'), <FoldVertical className="size-3.5" aria-hidden />, t('look.foldHelp'))}
-          <Slider className="w-28" min={0} max={100} step={1} value={[Math.round(look.fold * 100)]} aria-label={t('look.fold')}
+          <Slider className="w-20" min={0} max={100} step={1} value={[Math.round(look.fold * 100)]} aria-label={t('look.fold')}
             onValueChange={([v]) => setLook({ ...look, fold: v / 100 })} />
           <span className="w-9 text-right font-mono text-xs tabular-nums text-muted-foreground">{Math.round(look.fold * 100)}%</span>
         </div>
       )}
-      <Button variant="ghost" size="sm" className="h-7 cursor-pointer" disabled={JSON.stringify(look) === JSON.stringify(LOOK)} onClick={() => setLook(LOOK)}>
-        <RotateCcw aria-hidden />{t('look.reset')}
-      </Button>
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <Button variant="ghost" size="icon" className="size-7 cursor-pointer" aria-label={t('look.reset')} disabled={JSON.stringify(look) === JSON.stringify(LOOK)} onClick={() => setLook(LOOK)}>
+            <RotateCcw aria-hidden />
+          </Button>
+        </TooltipTrigger>
+        <TooltipContent>{t('look.reset')}</TooltipContent>
+      </Tooltip>
     </div>
   )
 }

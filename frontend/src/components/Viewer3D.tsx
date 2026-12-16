@@ -174,10 +174,17 @@ function Ghost({ url, clip, onLoad }: { url: string; clip?: Plan['clip']; onLoad
 }
 
 // Frames the model when another one is opened, once there is something of it to frame (its mesh, then its parts: they
-// arrive one after the other); a new slice of the same model leaves the camera where you put it.
-function Fit({ what }: { what: string }) {
+// arrive one after the other); a new slice of the same model leaves the camera where you put it. A fold slid open or
+// shut is framed again once the slider rests: laid flat, the panels reach far past where the folded shape was.
+function Fit({ what, fold }: { what: string; fold: number }) {
   const bounds = useBounds()
   useEffect(() => { bounds.refresh().clip().fit() }, [what, bounds])
+  const first = useRef(true)
+  useEffect(() => {
+    if (first.current) { first.current = false; return }
+    const id = setTimeout(() => bounds.refresh().clip().fit(), 250)
+    return () => clearTimeout(id)
+  }, [fold, bounds])
   return null
 }
 
@@ -371,7 +378,7 @@ export const Viewer3D = memo(function Viewer3D({ plan, model, showModel, tool, e
       <hemisphereLight args={[0xffffff, 0x334455, 1.1]} />
       <directionalLight position={[1, -1, 2]} intensity={1.2} />
       <Bounds margin={1.2} maxDuration={matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 0.4}>
-        <Fit what={`${id}|${shown}`} />
+        <Fit what={`${id}|${shown}`} fold={look?.fold ?? 1} />
         {plan && <Scene plan={plan} tool={live} edits={edits} look={look ?? LOOK} />}
         {model && showModel && (look?.fold ?? 1) >= 1 && <Suspense fallback={null}><Ghost url={model} clip={plan?.clip} onLoad={setLoaded} /></Suspense>}
       </Bounds>
