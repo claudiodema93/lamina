@@ -41,9 +41,9 @@ export function SliceStatus({ busy, stage, done }: { busy: boolean; stage: Stage
   const { t } = useTranslation()
   return (
     <div className="grid gap-1.5" role="status" aria-busy={busy}>
-      <p className="flex min-h-5 items-center gap-2 text-muted-foreground">
-        {busy && <Loader2 className="size-4 animate-spin" aria-hidden />}
-        {busy ? (stage?.progress ? stageText(stage.progress, t) : t('slicing')) : done}
+      <p className="flex min-h-5 min-w-0 items-center gap-2 text-muted-foreground">
+        {busy && <Loader2 className="size-4 shrink-0 animate-spin" aria-hidden />}
+        <span className="truncate" title={busy ? undefined : done}>{busy ? (stage?.progress ? stageText(stage.progress, t) : t('slicing')) : done}</span>
       </p>
       {busy && <Progress value={(stage?.frac ?? 0) * 100} className="h-1 max-w-md" aria-label={t('slicing')} />}
     </div>

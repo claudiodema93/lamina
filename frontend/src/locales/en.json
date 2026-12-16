@@ -273,5 +273,36 @@
     "unreadable": "{{name}} is not a Lamina project file.",
     "noModel": "This project was saved without its model: the settings are here, upload {{name}} again.",
     "theModel": "the model"
+  },
+  "make": {
+    "with": "What you make with",
+    "kind": {
+      "laser": "Laser",
+      "router": "Router",
+      "printer": "3D printer",
+      "mix": "Laser + 3D printer"
+    },
+    "machine": "Machine",
+    "machineHelp": "Your machine, or the kind of machine. Picking one fills the kerf, slot fit and inside corners with typical values for it, and a machine listed by name also sets its bed as the sheet. A * means the bed is the maker's published size and the values are typical, not measured: cut the fit test and set the slot offset it shows. + keeps the values and the sheet size as a machine of your own, − deletes it.",
+    "material": "Material",
+    "materialHelp": "What you cut: it sets the thicknesses offered, the sheet sizes it comes in and the default machine. + keeps the one in use as a material of your own, with the thickness and density as they stand; − deletes it.",
+    "thickness": "Stock thickness",
+    "thicknessHelp": "The thicknesses this material is sold in; type another in Thickness below, and + keeps it in this list.",
+    "keepThickness": "Keep this thickness in the list",
+    "density": "Density (g/cm³)",
+    "sheet": "Stock sheet",
+    "sheetHelp": "The sizes {{family}} comes in, and your machine's bed. + keeps the sheet size in use under a name.",
+    "preset": "Manufacturing preset",
+    "presetHelp": "Machine, material and every Sheet and Fit setting, kept in this browser under a name: + keeps them as they stand, picking one puts them back.",
+    "pickPreset": "Pick a preset…",
+    "noPresets": "None yet: + keeps these settings",
+    "saveMachine": "Keep as a machine of your own",
+    "saveMaterial": "Keep as a material of your own",
+    "saveSheet": "Keep this sheet size",
+    "savePreset": "Keep as a preset",
+    "builtIn": "That name is a built-in one: pick another.",
+    "removeMine": "Delete it (yours only)",
+    "name": "Name",
+    "keep": "Keep"
   }
 }

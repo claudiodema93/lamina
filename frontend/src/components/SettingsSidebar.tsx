@@ -6,6 +6,8 @@ import { ModelPanel } from '@/components/ModelPanel'
 import { ParamField } from '@/components/ParamField'
 import { SizingField } from '@/components/SizingField'
 import { SpacingGraph } from '@/components/SpacingGraph'
+import { MachinePanel } from '@/components/MachinePanel'
+import { kindOf, matOf, mine } from '@/lib/machine'
 import { widths } from '@/lib/spacing'
 import { dropLine } from '@/lib/points'
 import { TechniquePicker } from '@/components/TechniquePicker'
@@ -42,6 +44,9 @@ type Props = {
   values: Values; set: (name: string, v: unknown) => void
 }
 
+// what each kind has no use for (the original page's NOT_FOR, from the working-files inventory of 2026-11-23)
+const NOT_FOR: Record<string, string[]> = { printer: ['scale_check', 'grain', 'one_sheet', 'compensate', 'kerf', 'relief', 'tool_d', 'perforate'], laser: ['relief', 'tool_d'], mix: ['relief', 'tool_d'] }
+
 export function SettingsSidebar({ modes, mode, onMode, source, plan, onChoose, values, set }: Props) {
   const { t } = useTranslation()
   const [all, setAll] = useState(false)
@@ -58,7 +63,12 @@ export function SettingsSidebar({ modes, mode, onMode, source, plan, onChoose, v
   const inGroup = (g: string) => (g === 'technique'
     ? [...(mode?.params ?? []), ...(mode?.common ?? []).filter(p => p.group === 'technique')]
     : (mode?.common ?? []).filter(p => p.group === g))
-  const visible = (g: string) => inGroup(g).filter(p => shown(p, values, params) && (words.length ? found(p) : all || !p.advanced || changed(p, values)))
+  // what each kind of machine has no use for is held back, as a fine setting is, unless it was changed; `printed` is
+  // What you make with's own (MachinePanel)
+  const standoff = !!mode?.params.some(p => p.name === 'connect' && p.choices?.includes('standoff'))
+  const off = NOT_FOR[kindOf({ ...Object.fromEntries(params.map(p => [p.name, p.default])), ...values, machine: values.machine ?? matOf(String(values.material || 'cardboard'), mine()).machine }, mine(), standoff)] ?? []
+  const visible = (g: string) => inGroup(g).filter(p => p.name !== 'printed' && shown(p, values, params)
+    && (words.length ? found(p) : (all || !p.advanced || changed(p, values)) && (!off.includes(p.name) || changed(p, values))))
 
   const value = (n: string) => (n in values ? values[n] : params.find(p => p.name === n)?.default)
   const axes = sizeAxes(String(value('up_axis') ?? 'z'), (value('rotate') as number[] | undefined) ?? [0, 0, 0])
@@ -99,6 +109,7 @@ export function SettingsSidebar({ modes, mode, onMode, source, plan, onChoose, v
   const head: Record<string, React.ReactNode> = words.length ? {} : {
     model: <ModelPanel source={source} plan={plan} params={params} values={values} set={set} onChoose={onChoose} />,
     technique: <TechniquePicker modes={modes} mode={mode} onMode={onMode} />,
+    sheet: mode && <MachinePanel params={params} values={values} set={set} standoff={standoff} />,
   }
   const groups = GROUPS.map(g => [g, visible(g)] as const).filter(([g, list]) => list.length || head[g])
 
