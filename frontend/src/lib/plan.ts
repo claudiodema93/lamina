@@ -4,7 +4,8 @@ import * as THREE from 'three'
 // coordinates through `frame`.
 export type Pt = [number, number, number]
 export type Ring = [number, number][]
-export type Facet = { M: number[][]; rings: Ring[][]; t?: number }
+// hinge: [parent facet, point x, y, z, axis x, y, z, angle] — how a folded panel unfolds (lamina/core/modes/folded.py)
+export type Facet = { M: number[][]; rings: Ring[][]; t?: number; hinge?: number[] | null }
 export type Piece = { label: string; facets: Facet[] }
 // the changes that fix a message, one click each: `set` is merged into the settings (App applyFix)
 export type Fix = { error: string; options: { title: string; set: Record<string, unknown>; note?: string }[] }

@@ -15,13 +15,14 @@ export const ACCEPT = '.stl,.obj,.3mf,.ply,.off,.glb,.gltf,.step,.stp,.brep'
 
 type Props = {
   open: boolean; onOpenChange: (open: boolean) => void
+  onDismiss: () => void   // closed without a choice (Esc, the cross, a click outside)
   examples: string[]; presets: Record<string, Preset>; modes: Mode[]; source: Source | null
   onExample: (name: string) => void; onFile: (f: File) => void
 }
 
 // What to slice, the first thing the page asks: a file of your own (dropped here or picked), or one of the bundled
 // examples, each with its picture and the technique it opens with, found by name or by technique.
-export function ModelDialog({ open, onOpenChange, examples, presets, modes, source, onExample, onFile }: Props) {
+export function ModelDialog({ open, onOpenChange, onDismiss, examples, presets, modes, source, onExample, onFile }: Props) {
   const { t } = useTranslation()
   const [query, setQuery] = useState('')
   const [technique, setTechnique] = useState('all')
@@ -33,7 +34,7 @@ export function ModelDialog({ open, onOpenChange, examples, presets, modes, sour
   const file = (f?: File) => { if (f) { onFile(f); onOpenChange(false) } }
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog open={open} onOpenChange={o => { onOpenChange(o); if (!o) onDismiss() }}>
       <DialogContent className="flex h-[88vh] max-h-[88vh] flex-col gap-4 sm:max-w-5xl"
         onDragOver={e => { e.preventDefault(); setOver(true) }} onDragLeave={e => { if (e.currentTarget === e.target) setOver(false) }}
         onDrop={e => { e.preventDefault(); setOver(false); file(e.dataTransfer.files[0]) }}>

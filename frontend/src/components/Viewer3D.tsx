@@ -10,9 +10,9 @@ import { edgeKind, faceTriangles, fromFile, matrix, vec, type Edge, type Plan, t
 export type Tool = 'select' | 'seams' | 'faces'
 // How the parts are looked at, never what is cut: pulled apart from the middle (explode, 1 = in place), cut open by a
 // plane square to an axis (section, 0 = off, 100 = all of it gone), and only the first `steps` parts of the build
-// order (null = all of them). The original page's view bar (js/scene.js applyExplode, applySection).
-export type Look = { explode: number; section: { axis: 0 | 1 | 2; pct: number }; steps: number | null }
-export const LOOK: Look = { explode: 1, section: { axis: 2, pct: 0 }, steps: null }
+// order (null = all of them); folded panels from flat (fold 0) to folded (1). The original page's view bar (js/scene.js applyExplode, applySection).
+export type Look = { explode: number; section: { axis: 0 | 1 | 2; pct: number }; steps: number | null; fold: number }
+export const LOOK: Look = { explode: 1, section: { axis: 2, pct: 0 }, steps: null, fold: 1 }
 const SECTION = new THREE.Plane()   // one plane for every part's material: moved, never made again
 
 // a family's colour (the old page's, js/catalog.js); the families in STRIPED are striped too, so two families differ
@@ -46,20 +46,43 @@ const shape = ([outer, ...holes]: [number, number][][]) => {
 // One solid per piece: its facets extruded through the sheet's thickness, centred on their plane, and merged.
 // shortcut: a printed panel's grooved edges (facet.bevel) and its paper panes are drawn as plain solids; the old page
 // draws them in layers (js/scene.js). Do that when the 3D view shows folding.
-function pieceGeometry(slice: Slice, piece: Slice['pieces'][number]) {
-  const parts: THREE.BufferGeometry[] = []
-  for (const f of piece.facets) {
-    const t = f.t || slice.thickness, M = matrix(f.M)
-    for (const polygon of f.rings) {
-      if (polygon[0]?.length < 3) continue
-      const g = new THREE.ExtrudeGeometry(shape(polygon), { depth: t, bevelEnabled: false })
-      g.translate(0, 0, -t / 2); g.applyMatrix4(M); parts.push(g)
-    }
+function facetGeometry(slice: Slice, f: Slice['pieces'][number]['facets'][number]) {
+  const t = f.t || slice.thickness, M = matrix(f.M), parts: THREE.BufferGeometry[] = []
+  for (const polygon of f.rings) {
+    if (polygon[0]?.length < 3) continue
+    const g = new THREE.ExtrudeGeometry(shape(polygon), { depth: t, bevelEnabled: false })
+    g.translate(0, 0, -t / 2); g.applyMatrix4(M); parts.push(g)
   }
-  if (!parts.length) return null
-  if (parts.length === 1) return parts[0]
-  const merged = mergeGeometries(parts); parts.forEach(g => g.dispose())
+  return merge(parts)
+}
+// the geometries as one; null for none. Each one given is used up
+function merge(gs: THREE.BufferGeometry[]) {
+  if (gs.length < 2) return gs[0] ?? null
+  const merged = mergeGeometries(gs); gs.forEach(g => g.dispose())
   return merged
+}
+function pieceGeometry(slice: Slice, piece: Slice['pieces'][number]) {
+  return merge(piece.facets.map(f => facetGeometry(slice, f)).filter(g => g !== null))
+}
+
+// A folded panel part way to flat (web/static/js/scene.js applyFold): every facet hangs from the facet it was unfolded
+// from and turns about the fold line between them by (1 - fold) of its angle, so at 0 the panel lies flat and at 1 it
+// is the model. A facet's parent comes before it, so one pass moves each one from its parent's place.
+function foldedGeometry(slice: Slice, piece: Slice['pieces'][number], fold: number) {
+  const D: THREE.Matrix4[] = [], out: THREE.BufferGeometry[] = []
+  piece.facets.forEach((f, i) => {
+    const h = f.hinge
+    D[i] = new THREE.Matrix4()
+    if (h && D[h[0]]) {
+      const [, px, py, pz, ax, ay, az, angle] = h
+      D[i].copy(D[h[0]]).multiply(new THREE.Matrix4().makeTranslation(px, py, pz))
+        .multiply(new THREE.Matrix4().makeRotationAxis(new THREE.Vector3(ax, ay, az), (1 - fold) * angle))
+        .multiply(new THREE.Matrix4().makeTranslation(-px, -py, -pz))
+    }
+    const g = facetGeometry(slice, f)
+    if (g) out.push(g.applyMatrix4(D[i]))
+  })
+  return merge(out)
 }
 
 type Part = { key: string; slice: string; geometry: THREE.BufferGeometry; group: string; bad: boolean; i: number; origin: THREE.Vector3 }
@@ -95,20 +118,33 @@ function Parts({ plan, lit, handlers, moved, look }: { plan: Plan; lit: string |
   }, [moved, plan])
   useEffect(() => { for (const t of [STRIPES, ACROSS]) t.repeat.setScalar(20 / Math.max(...plan.bbox)) }, [plan])   // about 20 stripes across the model
   // each part pulled out along the line from the middle through its own plane's origin, as far as `explode` says
+  // folded panels part way to flat: their geometry made again for the slider's value, the folded one at 1
+  const folding = useMemo(() => {
+    if (look.fold >= 1) return null
+    const out = new Map<string, THREE.BufferGeometry>()
+    for (const s of plan.slices) for (const pc of s.pieces) {
+      if (!pc.facets.some(f => f.hinge)) continue
+      const g = foldedGeometry(s, pc, look.fold)
+      if (g) { g.computeBoundingBox(); out.set(`${s.label}/${pc.label}`, g) }
+    }
+    return out
+  }, [plan, look.fold])
+  useEffect(() => () => folding?.forEach(g => g.dispose()), [folding])
+  const geometryOf = (p: Part) => folding?.get(p.key) ?? p.geometry
   const at = (p: Part) => (p.i < 0 ? new THREE.Vector3() : p.origin.clone().multiplyScalar(look.explode - 1))
   const cut = look.section.pct > 0
   useLayoutEffect(() => {                               // the section plane, over the parts as they stand: before the frame is drawn
     if (!cut) return
     const box = new THREE.Box3()
-    for (const p of parts) if (p.i >= 0) box.union(p.geometry.boundingBox!.clone().translate(at(p)))
+    for (const p of parts) if (p.i >= 0) box.union(geometryOf(p).boundingBox!.clone().translate(at(p)))
     const k = look.section.axis, max = box.max.getComponent(k)
     SECTION.normal.set(0, 0, 0).setComponent(k, -1)
     SECTION.constant = max - (max - box.min.getComponent(k)) * look.section.pct / 100
-  }, [parts, look, cut]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [parts, look, cut, folding]) // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <group {...handlers}>
       {parts.map(p => (
-        <mesh key={p.key} geometry={p.geometry} userData={{ slice: p.slice }} position={at(p)}
+        <mesh key={p.key} geometry={geometryOf(p)} userData={{ slice: p.slice }} position={at(p)}
           visible={look.steps === null || p.i < look.steps}
           matrixAutoUpdate={!(shift && p.slice === moved?.label)} matrix={shift && p.slice === moved?.label ? shift : undefined}>
           <meshStandardMaterial color={p.bad ? BAD : COLORS[p.group] ?? 0xaaaaaa} roughness={0.7} metalness={0.05}
@@ -117,7 +153,7 @@ function Parts({ plan, lit, handlers, moved, look }: { plan: Plan; lit: string |
             map={p.bad ? null : p.group === 'Z' ? ACROSS : STRIPED.includes(p.group) ? STRIPES : null}
             polygonOffset={p.bad} polygonOffsetFactor={1} polygonOffsetUnits={1} />
           {/* a part with errors is red and netted: red alone is lost on a colour-blind eye */}
-          {p.bad && <mesh geometry={p.geometry} raycast={() => null}><meshBasicMaterial color={0x111111} wireframe /></mesh>}
+          {p.bad && <mesh geometry={geometryOf(p)} raycast={() => null}><meshBasicMaterial color={0x111111} wireframe /></mesh>}
         </mesh>
       ))}
     </group>
@@ -324,7 +360,7 @@ export const Viewer3D = memo(function Viewer3D({ plan, model, showModel, tool, e
       <Bounds margin={1.2} maxDuration={matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 0.4}>
         <Fit what={`${id}|${shown}`} />
         {plan && <Scene plan={plan} tool={live} edits={edits} look={look ?? LOOK} />}
-        {model && showModel && <Suspense fallback={null}><Ghost url={model} clip={plan?.clip} onLoad={setLoaded} /></Suspense>}
+        {model && showModel && (look?.fold ?? 1) >= 1 && <Suspense fallback={null}><Ghost url={model} clip={plan?.clip} onLoad={setLoaded} /></Suspense>}
       </Bounds>
       <OrbitControls makeDefault enableDamping zoomToCursor mouseButtons={buttons} />
       <GizmoHelper alignment="top-right" margin={[64, 64]}>

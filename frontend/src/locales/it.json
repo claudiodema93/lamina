@@ -204,6 +204,8 @@
     "off": "no",
     "steps": "Passi",
     "stepsHelp": "I pezzi uno alla volta, nell'ordine in cui si montano.",
-    "reset": "Ripristina"
+    "reset": "Ripristina",
+    "fold": "Piega",
+    "foldHelp": "Dal foglio piatto (0 %) al pannello piegato (100 %), ogni faccia che gira attorno alla sua linea di piega. Solo la vista."
   }
 }

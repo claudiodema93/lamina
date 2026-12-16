@@ -1,4 +1,4 @@
-import { Expand, ListOrdered, RotateCcw, SquareSplitVertical } from 'lucide-react'
+import { Expand, FoldVertical, ListOrdered, RotateCcw, SquareSplitVertical } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
 import { Slider } from '@/components/ui/slider'
@@ -13,6 +13,7 @@ export function ViewBar({ plan, look, setLook }: { plan: Plan; look: Look; setLo
   const { t } = useTranslation()
   const order = plan.slices.filter(s => s.group !== 'B').flatMap(s => s.pieces.map(p => p.label))   // as the 3D view numbers them
   const n = order.length, k = look.steps ?? n
+  const folds = plan.slices.some(s => s.pieces.some(p => p.facets.some(f => f.hinge)))   // folded panels: they can be shown flat
   const label = (text: string, icon: React.ReactNode, tip: string) => (
     <Tooltip>
       <TooltipTrigger asChild><span className="flex cursor-help items-center gap-1.5 text-xs font-medium whitespace-nowrap">{icon}{text}</span></TooltipTrigger>
@@ -44,6 +45,14 @@ export function ViewBar({ plan, look, setLook }: { plan: Plan; look: Look; setLo
           {k}/{n}{k > 0 && k < n ? ` · ${order[k - 1]}` : ''}
         </span>
       </div>
+      {folds && (
+        <div className="flex items-center gap-2">
+          {label(t('look.fold'), <FoldVertical className="size-3.5" aria-hidden />, t('look.foldHelp'))}
+          <Slider className="w-28" min={0} max={100} step={1} value={[Math.round(look.fold * 100)]} aria-label={t('look.fold')}
+            onValueChange={([v]) => setLook({ ...look, fold: v / 100 })} />
+          <span className="w-9 text-right font-mono text-xs tabular-nums text-muted-foreground">{Math.round(look.fold * 100)}%</span>
+        </div>
+      )}
       <Button variant="ghost" size="sm" className="h-7 cursor-pointer" disabled={JSON.stringify(look) === JSON.stringify(LOOK)} onClick={() => setLook(LOOK)}>
         <RotateCcw aria-hidden />{t('look.reset')}
       </Button>

@@ -204,6 +204,8 @@
     "off": "off",
     "steps": "Steps",
     "stepsHelp": "The parts one at a time, in the order they are put together.",
-    "reset": "Back"
+    "reset": "Back",
+    "fold": "Fold",
+    "foldHelp": "From the flat sheet (0 %) to the panel folded up (100 %), each face turning about its fold line. The view only."
   }
 }

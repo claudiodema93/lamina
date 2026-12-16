@@ -147,7 +147,7 @@ export default function App() {
         values={values} set={setOne} />
       <ModelDialog open={choosing} examples={examples} presets={presets} modes={modes} source={source}
         onExample={pickExample} onFile={f => setSource({ file: f })}
-        onOpenChange={o => { setChoosing(o); if (!o && !source) pickExample('bunny') }} />
+        onOpenChange={setChoosing} onDismiss={() => { if (!source) pickExample('bunny') }} />
       <SidebarInset className="min-w-0">
         <header className="flex h-14 shrink-0 items-center gap-2 border-b px-3">
           <Tooltip>
