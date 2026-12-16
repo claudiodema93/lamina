@@ -22,7 +22,7 @@ import { SidebarInset, SidebarProvider, SidebarTrigger } from '@/components/ui/s
 import { Toggle } from '@/components/ui/toggle'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { LANGUAGES, sentence, setLanguage, ui, type Language } from '@/i18n'
-import type { Plan } from '@/lib/plan'
+import type { Plan, Pt } from '@/lib/plan'
 import { cn } from '@/lib/utils'
 
 // three.js is most of the page's weight: the 3D view and its tools come in their own file, after the page shows
@@ -188,7 +188,7 @@ export default function App() {
                 <DrawerTitle>{t('sheets')}{plan ? ` (${plan.sheets})` : ''}</DrawerTitle>
                 <DrawerDescription className="line-clamp-2" title={ui(`${modeName}.legend`)}>{ui(`${modeName}.legend`)}</DrawerDescription>
               </DrawerHeader>
-              <div className="overflow-y-auto px-4 pb-4">{result && <SheetViewer sheets={result.sheets} />}</div>
+              <div className="overflow-y-auto px-4 pb-4">{result && <SheetViewer sheets={result.sheets} folded={plan?.edges3d ? { plan, seams: (values.seams as Pt[][] | undefined) ?? [], onSeams: s => setOne('seams', s) } : undefined} />}</div>
             </DrawerContent>
           </Drawer>
 

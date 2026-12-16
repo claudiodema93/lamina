@@ -207,5 +207,7 @@
     "reset": "Back",
     "fold": "Fold",
     "foldHelp": "From the flat sheet (0 %) to the panel folded up (100 %), each face turning about its fold line. The view only."
-  }
+  },
+  "sheetSeams": "Seams",
+  "sheetSeamsHelp": "Click an edge of a panel to make it a seam, or click one of yours to give it back"
 }

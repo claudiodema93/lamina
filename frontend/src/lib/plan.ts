@@ -6,7 +6,8 @@ export type Pt = [number, number, number]
 export type Ring = [number, number][]
 // hinge: [parent facet, point x, y, z, axis x, y, z, angle] — how a folded panel unfolds (lamina/core/modes/folded.py)
 export type Facet = { M: number[][]; rings: Ring[][]; t?: number; hinge?: number[] | null }
-export type Piece = { label: string; facets: Facet[] }
+// place: [sheet, …] where it is nested; edges: a folded panel's edges on its sheet, [k, x0, y0, x1, y1], k as in edges3d
+export type Piece = { label: string; facets: Facet[]; place?: number[] | null; edges?: [number, number, number, number, number][] }
 // the changes that fix a message, one click each: `set` is merged into the settings (App applyFix)
 export type Fix = { error: string; options: { title: string; set: Record<string, unknown>; note?: string }[] }
 export type Slice = {
@@ -54,14 +55,7 @@ export function sliceCentre(s: Slice): Pt {
   return round(C.addScaledVector(n, -C.clone().sub(o).dot(n)))   // onto the plane
 }
 
-// A seam is kept by its two ends, either way round.
-export const sameEnds = (l: Pt[], e: Edge) => {
-  const near = (p: number[], q: number[]) => Math.max(...p.map((v, i) => Math.abs(v - q[i]))) < 0.05
-  return (near(l[0], e[2]) && near(l[1], e[3])) || (near(l[0], e[3]) && near(l[1], e[2]))
-}
-// What an edge is now: the user's seams are what the form holds, so one just put shows at once, before the re-slice.
-export const edgeKind = (e: Edge, seams: Pt[][]): EdgeKind =>
-  seams.some(l => sameEnds(l, e)) ? 'chosen' : e[1] === 'chosen' ? 'seam' : e[1]
+export { edgeKind, sameEnds } from './edges.ts'
 
 // Faces in the model file's coordinates (what `removed` and `merged` hold), and back.
 export const toFile = (plan: Plan, tris: THREE.Triangle[]) => {

@@ -5,9 +5,11 @@ import { useTranslation } from 'react-i18next'
 import * as THREE from 'three'
 import { STLLoader } from 'three/addons/loaders/STLLoader.js'
 import { mergeGeometries, toCreasedNormals } from 'three/addons/utils/BufferGeometryUtils.js'
+import { EDGE } from '@/lib/edges'
 import { edgeKind, faceTriangles, fromFile, matrix, vec, type Edge, type Plan, type Pt, type Slice } from '@/lib/plan'
 
 export type Tool = 'select' | 'seams' | 'faces'
+export { EDGE }
 // How the parts are looked at, never what is cut: pulled apart from the middle (explode, 1 = in place), cut open by a
 // plane square to an axis (section, 0 = off, 100 = all of it gone), and only the first `steps` parts of the build
 // order (null = all of them); folded panels from flat (fold 0) to folded (1). The original page's view bar (js/scene.js applyExplode, applySection).
@@ -20,8 +22,6 @@ const SECTION = new THREE.Plane()   // one plane for every part's material: move
 const COLORS: Record<string, number> = { X: 0xd9a760, Y: 0x7fb0d9, Z: 0xcc79a7, S: 0xd9c080, R: 0x8fd08f, C: 0x0072b2, F: 0xc9a0e0, J: 0xf0c060, P: 0x9a9a9a, B: 0x4fd1ff, W: 0x0072b2 }
 const STRIPED = 'CYJZ'
 const BAD = 0xff5555
-// edges and faces: Okabe-Ito colours, and the line's style says the same (thin, dashed, thick, hatched)
-export const EDGE = { fold: '#c9cad0', seam: '#E69F00', chosen: '#56B4E9', hover: '#F0E442' }
 
 const stripes = (turn: number) => {
   const c = document.createElement('canvas'); c.width = c.height = 16

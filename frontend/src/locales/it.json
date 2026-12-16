@@ -207,5 +207,7 @@
     "reset": "Ripristina",
     "fold": "Piega",
     "foldHelp": "Dal foglio piatto (0 %) al pannello piegato (100 %), ogni faccia che gira attorno alla sua linea di piega. Solo la vista."
-  }
+  },
+  "sheetSeams": "Giunzioni",
+  "sheetSeamsHelp": "Clicca uno spigolo di un pannello per farne una giunzione, o una tua per restituirla"
 }
