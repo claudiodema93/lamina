@@ -90,5 +90,7 @@
     "vase_rings": "Vaso ad anelli",
     "wavy_torus": "Toro ondulato",
     "wedge": "Cuneo"
-  }
+  },
+  "view3d": "Vista 3D",
+  "showModel": "Mostra il modello"
 }

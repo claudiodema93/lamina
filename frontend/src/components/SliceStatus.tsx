@@ -5,7 +5,9 @@ import { useTranslation } from 'react-i18next'
 import { CLIENT } from '@/api/client'
 import { Progress } from '@/components/ui/progress'
 
-type Stage = { progress: string; frac: number }
+// model, parts: where the slice's preview mesh and its parts before nesting are, once written (the parts are a plan
+// with `partial`: true)
+export type Stage = { progress: string; frac: number; model?: string | null; parts?: string | null }
 
 // The server's stage, "sectioning · 12 of 34 · pass 2 of 3, holding the parts that float", in the page's language:
 // the stage by name, the counts after it by their shape. Something it does not know stays as the server said it.
@@ -22,11 +24,11 @@ export function stageText(text: string, t: TFunction) {
 
 // What the slice under way is doing. A server is asked every half second; the browser build's worker posts its stages
 // as `lamina-progress` events (static/browser.js), so both say the same.
-function useStage(busy: boolean) {
+export function useStage(busy: boolean) {
   const [stage, setStage] = useState<Stage | null>(null)
   useEffect(() => {
     if (!busy) { setStage(null); return }
-    const take = (d: Partial<Stage> | null) => d && typeof d.frac === 'number' && setStage({ progress: d.progress ?? '', frac: d.frac })
+    const take = (d: Partial<Stage> | null) => d && typeof d.frac === 'number' && setStage({ progress: d.progress ?? '', frac: d.frac, model: d.model, parts: d.parts })
     const onEvent = (e: Event) => take((e as CustomEvent).detail)
     window.addEventListener('lamina-progress', onEvent)
     const timer = setInterval(() => fetch(`api/progress?client=${CLIENT}`).then(r => (r.ok ? r.json() : null)).then(take).catch(() => {}), 500)
@@ -35,9 +37,8 @@ function useStage(busy: boolean) {
   return stage
 }
 
-export function SliceStatus({ busy, done }: { busy: boolean; done: string }) {
+export function SliceStatus({ busy, stage, done }: { busy: boolean; stage: Stage | null; done: string }) {
   const { t } = useTranslation()
-  const stage = useStage(busy)
   return (
     <div className="grid gap-1.5" role="status" aria-busy={busy}>
       <p className="flex min-h-5 items-center gap-2 text-muted-foreground">

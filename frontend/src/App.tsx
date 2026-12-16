@@ -1,10 +1,11 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
-import { CircleX, Download, Info, TriangleAlert, Upload } from 'lucide-react'
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
+import { Box, CircleX, Download, Info, Layers, TriangleAlert, Upload } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { api, CLIENT, detail, type Mode, type Param, type Preset, type SliceResult } from '@/api/client'
 import { ParamField } from '@/components/ParamField'
 import { SheetViewer } from '@/components/SheetViewer'
-import { SliceStatus } from '@/components/SliceStatus'
+import { SliceStatus, useStage } from '@/components/SliceStatus'
+import type { Plan3D } from '@/components/Viewer3D'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
@@ -12,6 +13,9 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Switch } from '@/components/ui/switch'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { LANGUAGES, sentence, setLanguage, ui, type Language } from '@/i18n'
+
+// three.js is most of the page's weight: it comes in its own file, after the page shows
+const Viewer3D = lazy(() => import('@/components/Viewer3D').then(m => ({ default: m.Viewer3D })))
 
 const GROUPS = ['technique', 'model', 'slices', 'sheet', 'fit', 'checks'] as const
 type Values = Record<string, unknown>
@@ -36,9 +40,21 @@ export default function App() {
   const [values, setValues] = useState<Values>({})     // the settings changed from their defaults
   const [source, setSource] = useState<Source>({ example: 'bunny' })
   const [all, setAll] = useState(false)
+  const [ghost, setGhost] = useState(true)          // the model, see-through behind the parts
   const [result, setResult] = useState<SliceResult | null>(null)
   const [state, setState] = useState<{ busy: boolean; error?: string }>({ busy: false })
   const seq = useRef(0)
+  const stage = useStage(state.busy)
+  // what the slice under way has finished with, before the rest of it: its model, then its parts before nesting
+  const [early, setEarly] = useState<{ model?: string; plan?: Plan3D }>({})
+  useEffect(() => { if (!state.busy) setEarly({}) }, [state.busy])
+  useEffect(() => { if (stage?.model) setEarly(e => (e.model === stage.model ? e : { ...e, model: stage.model! })) }, [stage?.model])
+  useEffect(() => {
+    const url = stage?.parts, my = seq.current
+    if (!url) return
+    fetch(url).then(r => (r.ok ? r.json() : null)).then(p => { if (p && my === seq.current) setEarly(e => ({ ...e, plan: p })) }).catch(() => {})
+      .finally(() => { if (url.startsWith('blob:')) URL.revokeObjectURL(url) })   // the browser build hands the parts over as a blob
+  }, [stage?.parts])
 
   useEffect(() => {
     api.GET('/api/modes').then(r => r.data && setModes(r.data))
@@ -150,27 +166,44 @@ export default function App() {
             {GROUPS.map(g => <TabsContent key={g} value={g} className="grid gap-4 pt-2">{fields(g)}</TabsContent>)}
           </Tabs>
         </aside>
-        <main className="grid content-start gap-4 overflow-y-auto p-4">
-          <SliceStatus busy={state.busy} done={state.error || !plan ? '' : t('ready', {
-            parts: t('nParts', { count: plan.counts.parts }), sheets: t('nSheets', { count: plan.sheets }), took: result!.took })} />
-          {state.error && <Alert variant="destructive"><CircleX aria-hidden /><AlertTitle>{t('failed', { detail: state.error })}</AlertTitle></Alert>}
-          {plan && (['errors', 'warnings', 'notes'] as const).filter(k => plan[k].length).map(k => (
-            <Alert key={k} variant={k === 'errors' ? 'destructive' : 'default'} className={k === 'warnings' ? 'text-warning *:data-[slot=alert-description]:text-foreground' : ''}>
-              {k === 'errors' ? <CircleX aria-hidden /> : k === 'warnings' ? <TriangleAlert aria-hidden /> : <Info aria-hidden />}
-              <AlertTitle>{t(k)} ({plan[k].length})</AlertTitle>
-              <AlertDescription><ul className="list-disc pl-4">{plan[k].map(x => <li key={x}>{said(x)}</li>)}</ul></AlertDescription>
-            </Alert>
-          ))}
-          {result && (
-            <>
-              <div className="flex items-center gap-4">
-                <h2 className="font-semibold">{t('sheets')}</h2>
-                <Button asChild size="sm"><a href={`api/job/${CLIENT}/${result.job}/export?fmt=svg,dxf`} download><Download aria-hidden /> {t('download')}</a></Button>
+        <main className="flex min-h-0 flex-col gap-3 p-4">
+          <div className="flex items-start gap-4">
+            <div className="flex-1">
+              <SliceStatus busy={state.busy} stage={stage} done={state.error || !plan ? '' : t('ready', {
+                parts: t('nParts', { count: plan.counts.parts }), sheets: t('nSheets', { count: plan.sheets }), took: result!.took })} />
+            </div>
+            {result && <Button asChild size="sm"><a href={`api/job/${CLIENT}/${result.job}/export?fmt=svg,dxf`} download><Download aria-hidden /> {t('download')}</a></Button>}
+          </div>
+          <div className="grid max-h-48 shrink-0 gap-2 overflow-y-auto">
+            {state.error && <Alert variant="destructive"><CircleX aria-hidden /><AlertTitle>{t('failed', { detail: state.error })}</AlertTitle></Alert>}
+            {plan && (['errors', 'warnings', 'notes'] as const).filter(k => plan[k].length).map(k => (
+              <Alert key={k} variant={k === 'errors' ? 'destructive' : 'default'} className={k === 'warnings' ? 'text-warning *:data-[slot=alert-description]:text-foreground' : ''}>
+                {k === 'errors' ? <CircleX aria-hidden /> : k === 'warnings' ? <TriangleAlert aria-hidden /> : <Info aria-hidden />}
+                <AlertTitle>{t(k)} ({plan[k].length})</AlertTitle>
+                <AlertDescription><ul className="list-disc pl-4">{plan[k].map(x => <li key={x}>{said(x)}</li>)}</ul></AlertDescription>
+              </Alert>
+            ))}
+          </div>
+          {/* both stay mounted: the 3D view keeps its camera while the sheets are looked at */}
+          <Tabs defaultValue="3d" className="min-h-0 flex-1">
+            <div className="flex items-center gap-4">
+              <TabsList>
+                <TabsTrigger value="3d" className="data-[state=active]:bg-accent!"><Box aria-hidden /> {t('view3d')}</TabsTrigger>
+                <TabsTrigger value="sheets" className="data-[state=active]:bg-accent!"><Layers aria-hidden /> {t('sheets')}{plan ? ` (${plan.sheets})` : ''}</TabsTrigger>
+              </TabsList>
+              <div className="ml-auto flex items-center gap-2">
+                <Switch id="ghost" checked={ghost} onCheckedChange={setGhost} />
+                <Label htmlFor="ghost">{t('showModel')}</Label>
               </div>
-              <SheetViewer sheets={result.sheets} />
+            </div>
+            <TabsContent value="3d" forceMount className="min-h-0 overflow-hidden rounded-md border data-[state=inactive]:hidden">
+              <Suspense fallback={null}><Viewer3D plan={early.plan ?? (result?.plan as unknown as Plan3D) ?? null} model={early.model ?? result?.model} showModel={ghost} /></Suspense>
+            </TabsContent>
+            <TabsContent value="sheets" forceMount className="grid min-h-0 content-start gap-3 overflow-y-auto data-[state=inactive]:hidden">
+              {result && <SheetViewer sheets={result.sheets} />}
               <p className="text-xs text-muted-foreground">{ui(`${modeName}.legend`)}</p>
-            </>
-          )}
+            </TabsContent>
+          </Tabs>
         </main>
       </div>
     </div>

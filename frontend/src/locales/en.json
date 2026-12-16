@@ -90,5 +90,7 @@
     "vase_rings": "Ring vase",
     "wavy_torus": "Wavy torus",
     "wedge": "Wedge"
-  }
+  },
+  "view3d": "3D view",
+  "showModel": "Show the model"
 }
