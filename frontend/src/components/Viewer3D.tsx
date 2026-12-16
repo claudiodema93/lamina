@@ -22,7 +22,7 @@ const SECTION = new THREE.Plane()   // one plane for every part's material: move
 
 // a family's colour (the old page's, js/catalog.js); the families in STRIPED are striped too, so two families differ
 // by pattern and not by colour alone
-const COLORS: Record<string, number> = { X: 0xd9a760, Y: 0x7fb0d9, Z: 0xcc79a7, S: 0xd9c080, R: 0x8fd08f, C: 0x0072b2, F: 0xc9a0e0, J: 0xf0c060, P: 0x9a9a9a, B: 0x4fd1ff, W: 0x0072b2 }
+export const COLORS: Record<string, number> = { X: 0xd9a760, Y: 0x7fb0d9, Z: 0xcc79a7, S: 0xd9c080, R: 0x8fd08f, C: 0x0072b2, F: 0xc9a0e0, J: 0xf0c060, P: 0x9a9a9a, B: 0x4fd1ff, W: 0x0072b2 }
 const STRIPED = 'CYJZ'
 const BAD = 0xff5555
 
@@ -64,7 +64,7 @@ function merge(gs: THREE.BufferGeometry[]) {
   const merged = mergeGeometries(gs); gs.forEach(g => g.dispose())
   return merged
 }
-function pieceGeometry(slice: Slice, piece: Slice['pieces'][number]) {
+export function pieceGeometry(slice: Slice, piece: Slice['pieces'][number]) {
   return merge(piece.facets.map(f => facetGeometry(slice, f)).filter(g => g !== null))
 }
 

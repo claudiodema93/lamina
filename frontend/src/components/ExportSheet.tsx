@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
-import { CircleAlert, Download, FileDown, Info } from 'lucide-react'
+import { BookOpen, CircleAlert, Download, FileDown, Info, LoaderCircle } from 'lucide-react'
 import { CLIENT } from '@/api/client'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -22,10 +22,14 @@ type Plan = ExportPlan & {
   bbox: number[]; counts: { parts: number; slices?: number; errors: number; warnings: number }; params: S; coverage?: number
   fit_test?: boolean; standoffs?: { items: unknown[] }; sheet_stock?: string[]
 }
-type Props = { open: boolean; onOpenChange: (o: boolean) => void; plan: Plan; job: string; s: S; mode: string; legend: string; onShowErrors: () => void }
+// guide: what the assembly guide names, beside the plan: the technique, the project, whether the technique engraves slot marks
+type Props = { open: boolean; onOpenChange: (o: boolean) => void; plan: Plan; job: string; s: S; mode: string; legend: string; onShowErrors: () => void
+  guide: { tech: string; title: string; slotMarks: boolean } }
 
-export function ExportSheet({ open, onOpenChange, plan, job, s, mode, legend, onShowErrors }: Props) {
-  const { t } = useTranslation(), u = useUnit(), m = mine()
+export function ExportSheet({ open, onOpenChange, plan, job, s, mode, legend, onShowErrors, guide }: Props) {
+  const [building, setBuilding] = useState(false)
+  const [guideErr, setGuideErr] = useState('')
+  const { t, i18n } = useTranslation(), u = useUnit(), m = mine()
   const len = (mm: number) => `${inU(mm, u)} ${u}`
   const [labels, setLabels] = useState(true), [key, setKey] = useState(true), [grouped, setGrouped] = useState(true)
   const [step, setStep] = useState(0.1)
@@ -162,6 +166,17 @@ export function ExportSheet({ open, onOpenChange, plan, job, s, mode, legend, on
           </Step>
 
           <Step n={fit ? 3 : 2} title={t('export.build.title')} help={t('export.build.help')}>
+            <div className="grid gap-1">
+              <Button variant="default" size="sm" className="h-auto min-h-8 cursor-pointer justify-start py-1.5 text-left whitespace-normal" disabled={building}
+                onClick={async () => {
+                  setBuilding(true); setGuideErr('')
+                  try { const { openGuide } = await import('@/lib/guide'); await openGuide({ plan: plan as never, mode, ...guide, printed, len: mm => `${+inU(mm, u).toFixed(u === 'mm' ? 1 : 2)} ${u}`, t, lang: i18n.language }) }
+                  catch (e) { setGuideErr(t('guide.failed', { why: (e as Error).message })) } finally { setBuilding(false) }
+                }}>
+                {building ? <LoaderCircle className="animate-spin" /> : <BookOpen />}{building ? t('guide.building') : t('guide.button')}
+              </Button>
+              <p className={guideErr ? 'text-xs text-destructive' : 'text-xs text-muted-foreground'} role={guideErr ? 'alert' : undefined}>{guideErr || t('guide.use')}</p>
+            </div>
             <File href={`${base}/key?units=${u}`}>{t('export.build.key', { what: t(nso ? 'export.build.standoff' : w.rods.n ? (printed ? 'export.build.pin' : 'export.build.dowel') : 'export.build.part') })}</File>
             {!printed && <>
               <File href={`${base}/proto?${pq}`} use={t('export.build.protoUse')}>{t('export.build.proto')}</File>

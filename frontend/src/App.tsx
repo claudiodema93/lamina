@@ -298,7 +298,8 @@ export default function App() {
 
           <Button size="sm" className="cursor-pointer" disabled={!result || !plan} onClick={() => setExporting(true)}><Download aria-hidden /> {t('download')}</Button>
           {plan && result && mode && <ExportSheet open={exporting} onOpenChange={setExporting} plan={plan as never} job={result.job} mode={modeName}
-            s={full} legend={ui(`${modeName}.legend`)} onShowErrors={() => { setExporting(false); setReading(true) }} />}
+            s={full} legend={ui(`${modeName}.legend`)} onShowErrors={() => { setExporting(false); setReading(true) }}
+            guide={{ tech: ui(`${modeName}.title`, mode.title), title: project.name || modelName || 'Lamina', slotMarks: mode.common.some(p => p.name === 'slot_marks') }} />}
 
           <Tooltip>
             <TooltipTrigger asChild>
