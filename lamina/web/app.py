@@ -143,7 +143,10 @@ async def serving(_app):
 # The answers' models (lamina/web/schema.py) are what openapi.json says. Every error answers {detail}: HTTPException's
 # own shape, and the two handlers below give the rest the same. Where a model has optional fields, one the endpoint
 # left out stays out (response_model_exclude_unset), as the browser build answers it
-ERRORS: dict[int | str, dict[str, Any]] = {code: {"model": S.ApiError} for code in (400, 403, 404, 409, 412, 413, 422, 500)}
+# Said here, not taken from http.HTTPStatus, whose phrases for 413 and 422 changed in Python 3.13.
+ERRORS: dict[int | str, dict[str, Any]] = {code: {"model": S.ApiError, "description": what} for code, what in {
+    400: "Bad Request", 403: "Forbidden", 404: "Not Found", 409: "Conflict", 412: "Precondition Failed",
+    413: "Content Too Large", 422: "Unprocessable Content", 500: "Internal Server Error"}.items()}
 app = FastAPI(title="Lamina", lifespan=serving, responses=ERRORS)
 
 
