@@ -11,7 +11,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip
 import { ui } from '@/i18n'
 import { cn } from '@/lib/utils'
 
-export const ACCEPT = '.stl,.obj,.3mf,.ply,.off,.glb,.gltf,.step,.stp,.brep'
+export const ACCEPT = '.stl,.obj,.3mf,.ply,.off,.glb,.gltf,.step,.stp,.brep,.json'   // .lamina.json: a project, opened whole
 
 type Props = {
   open: boolean; onOpenChange: (open: boolean) => void

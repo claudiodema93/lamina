@@ -1,4 +1,4 @@
-import { CircleX, Download, Eye, EyeOff, Layers, MessageSquareText, Redo2, Undo2 } from 'lucide-react'
+import { CircleAlert, CircleX, Download, Eye, EyeOff, Layers, MessageSquareText, Redo2, Undo2, X } from 'lucide-react'
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { api, CLIENT, detail, type Mode, type Preset, type SliceResult } from '@/api/client'
@@ -22,6 +22,8 @@ import { SidebarInset, SidebarProvider, SidebarTrigger } from '@/components/ui/s
 import { Toggle } from '@/components/ui/toggle'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { ThemeMenu } from '@/components/ThemeMenu'
+import { ProjectMenu } from '@/components/ProjectMenu'
+import { fileName, fromB64, nameOf, nextFree, type ProjectFile, revOf, stateOf, toB64, valuesOf } from '@/lib/project'
 import { LANGUAGES, sentence, setLanguage, ui, type Language } from '@/i18n'
 import type { Plan, Pt } from '@/lib/plan'
 import { cn } from '@/lib/utils'
@@ -40,6 +42,10 @@ export default function App() {
   const [values, setValues] = useState<Values>({})     // the settings changed from their defaults
   const [source, setSource] = useState<Source | null>(null)   // none until the model dialog, open at the start, names one
   const [choosing, setChoosing] = useState(true)
+  const [project, setProject] = useState({ name: '', rev: '1.0' })   // the project in hand (ProjectMenu)
+  const [version, setVersion] = useState(4)                          // the project file's layout, as the server writes it
+  const [problem, setProblem] = useState('')                         // what went wrong opening a project
+  const memo = useRef<Record<string, Values>>({})                    // each technique's settings as they were left
   const [hist, setHist] = useState(empty<Step>)
   const model = source && ('example' in source ? source.example : source.file)
   useEffect(() => { setHist(empty<Step>()) }, [model])   // another model: its steps start over
@@ -63,6 +69,7 @@ export default function App() {
     api.GET('/api/modes').then(r => r.data && setModes(r.data))
     api.GET('/api/examples').then(r => r.data && setExamples(r.data as string[]))
     api.GET('/api/presets').then(r => r.data && setPresets(r.data as Record<string, Preset>))
+    fetch('api/project').then(r => r.json()).then(j => j?.version && setVersion(j.version)).catch(() => {})
   }, [])
 
   const mode = modes.find(m => m.name === modeName)
@@ -101,7 +108,42 @@ export default function App() {
     if (preset) { setModeName(preset.mode); setValues(preset.params as Values) } else setValues({})
     setSource({ example: name })
   }
-  const pickMode = (name: string) => { setModeName(name); setValues({}) }
+  // another technique: what this one had is kept for coming back to it, what that one had comes back
+  // the settings every technique shares (sheet, machine, units…) stay as they are
+  const pickMode = (name: string) => {
+    const own = new Set(mode?.params.map(p => p.name)), kept = Object.entries(values)
+    memo.current[modeName] = Object.fromEntries(kept.filter(([k]) => own.has(k)))
+    setModeName(name); setValues({ ...Object.fromEntries(kept.filter(([k]) => !own.has(k))), ...memo.current[name] })
+  }
+
+  // ---- the project file (lib/project.ts)
+  const modelName = source ? ('example' in source ? source.example : source.file.name.replace(/\.[^.]*$/, '')) : ''
+  const saveProject = async () => {
+    if (!mode || !source) return
+    const name = project.name || modelName || 'model'
+    const file: ProjectFile = { version, name, rev: project.rev, mode: mode.name, unit, state: stateOf(values, params, name, project.rev),
+      memo: { ...memo.current, [mode.name]: Object.fromEntries(mode.params.map(p => [p.name, p.name in values ? values[p.name] : p.default])) } }
+    if ('example' in source) file.example = source.example
+    else file.model = { name: source.file.name, b64: await toB64(source.file) }
+    const a = document.createElement('a')
+    a.href = URL.createObjectURL(new Blob([JSON.stringify(file)], { type: 'application/json' })); a.download = fileName(name, project.rev); a.click()
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000)
+  }
+  const openProject = async (f: File) => {
+    let s: Partial<ProjectFile>
+    try { s = JSON.parse(await f.text()) } catch { return setProblem(t('project.unreadable', { name: f.name })) }
+    const m = modes.find(x => x.name === (s.mode || 'interlocked'))
+    if (!m || !s.state) return setProblem(t('project.unreadable', { name: f.name }))
+    const all = [...m.params, ...m.common], next = valuesOf(s.state, all, s.version ?? 0)
+    if (s.unit && !('units' in next) && s.unit !== 'mm') next.units = s.unit
+    memo.current = Object.fromEntries(Object.entries(s.memo ?? {}).map(([k, v]) => {
+      const mm = modes.find(x => x.name === k); return [k, mm ? valuesOf(v, mm.params, s.version ?? 0) : v]
+    }))
+    setProblem(''); setProject({ name: nameOf(s), rev: revOf(s) }); setModeName(m.name); setValues(next); setResult(null)
+    if (s.model?.b64) setSource({ file: fromB64(s.model.b64, s.model.name) })
+    else if (s.example) setSource({ example: s.example })
+    else { setSource(null); setChoosing(true); setProblem(t('project.noModel', { name: s.missing_model || t('project.theModel') })) }
+  }
   const go = useCallback((move: typeof undo) => {
     const next = move(hist)
     if (next === hist || !next.now) return
@@ -147,7 +189,7 @@ export default function App() {
       <SettingsSidebar modes={modes} mode={mode} onMode={pickMode} source={source} plan={plan} onChoose={() => setChoosing(true)}
         values={values} set={setOne} />
       <ModelDialog open={choosing} examples={examples} presets={presets} modes={modes} source={source}
-        onExample={pickExample} onFile={f => setSource({ file: f })}
+        onExample={pickExample} onFile={f => (/\.json$/i.test(f.name) ? openProject(f) : setSource({ file: f }))}
         onOpenChange={setChoosing} onDismiss={() => { if (!source) pickExample('bunny') }} />
       <SidebarInset className="min-w-0">
         <header className="flex h-14 shrink-0 items-center gap-2 border-b px-3">
@@ -164,6 +206,9 @@ export default function App() {
               <TooltipContent>{t(k)} <kbd className="ml-1 opacity-70">{keys}</kbd></TooltipContent>
             </Tooltip>
           ))}
+          <ProjectMenu name={project.name} placeholder={modelName || t('project.untitled')} rev={project.rev} canSave={!!source && !!mode}
+            onName={name => setProject(p => ({ ...p, name }))} onBump={major => setProject(p => ({ ...p, rev: nextFree([], p.rev, major) }))}
+            onSave={saveProject} onOpen={openProject} />
           <div className="min-w-0 flex-1">
             <SliceStatus busy={state.busy} stage={stage} done={state.error || !plan ? '' : t('ready', {
               parts: t('nParts', { count: plan.counts.parts }), sheets: t('nSheets', { count: plan.sheets }), took: result!.took })} />
@@ -223,6 +268,12 @@ export default function App() {
         </header>
 
         <main className="relative min-h-0 flex-1">
+          {problem && (
+            <Alert className="absolute top-3 left-1/2 z-20 flex w-auto max-w-xl -translate-x-1/2 items-start shadow-lg">
+              <CircleAlert aria-hidden /><AlertTitle className="line-clamp-none">{problem}</AlertTitle>
+              <Button variant="ghost" size="icon-sm" className="-my-1 ml-auto cursor-pointer" aria-label={t('close')} onClick={() => setProblem('')}><X /></Button>
+            </Alert>
+          )}
           {state.error && (
             <Alert variant="destructive" className="absolute top-3 left-1/2 z-10 w-auto max-w-xl -translate-x-1/2 shadow-lg">
               <CircleX aria-hidden /><AlertTitle className="line-clamp-none">{t('failed', { detail: state.error })}</AlertTitle>

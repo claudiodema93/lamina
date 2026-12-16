@@ -258,5 +258,20 @@
     "light": "Light",
     "dark": "Dark",
     "system": "System"
+  },
+  "project": {
+    "menu": "Project",
+    "name": "Project name",
+    "untitled": "Untitled",
+    "rev": "Revision",
+    "minor": "+0.1 small change",
+    "major": "+1.0 big change",
+    "revHelp": "The revision goes into the file's name, so each one is kept beside the others.",
+    "save": "Save project (.lamina.json)",
+    "open": "Open project…",
+    "help": "A project file holds the technique, every setting and the model itself: open it here or drop it on the model chooser.",
+    "unreadable": "{{name}} is not a Lamina project file.",
+    "noModel": "This project was saved without its model: the settings are here, upload {{name}} again.",
+    "theModel": "the model"
   }
 }

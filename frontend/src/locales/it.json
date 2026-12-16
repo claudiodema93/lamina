@@ -258,5 +258,20 @@
     "light": "Chiaro",
     "dark": "Scuro",
     "system": "Sistema"
+  },
+  "project": {
+    "menu": "Progetto",
+    "name": "Nome del progetto",
+    "untitled": "Senza nome",
+    "rev": "Revisione",
+    "minor": "+0.1 piccola modifica",
+    "major": "+1.0 grande modifica",
+    "revHelp": "La revisione entra nel nome del file, così ognuna resta accanto alle altre.",
+    "save": "Salva progetto (.lamina.json)",
+    "open": "Apri progetto…",
+    "help": "Un file progetto contiene la tecnica, ogni impostazione e il modello stesso: aprilo da qui o trascinalo nella scelta del modello.",
+    "unreadable": "{{name}} non è un file progetto di Lamina.",
+    "noModel": "Questo progetto è stato salvato senza il modello: le impostazioni ci sono, carica di nuovo {{name}}.",
+    "theModel": "il modello"
   }
 }
