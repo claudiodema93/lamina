@@ -1,5 +1,5 @@
 import { Box, MousePointer2, RotateCcw, Scissors, Trash2, Triangle, X } from 'lucide-react'
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
+import { memo, useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { Param } from '@/api/client'
 import { Badge } from '@/components/ui/badge'
@@ -26,7 +26,7 @@ const typing = (e: KeyboardEvent) => e.target instanceof HTMLElement && e.target
 
 // The 3D view and what acts on it: the tools at its left, and the panel of the selected part or of the tool in hand
 // at its right. Its own chunk, with three.js: the page shows before it arrives.
-export default function Editor({ plan, model, showModel, mode, params, values, set, messages, selected, onSelect: setSelected }: Props) {
+function Editor({ plan, model, showModel, mode, params, values, set, messages, selected, onSelect: setSelected }: Props) {
   const { t } = useTranslation()
   const [tool, setTool] = useState<Tool>('select')
   const [faces, setFaces] = useState<Set<number>>(new Set())
@@ -275,3 +275,6 @@ function FacePanel({ plan, values, set, faces, setFaces, onDone }: {
     </Panel>
   )
 }
+
+// the page re-renders as a slice progresses and as dialogs open: the 3D view only when what it shows changes
+export default memo(Editor)

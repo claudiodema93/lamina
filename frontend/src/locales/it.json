@@ -155,5 +155,14 @@
     "map_other": "{{count}} pezzi con un valore loro · seleziona un pezzo nella vista 3D"
   },
   "clear": "Azzera",
-  "selectPart": "Seleziona questo pezzo"
+  "selectPart": "Seleziona questo pezzo",
+  "messagesHelp": "Cosa hanno trovato i controlli. Un tasto sotto un messaggio cambia le impostazioni per correggerlo; il nome di un pezzo lo seleziona nella vista 3D.",
+  "messagesKind": "Tipo di messaggio",
+  "allMessages": "Tutti",
+  "searchMessages": "Cerca nei messaggi o un pezzo…",
+  "groupSame": "Messaggi uguali insieme",
+  "noMatch": "Nessun messaggio corrisponde.",
+  "moreParts_one": "+{{count}} altro",
+  "moreParts_other": "+{{count}} altri",
+  "fewerParts": "meno"
 }

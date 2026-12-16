@@ -155,5 +155,14 @@
     "map_other": "{{count}} parts with a value of their own · select a part in the 3D view"
   },
   "clear": "Clear",
-  "selectPart": "Select this part"
+  "selectPart": "Select this part",
+  "messagesHelp": "What the checks found. A button under a message changes the settings to fix it; a part's name selects it in the 3D view.",
+  "messagesKind": "Kind of message",
+  "allMessages": "All",
+  "searchMessages": "Search the messages or a part…",
+  "groupSame": "Same message together",
+  "noMatch": "No message matches.",
+  "moreParts_one": "+{{count}} more",
+  "moreParts_other": "+{{count}} more",
+  "fewerParts": "fewer"
 }

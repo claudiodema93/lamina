@@ -20,7 +20,7 @@ export function SheetViewer({ sheets }: { sheets: string[] }) {
         {sheets.map((svg, i) => (
           <button key={i} type="button" onClick={() => { setOpen(i); setZoom(0) }} aria-label={t('open', { n: i + 1 })}
             className="rounded-md border bg-white transition-shadow hover:ring-2 hover:ring-ring focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none">
-            <img alt="" loading="lazy" className="w-full rounded-md" src={url(svg)} />
+            <img alt="" loading="lazy" decoding="async" className="w-full rounded-md" src={url(svg)} />
           </button>
         ))}
       </div>

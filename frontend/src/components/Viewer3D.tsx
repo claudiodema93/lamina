@@ -1,6 +1,6 @@
 import { Bounds, GizmoHelper, GizmoViewport, Line, OrbitControls, useBounds } from '@react-three/drei'
 import { Canvas, useLoader, useThree, type ThreeEvent } from '@react-three/fiber'
-import { Suspense, useEffect, useMemo, useRef, useState } from 'react'
+import { memo, Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import * as THREE from 'three'
 import { STLLoader } from 'three/addons/loaders/STLLoader.js'
@@ -267,7 +267,7 @@ function Scene({ plan, tool, edits }: { plan: Plan; tool: Tool; edits: Edits }) 
   )
 }
 
-export function Viewer3D({ plan, model, showModel, tool, edits }: {
+export const Viewer3D = memo(function Viewer3D({ plan, model, showModel, tool, edits }: {
   plan: Plan | null; model?: string; showModel: boolean; tool: Tool; edits: Edits
 }) {
   const { t } = useTranslation()
@@ -280,7 +280,7 @@ export function Viewer3D({ plan, model, showModel, tool, edits }: {
     ? { LEFT: THREE.MOUSE.ROTATE, MIDDLE: THREE.MOUSE.DOLLY, RIGHT: THREE.MOUSE.PAN }
     : { LEFT: -1 as THREE.MOUSE, MIDDLE: THREE.MOUSE.PAN, RIGHT: THREE.MOUSE.ROTATE }
   return (
-    <Canvas frameloop="demand" gl={{ antialias: true, localClippingEnabled: true }} aria-label={t('view3d')} role="img"
+    <Canvas frameloop="demand" resize={{ debounce: { scroll: 50, resize: 220 } }} dpr={[1, 2]} gl={{ antialias: true, localClippingEnabled: true }} aria-label={t('view3d')} role="img"
       camera={{ up: [0, 0, 1], position: [300, -400, 250], fov: 40, near: 1, far: 100000 }}
       onPointerMissed={e => { if (live === 'select' && e.button === 0) edits.onSelect(null) }}>
       <color attach="background" args={['#141517']} />
@@ -297,4 +297,4 @@ export function Viewer3D({ plan, model, showModel, tool, edits }: {
       </GizmoHelper>
     </Canvas>
   )
-}
+})

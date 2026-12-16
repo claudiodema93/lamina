@@ -1,15 +1,17 @@
-import { CircleX, Download, Eye, EyeOff, Info, Layers, MessageSquareText, TriangleAlert } from 'lucide-react'
+import { CircleX, Download, Eye, EyeOff, Layers, MessageSquareText } from 'lucide-react'
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { api, CLIENT, detail, type Mode, type Preset, type SliceResult } from '@/api/client'
 import { SettingsSidebar, type Source, type Values } from '@/components/SettingsSidebar'
+import { MessagesDialog } from '@/components/MessagesDialog'
+import { KINDS } from '@/lib/kinds'
+import { entries } from '@/lib/messages'
 import { SheetViewer } from '@/components/SheetViewer'
 import { SliceStatus, useStage } from '@/components/SliceStatus'
 import { Alert, AlertTitle } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Drawer, DrawerContent, DrawerDescription, DrawerHeader, DrawerTitle, DrawerTrigger } from '@/components/ui/drawer'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
-import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Separator } from '@/components/ui/separator'
 import { SidebarInset, SidebarProvider, SidebarTrigger } from '@/components/ui/sidebar'
@@ -21,8 +23,6 @@ import { cn } from '@/lib/utils'
 
 // three.js is most of the page's weight: the 3D view and its tools come in their own file, after the page shows
 const Editor = lazy(() => import('@/components/Editor'))
-
-const KINDS = [['errors', CircleX, 'text-destructive'], ['warnings', TriangleAlert, 'text-warning'], ['notes', Info, 'text-muted-foreground']] as const
 
 export default function App() {
   const { t, i18n } = useTranslation()
@@ -96,16 +96,22 @@ export default function App() {
   const setMany = useCallback((changes: Values) => setValues(vs => ({ ...vs, ...changes })), [])
 
   const plan = result?.plan as unknown as Plan | undefined
-  const messages = result?.messages ?? {}
-  const said = (text: string) => sentence(text, messages[text])
-  // every message, as the original page lists them: the plan's own, then each part's with its name, which selects it
-  const listed = plan ? {
-    errors: [...plan.errors.map(text => ({ text })), ...(plan.dropped ?? []).flatMap(s => s.errors.map(text => ({ text, label: s.label }))),
-      ...plan.slices.flatMap(s => s.errors.map(text => ({ text, label: s.label, pick: true })))],
-    warnings: [...plan.warnings.map(text => ({ text })), ...plan.slices.flatMap(s => s.warnings.map(text => ({ text, label: s.label, pick: true })))],
-    notes: plan.notes.map(text => ({ text })),
-  } as Record<typeof KINDS[number][0], { text: string; label?: string; pick?: boolean }[]> : null
-  const counts = listed ? KINDS.map(([k]) => listed[k].length) : [0, 0, 0]
+  const messages = useMemo(() => result?.messages ?? {}, [result])
+  const all = useMemo(() => (plan ? entries(plan) : []), [plan])
+  const counts = KINDS.map(([k]) => all.filter(e => e.kind === k).length)
+  const said = useCallback((text: string) => sentence(text, messages[text]), [messages])
+  // a fix's changes, as the original page applied them: a map is merged into the one set, a list of parts left out
+  // or of extra slices gains its new entries, anything else is replaced
+  const applyFix = useCallback((sets: Record<string, unknown>[]) => setValues(vs => {
+    const out = { ...vs }
+    for (const [k, v] of sets.flatMap(Object.entries)) {
+      const now = k in out ? out[k] : params.find(p => p.name === k)?.default
+      if (v && typeof v === 'object' && !Array.isArray(v)) out[k] = { ...(now as object ?? {}), ...v }
+      else if (Array.isArray(v) && ['skip', 'extra_x', 'extra_y'].includes(k)) out[k] = [...new Set([...((now as unknown[]) ?? []), ...v])]
+      else out[k] = v
+    }
+    return out
+  }), [params])
   const base = result && `api/job/${CLIENT}/${result.job}`
 
   return (
@@ -125,34 +131,14 @@ export default function App() {
           </div>
 
           {/* errors, warnings and notes: counted on the button, read in the popover */}
-          <Popover open={reading} onOpenChange={setReading}>
-            <PopoverTrigger asChild>
-              <Button variant="outline" size="sm" disabled={!plan} aria-label={t('messages')} className={cn(counts[0] > 0 && 'border-destructive/60')}>
-                <MessageSquareText aria-hidden />
-                {KINDS.map(([k, Icon, color], i) => counts[i] > 0 && (
-                  <span key={k} className={cn('flex items-center gap-0.5 tabular-nums', color)}><Icon className="size-3.5" aria-hidden />{counts[i]}</span>
-                ))}
-              </Button>
-            </PopoverTrigger>
-            <PopoverContent align="end" className="max-h-[70vh] w-[min(36rem,90vw)] overflow-y-auto">
-              <h2 className="mb-2 font-semibold">{t('messages')}</h2>
-              {plan && counts.every(n => !n) && <p className="text-sm text-muted-foreground">{t('nothingToSay')}</p>}
-              {listed && KINDS.map(([k, Icon, color], i) => counts[i] > 0 && (
-                <section key={k} className="mb-3 last:mb-0">
-                  <h3 className={cn('mb-1 flex items-center gap-1.5 text-sm font-medium', color)}><Icon className="size-4" aria-hidden />{t(k)} ({counts[i]})</h3>
-                  <ul className="grid gap-1.5 pl-6 text-sm">{listed[k].map((x, j) => (
-                    <li key={j} className="list-disc">
-                      {x.label && (x.pick
-                        ? <button type="button" className="mr-1 cursor-pointer font-medium text-primary underline-offset-2 hover:underline"
-                            title={t('selectPart')} onClick={() => { setSelected(x.label!); setReading(false) }}>{x.label}:</button>
-                        : <span className="mr-1 font-medium">{x.label}:</span>)}
-                      {said(x.text)}
-                    </li>
-                  ))}</ul>
-                </section>
-              ))}
-            </PopoverContent>
-          </Popover>
+          <Button variant="outline" size="sm" disabled={!plan} onClick={() => setReading(true)} aria-label={t('messages')}
+            className={cn('cursor-pointer', counts[0] > 0 && 'border-destructive/60')}>
+            <MessageSquareText aria-hidden />
+            {KINDS.map(([k, Icon, color], i) => counts[i] > 0 && (
+              <span key={k} className={cn('flex items-center gap-0.5 tabular-nums', color)}><Icon className="size-3.5" aria-hidden />{counts[i]}</span>
+            ))}
+          </Button>
+          {plan && <MessagesDialog plan={plan} open={reading} onOpenChange={setReading} said={said} onSelect={setSelected} onFix={applyFix} />}
 
           {/* the sheets: a drawer from below, the 3D view stays where it is behind it */}
           <Drawer>

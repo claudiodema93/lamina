@@ -6,9 +6,11 @@ export type Pt = [number, number, number]
 export type Ring = [number, number][]
 export type Facet = { M: number[][]; rings: Ring[][]; t?: number }
 export type Piece = { label: string; facets: Facet[] }
+// the changes that fix a message, one click each: `set` is merged into the settings (App applyFix)
+export type Fix = { error: string; options: { title: string; set: Record<string, unknown>; note?: string }[] }
 export type Slice = {
   label: string; group: string; M: number[][]; thickness: number; note?: string
-  errors: string[]; warnings: string[]; pieces: Piece[]
+  errors: string[]; warnings: string[]; pieces: Piece[]; fixes?: Fix[]
 }
 // an edge of a folded model: its number, what the unfolder made it, its two ends and the way out of the surface
 export type EdgeKind = 'fold' | 'seam' | 'chosen'
@@ -21,6 +23,7 @@ export type Plan = {
   edges3d?: Edge[]; faces3d?: Faces; partial?: boolean
   counts: { parts: number; errors: number; warnings: number }; sheets: number
   errors: string[]; warnings: string[]; notes: string[]
+  fixes?: Fix[]
   dropped?: { label: string; errors: string[] }[]   // parts left out of the sheets, and why
 }
 
