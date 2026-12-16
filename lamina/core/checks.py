@@ -150,8 +150,8 @@ def touching(slices):
     return [(a, b) for a, b in zip(stack, stack[1:]) if layer_gap(a, b) == 0]
 
 
-CONNECT_FIXES = [{"title": "hold the stack with dowels", "set": {"connect": "dowel"}},
-                 {"title": "hold the stack with pegs and spacers", "set": {"connect": "tab"}}]
+CONNECT_FIXES = [{"title": say("fix_dowels"), "set": {"connect": "dowel"}},
+                 {"title": say("fix_pegs_spacers"), "set": {"connect": "tab"}}]
 
 
 def space_closes(p):
@@ -370,13 +370,13 @@ def crossing_suggestions(slices, ctx, mode):
 def suggest_fixes(slices, p, ctx, mode):
     """Per error, concrete parameter changes the UI can apply with one click."""
     fix = lambda title, **s: {"title": title, "set": s}
-    rnd = lambda mm, why="": fix(f"round the model {mm} mm" + (f" ({why})" if why else ""), round=mm)
-    notch = [fix("notch ratio 0.35", notch_ratio=0.35), fix("notch ratio 0.65", notch_ratio=0.65)]
-    glue = [fix("gap 0 (touching, glued)", space=0)] if space_closes(p) else []   # at gap 0 already, or with a count or a curve, it moves no layer
+    rnd = lambda mm, why="": fix(say("fix_round_why", round_mm=mm, why=say(why)) if why else say("fix_round", round_mm=mm), round=mm)
+    notch = [fix(say("fix_notch", ratio=0.35), notch_ratio=0.35), fix(say("fix_notch", ratio=0.65), notch_ratio=0.65)]
+    glue = [fix(say("fix_gap_zero"), space=0)] if space_closes(p) else []   # at gap 0 already, or with a count or a curve, it moves no layer
     d6 = max(2.0, p.get("dowel_d", 6) * 0.6)                      # the smaller connector on offer, never under 2 mm
-    smaller = fix(f"smaller connectors ({d6:g} mm)", dowel_d=round(d6, 1))
+    smaller = fix(say("fix_smaller_connectors", d_mm=d6), dowel_d=round(d6, 1))
     unheld = CONNECT_FIXES if p.get("connect") == "none" else []     # a stack of layers apart with no connectors: add them
-    move = lambda lb, by: fix(f"move {lb} {'−' if by < 0 else ''}{abs(by):g} mm", offset={lb: round(dict(p["offset"]).get(lb, 0.0) + by, 1)})
+    move = lambda lb, by: fix(say("fix_move_back" if by < 0 else "fix_move", part=lb, by_mm=abs(by)), offset={lb: round(dict(p["offset"]).get(lb, 0.0) + by, 1)})
     for sl in slices:
         sl.fixes = []
         t = sl.thickness
@@ -384,20 +384,20 @@ def suggest_fixes(slices, p, ctx, mode):
         # the layers above sit wrong. So a stacked layer is never offered for deletion — the fixes that keep it are.
         stack = sl.group == "S"
         def delete(lb, title=None, stack=stack):
-            return [] if stack else [fix(title or f"delete {lb}", skip=[lb] if isinstance(lb, str) else lb)]
+            return [] if stack else [fix(title or say("fix_delete", part=lb), skip=[lb] if isinstance(lb, str) else lb)]
         toward = float(np.sign(np.dot(ctx.mid - sl.M[:3, 3], sl.M[:3, 2])) or 1.0)   # toward the centre along the normal
         off = dict(p["offset"]).get(sl.label, 0.0)
-        grow = fix(f"grow {sl.label}'s outline {p['min_feature'] / 2:g} mm (bridges become ≥ {p['min_feature']:g} mm)", grow={sl.label: p["min_feature"] / 2})
+        grow = fix(say("fix_grow", part=sl.label, grow_mm=p["min_feature"] / 2, min_mm=p["min_feature"]), grow={sl.label: p["min_feature"] / 2})
         loose = dict(_loose(sl, ctx, mode))
         for e in sl.errors:
             opts = []; kind = kind_of(e)
             if kind in LOOSE:
                 opts += [loose[e]] if loose[e] else []
                 step = max(5.0, 0.1 * max(ctx.ext))
-                opts.append(fix(f"move {sl.label} {step:.0f} mm toward the centre", offset={sl.label: round(off + toward * step, 1)}))
+                opts.append(fix(say("fix_move_centre", part=sl.label, step_mm=step), offset={sl.label: round(off + toward * step, 1)}))
                 if kind == "not-connected":
                     grp = e.about["group"]
-                    opts += delete(grp, f"delete the group ({len(grp)} parts)") + [rnd(3, "merges thin gaps")]
+                    opts += delete(grp, say("fix_delete_group", count=len(grp))) + [rnd(3, "why_merges_gaps")]
                     if stack:                          # keep the layer, join it instead: glue the stack or thin the pegs
                         opts += [*glue, smaller, *unheld]
                 elif kind == "gap":                    # a stacked island the dowel does not fit in
@@ -418,12 +418,12 @@ def suggest_fixes(slices, p, ctx, mode):
                 gap = p.get("space", 0) if getattr(sl, "gap", None) is None else sl.gap   # a plaque's spacer: by the setting
                 d = math.ceil(2 * (p["min_feature"] / (0.6 if gap > 0 else 1) + 1)) / 2
                 if d > p.get("dowel_d", 6):
-                    opts.append(fix(f"bigger connectors ({d:g} mm)", dowel_d=d))
+                    opts.append(fix(say("fix_bigger_connectors", d_mm=d), dowel_d=d))
             elif kind == "size":
-                opts += [grow, *delete(sl.label), fix("thicken the model 2 mm", thicken=2), rnd(2)]
+                opts += [grow, *delete(sl.label), fix(say("fix_thicken", by_mm=2), thicken=2), rnd(2)]
             elif kind == "collide":
                 other = e.about["other"]
-                opts += [fix(f"reset tilt / roll / offset of {sl.label}", tilt={sl.label: 0}, roll={sl.label: 0}, offset={sl.label: 0}), *delete(other)]
+                opts += [fix(say("fix_reset_part", part=sl.label), tilt={sl.label: 0}, roll={sl.label: 0}, offset={sl.label: 0}), *delete(other)]
             if opts:
                 sl.fixes.append({"error": e, "options": opts})
         for w in sl.warnings:                          # warnings worth a one-click fix as well
@@ -434,27 +434,27 @@ def suggest_fixes(slices, p, ctx, mode):
                 # the trim first: one click, every part, and done — a move or a grow is a change to the model that a
                 # second click repeats, and the thin spot may still be there afterwards
                 step = max(5.0, 0.1 * max(ctx.ext))
-                opts = [fix("trim thin spots off every part", trim_thin=True), grow,
-                        fix(f"move {sl.label} {step:.0f} mm toward the centre", offset={sl.label: round(off + toward * step, 1)})]
+                opts = [fix(say("fix_trim_thin"), trim_thin=True), grow,
+                        fix(say("fix_move_centre", part=sl.label, step_mm=step), offset={sl.label: round(off + toward * step, 1)})]
             elif kind == "island":
-                opts = [fix("engrave the next layer outline", next_outline=True), rnd(3, "merges it into the body")]
+                opts = [fix(say("fix_next_outline"), next_outline=True), rnd(3, "why_merges_island")]
                 if mode.name == "stacked" and p.get("connect") == "none":
-                    opts.append(fix("hold the stack with pegs", connect="tab"))
+                    opts.append(fix(say("fix_pegs"), connect="tab"))
             elif kind == "hole-wall":
                 # the setting that sizes this part's holes: a joint's hole on folded panels, the dowel everywhere else
                 key, d = ("hole_d", p.get("hole_d", 2.5)) if mode.name == "folded" else ("dowel_d", p.get("dowel_d", 6))
                 small = round(max(0.5 if key == "hole_d" else 2.0, d * 0.6), 1)
-                opts = [fix(f"smaller {'holes' if key == 'hole_d' else 'connectors'} ({small:g} mm)", **{key: small})]
+                opts = [fix(say("fix_smaller_holes" if key == "hole_d" else "fix_smaller_connectors", d_mm=small), **{key: small})]
             elif kind == "bunched" and p.get("placement") == "aligned":
                 # each coordinate with its mm, so the page's units switch turns the spot into inches with the rest
                 x, y = w.about["spot"]
-                opts = [fix(f"add a dowel at ({x:g} mm, {y:g} mm)", dowels=[*map(list, p["dowels"]), [x, y]])]
+                opts = [fix(say("fix_add_dowel", x_mm=x, y_mm=y), dowels=[*map(list, p["dowels"]), [x, y]])]
             elif kind == "press" and w.about["cut_back"]:
                 # the cut-back takes up to 0.4 of a face's height: a face under 2.5 × the sheet (more at a sharp seam) is too small for it
-                opts = [fix(f"merge the faces under {4 * t:g} mm into their neighbours", min_face=round(4 * t, 1)),
-                        fix(f"bigger triangles (facet {(p.get('facet') or 10) * 1.5:g} mm)", facet=round((p.get("facet") or 10) * 1.5, 1))]
+                opts = [fix(say("fix_merge_faces", under_mm=4 * t), min_face=round(4 * t, 1)),
+                        fix(say("fix_bigger_facets", facet_mm=(p.get("facet") or 10) * 1.5), facet=round((p.get("facet") or 10) * 1.5, 1))]
             elif kind == "no-joint":
-                opts = [fix(f"bigger triangles (facet {p.get('facet', 15) * 1.5:g} mm)", facet=round(p.get("facet", 15) * 1.5, 1)),
-                        fix("smaller joints", hole_d=round(max(1.0, p.get("hole_d", 2.5) * 0.7), 1), inset=round(max(1.0, p.get("inset", 4) * 0.7), 1))]
+                opts = [fix(say("fix_bigger_facets", facet_mm=p.get("facet", 15) * 1.5), facet=round(p.get("facet", 15) * 1.5, 1)),
+                        fix(say("fix_smaller_joints"), hole_d=round(max(1.0, p.get("hole_d", 2.5) * 0.7), 1), inset=round(max(1.0, p.get("inset", 4) * 0.7), 1))]
             if opts:
                 sl.fixes.append({"error": w, "options": opts})
