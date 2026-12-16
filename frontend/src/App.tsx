@@ -15,13 +15,14 @@ import { SliceStatus, useStage } from '@/components/SliceStatus'
 import { Alert, AlertTitle } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Drawer, DrawerContent, DrawerDescription, DrawerHeader, DrawerTitle, DrawerTrigger } from '@/components/ui/drawer'
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Separator } from '@/components/ui/separator'
 import { SidebarInset, SidebarProvider, SidebarTrigger } from '@/components/ui/sidebar'
 import { Toggle } from '@/components/ui/toggle'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { ThemeMenu } from '@/components/ThemeMenu'
+import { ExportSheet } from '@/components/ExportSheet'
+import { mine, type S, settle } from '@/lib/machine'
 import { ProjectMenu } from '@/components/ProjectMenu'
 import { fileName, fromB64, nameOf, nextFree, type ProjectFile, revOf, stateOf, toB64, valuesOf } from '@/lib/project'
 import { LANGUAGES, sentence, setLanguage, ui, type Language } from '@/i18n'
@@ -82,7 +83,9 @@ export default function App() {
     const timer = setTimeout(async () => {
       setHist(h => record(h, { mode: mode.name, values }))   // what is sliced is a step to come back to
       const fd = new FormData()
-      fd.append('client', CLIENT); fd.append('mode', mode.name); fd.append('params', JSON.stringify(values))
+      // the project's name and revision name the files the job exports; the other techniques' settings go in its zips
+      fd.append('client', CLIENT); fd.append('mode', mode.name); fd.append('params', JSON.stringify({ ...values, project: project.name, rev: project.rev }))
+      fd.append('memo', JSON.stringify(memo.current))
       if ('example' in source) fd.append('example', source.example)
       else if (source.job) fd.append('job', source.job)
       else fd.append('model', source.file)
@@ -101,7 +104,7 @@ export default function App() {
     return () => clearTimeout(timer)
     // a job id arriving is not a change to slice again for
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [mode, values, model])
+  }, [mode, values, model, project])
 
   const pickExample = (name: string) => {
     const preset = presets[name]
@@ -160,6 +163,9 @@ export default function App() {
   }, [go])
   const [selected, setSelected] = useState<string | null>(null)
   const [reading, setReading] = useState(false)
+  const [exporting, setExporting] = useState(false)
+  // every setting by name, the defaults filled in, and the machine a page that never chose one cuts with
+  const full = useMemo(() => { const x: S = { ...Object.fromEntries(params.map(p => [p.name, p.default])), ...values }; settle(x, mine()); return x }, [params, values])
   const setOne = useCallback((name: string, v: unknown) => setValues(vs => ({ ...vs, [name]: v })), [])
   const setMany = useCallback((changes: Values) => setValues(vs => ({ ...vs, ...changes })), [])
 
@@ -181,7 +187,6 @@ export default function App() {
     }
     return out
   }), [params])
-  const base = result && `api/job/${CLIENT}/${result.job}`
 
   return (
     <UnitContext.Provider value={unit}>
@@ -238,16 +243,9 @@ export default function App() {
             </DrawerContent>
           </Drawer>
 
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button size="sm" disabled={!result}><Download aria-hidden /> {t('download')}</Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
-              {[['zip', 'export?fmt=svg,dxf'], ['pdf', 'export?fmt=pdf'], ['eps', 'export?fmt=eps'], ['stl', 'stl']].map(([k, path]) => (
-                <DropdownMenuItem key={k} asChild><a href={`${base}/${path}`} download>{t(`format.${k}`)}</a></DropdownMenuItem>
-              ))}
-            </DropdownMenuContent>
-          </DropdownMenu>
+          <Button size="sm" className="cursor-pointer" disabled={!result || !plan} onClick={() => setExporting(true)}><Download aria-hidden /> {t('download')}</Button>
+          {plan && result && mode && <ExportSheet open={exporting} onOpenChange={setExporting} plan={plan as never} job={result.job} mode={modeName}
+            s={full} legend={ui(`${modeName}.legend`)} onShowErrors={() => { setExporting(false); setReading(true) }} />}
 
           <Tooltip>
             <TooltipTrigger asChild>
