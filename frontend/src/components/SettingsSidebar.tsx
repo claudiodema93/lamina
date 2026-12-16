@@ -5,6 +5,7 @@ import type { Mode, Param } from '@/api/client'
 import { ModelPanel } from '@/components/ModelPanel'
 import { ParamField } from '@/components/ParamField'
 import { SizingField } from '@/components/SizingField'
+import { SpacingGraph } from '@/components/SpacingGraph'
 import { TechniquePicker } from '@/components/TechniquePicker'
 import { Separator } from '@/components/ui/separator'
 import type { Plan } from '@/lib/plan'
@@ -59,6 +60,17 @@ export function SettingsSidebar({ modes, mode, onMode, source, plan, onChoose, v
 
   const value = (n: string) => (n in values ? values[n] : params.find(p => p.name === n)?.default)
   const axes = sizeAxes(String(value('up_axis') ?? 'z'), (value('rotate') as number[] | undefined) ?? [0, 0, 0])
+  const spacing = (p: Param) => {   // a spacing curve: its graph, under its name
+    const sp = plan?.spacing?.find(x => x.param === p.name), label = ui(`${scope(p)}.${p.name}.label`) || p.name
+    return (
+      <div className="grid gap-1.5" data-param={p.name}>
+        <span className="text-sm font-medium">{label}</span>
+        <SpacingGraph label={label} value={(value(p.name) as number[][]) ?? []} fallback={p.default as number[][]} onChange={v => set(p.name, v)}
+          lo={+(value('spacing_min') as number) || 0} hi={+(value('spacing_max') as number) || 1}
+          deg={params.find(q => q.name === 'spacing_min')?.unit === 'deg'} positions={sp?.positions} length={sp?.length} />
+      </div>
+    )
+  }
   const fields = (list: Param[]) => {
     let section = ''
     const scale = list.find(p => p.name === 'scale'), size = list.find(p => p.name === 'size')
@@ -71,6 +83,7 @@ export function SettingsSidebar({ modes, mode, onMode, source, plan, onChoose, v
           {head && <div className="pt-1"><h4 className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">{title}</h4>{line && <p className="text-xs text-muted-foreground">{line}</p>}</div>}
           {p === scale && size
             ? <SizingField scale={scale} size={size} values={values} set={set} hint={plan?.bbox} axes={axes} />
+            : p.type === 'curve' ? spacing(p)
             : <ParamField scope={scope(p)} param={p} value={values[p.name]} onChange={v => set(p.name, v)}
                 {...(p.name === 'size' ? { hint: plan?.bbox, axes } : {})} />}
         </div>

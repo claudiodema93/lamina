@@ -43,6 +43,14 @@ export function ParamField({ scope, param: p, value, onChange, hint, plain, axes
         {n > 0 && <Button variant="ghost" size="sm" className="h-6 px-2 text-xs" onClick={() => onChange(p.default)}>{t('clear')}</Button>}
       </div>
     )
+  } else if (p.type === 'file') {   // kept as the file's text, as the original page did
+    input = (
+      <div className="grid gap-1">
+        <Input id={id} type="file" accept=".svg,.dxf" className="h-8 cursor-pointer text-xs"
+          onChange={e => { const f = e.target.files?.[0]; if (f) f.text().then(onChange) }} />
+        <span className="text-xs text-muted-foreground">{t(v ? 'fileLoaded' : 'noFileYet')}</span>
+      </div>
+    )
   } else if (p.type in LISTS) {
     input = <ListField kind={p.type} value={(Array.isArray(v) ? v : []) as unknown[]} onChange={onChange} shown={shown} typed={typed} label={label} />
   } else if (!FORM.has(p.type)) input = <p className="text-xs text-muted-foreground">{t('notYet')}</p>

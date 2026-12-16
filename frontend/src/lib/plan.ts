@@ -27,6 +27,7 @@ export type Plan = {
   errors: string[]; warnings: string[]; notes: string[]
   fixes?: Fix[]
   dropped?: { label: string; errors: string[] }[]   // parts left out of the sheets, and why
+  spacing?: { param: string; positions: number[]; length: number; unit: string }[]   // where a drawn spacing curve put the slices
 }
 
 export const matrix = (M: number[][]) => new THREE.Matrix4().set(...(M.flat() as Parameters<THREE.Matrix4['set']>))

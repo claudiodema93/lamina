@@ -220,5 +220,27 @@
   "removeItem": "Togli {{item}}",
   "noneYet": "Nessuno per ora",
   "addValue": "aggiungi…",
-  "addRow": "Aggiungi"
+  "addRow": "Aggiungi",
+  "fileLoaded": "File caricato",
+  "noFileYet": "Nessun file",
+  "spacing": {
+    "startFrom": "Parti da",
+    "shape": {
+      "even": "uniforme",
+      "ends": "fitta alle estremità",
+      "mid": "fitta al centro",
+      "start": "fitta all'inizio"
+    },
+    "start": "inizio",
+    "end": "fine",
+    "count_one": "{{count}} fetta",
+    "count_other": "{{count}} fette",
+    "point": "Punto di spaziatura {{n}}",
+    "add": "Aggiungi punto",
+    "smooth": "Ammorbidisci",
+    "remove": "Togli punto",
+    "reset": "Ripristina curva",
+    "help": "Trascina un punto, oppure selezionalo e usa le frecce; doppio clic sulla linea per aggiungerne uno. Le linee verticali sono le fette.",
+    "helpDeg": "Trascina un punto, oppure selezionalo e usa le frecce; doppio clic sulla linea per aggiungerne uno. Le linee verticali sono i piani; la curva si chiude su se stessa."
+  }
 }

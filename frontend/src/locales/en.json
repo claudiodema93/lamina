@@ -220,5 +220,27 @@
   "removeItem": "Remove {{item}}",
   "noneYet": "None yet",
   "addValue": "add…",
-  "addRow": "Add"
+  "addRow": "Add",
+  "fileLoaded": "A file is loaded",
+  "noFileYet": "No file yet",
+  "spacing": {
+    "startFrom": "Start from",
+    "shape": {
+      "even": "even",
+      "ends": "dense at both ends",
+      "mid": "dense in the middle",
+      "start": "dense at the start"
+    },
+    "start": "start",
+    "end": "end",
+    "count_one": "{{count}} slice",
+    "count_other": "{{count}} slices",
+    "point": "Spacing point {{n}}",
+    "add": "Add point",
+    "smooth": "Smooth",
+    "remove": "Remove point",
+    "reset": "Reset curve",
+    "help": "Drag a point, or focus it and use the arrow keys; double-click the line to add one. The upright lines are the slices.",
+    "helpDeg": "Drag a point, or focus it and use the arrow keys; double-click the line to add one. The upright lines are the planes; the curve closes on itself."
+  }
 }
