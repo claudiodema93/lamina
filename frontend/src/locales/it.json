@@ -336,7 +336,9 @@
       "knife": "plotter da taglio / lama",
       "hand": "a mano",
       "fdm": "stampante 3D (FDM)"
-    }
+    },
+    "shareMachine": "Condividi questa macchina perché entri in Lamina: nome, kerf, gioco, raccordo, utensile e piano, nient'altro",
+    "shareMaterial": "Condividi questo materiale perché entri in Lamina: nome, densità, spessori e fogli, nient'altro"
   },
   "export": {
     "title": "Esporta",
@@ -673,5 +675,67 @@
     },
     "back": "luce riflessa dalle pareti",
     "picture": "Salva la vista come immagine (PNG)"
+  },
+  "help": {
+    "menu": "Aiuto e segnalazioni",
+    "news": "Novità",
+    "newsIn": "Novità della {{v}}",
+    "newsHelp": "Le modifiche di ogni versione di Lamina, dalla più recente.",
+    "version": "Versione {{v}}",
+    "report": "Segnala un problema",
+    "made": "Mostra cosa hai fatto",
+    "discord": "Discord",
+    "reddit": "Reddit · r/Lamina3D",
+    "github": "Codice sorgente su GitHub"
+  },
+  "feedback": {
+    "bug": {
+      "title": "Segnala un problema",
+      "lead": "Lamina è in alfa e questa è la via più rapida per una correzione. Niente è troppo piccolo.",
+      "ask": "Cosa è andato storto",
+      "hint": "— cosa hai fatto, cosa hai visto, cosa ti aspettavi",
+      "eg": "Fette a incastro, 5 × 4 sull'uovo: il pezzo X-3 ha una fessura che taglia del tutto il contorno."
+    },
+    "machine": {
+      "title": "Condividi la tua macchina",
+      "lead": "Una macchina con kerf e gioco degli incastri misurati sul vero vale più di qualunque valore tipico: condivisa, entra in Lamina e chi ne ha una parte da lì.",
+      "ask": "Quale macchina",
+      "hint": "— marca e modello, e se kerf e gioco vengono da un taglio di prova",
+      "eg": "xTool P2 (CO2 55 W); kerf misurato su betulla da 3 mm, gioco dal test d'incastro."
+    },
+    "material": {
+      "title": "Condividi il tuo materiale",
+      "lead": "Un materiale con gli spessori e i fogli in cui si vende davvero risparmia la ricerca a chi viene dopo: condiviso, entra in Lamina.",
+      "ask": "Quale materiale",
+      "hint": "— cos'è, dove si compra e con cosa lo tagli",
+      "eg": "Betulla baltica da 3 mm del Brico, tagliata con un K40."
+    },
+    "made": {
+      "title": "Mostra cosa hai fatto",
+      "lead": "Hai tagliato qualcosa con Lamina? Chi si chiede cosa sa fare vorrebbe vederlo: con il tuo consenso va nella galleria della pagina di presentazione.",
+      "ask": "Cosa hai fatto",
+      "hint": "— il modello, la tecnica, il materiale e la macchina, e il nome da citare (o \"anonimo\")",
+      "eg": "Un bassorilievo romano, fette impilate in cartone marrone da 3 mm con un K40. Credito: @nome su Instagram."
+    },
+    "warn": {
+      "bug": "Con la segnalazione vanno: la tecnica, ogni impostazione, cosa hanno detto i controlli e la versione di Lamina, così il problema si può riprodurre. Con l'interruttore acceso va anche il file del modello — è ciò che rende una segnalazione riproducibile, quindi lascialo acceso, a meno che il modello non sia tuo da condividere.",
+      "page": "Con la segnalazione vanno: la tua descrizione, l'indirizzo di questa pagina e la versione del browser. Nessun modello e nessuna impostazione.",
+      "machine": "Con essa va: la macchina scelta — nome, kerf, gioco degli incastri, raccordo degli angoli, diametro dell'utensile e piano. Nessun modello, materiale o altra impostazione.",
+      "material": "Con esso va: il materiale scelto — nome, densità, lo spessore e il foglio in uso e quelli che hai aggiunto. Nessun modello, macchina o altra impostazione.",
+      "made": "Con essa vanno: la tua descrizione, l'indirizzo di questa pagina, la versione del browser e le foto che alleghi tu. Inviarla è il tuo consenso a mostrare foto e descrizione nella galleria della pagina di presentazione di Lamina, con il credito che hai scritto; dillo se preferisci che resti tra noi."
+    },
+    "sent": "Questa pagina non invia nulla: si apre il tuo programma di posta o il modulo di GitHub già compilato, e sei tu a inviare. Una issue su GitHub è pubblica; un'email no.",
+    "sentAll": "Questa pagina non invia nulla: si apre il tuo programma di posta o il modulo di GitHub con tutto compilato, e sei tu a inviare. Una issue su GitHub è pubblica; un'email no.",
+    "sentPhotos": "Questa pagina non invia nulla: si apre il tuo programma di posta o il modulo di GitHub già compilato, alleghi le foto e invii tu. Una issue su GitHub è pubblica; un'email no.",
+    "attach": "Allega il modello e ogni impostazione",
+    "see": "Guarda cosa viene inviato",
+    "gathering": "Raccolgo la segnalazione…",
+    "unreadable": "Non è stato possibile leggere il modello: {{why}}",
+    "attachFile": "Allega {{name}}: è appena stato salvato nei download.",
+    "attachPhotos": "Allega una o due foto prima di inviare.",
+    "mailOpening": "Il tuo programma di posta dovrebbe aprirsi.",
+    "issueOpen": "Il modulo della issue è aperto in un'altra scheda.",
+    "github": "Apri il modulo issue su GitHub",
+    "email": "Invia per email"
   }
 }

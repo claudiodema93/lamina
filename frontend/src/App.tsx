@@ -21,8 +21,12 @@ import { SidebarInset, SidebarProvider, SidebarTrigger } from '@/components/ui/s
 import { Toggle } from '@/components/ui/toggle'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { ThemeMenu } from '@/components/ThemeMenu'
+import { HelpMenu } from '@/components/HelpMenu'
+import { FeedbackDialog, type Gather } from '@/components/FeedbackDialog'
+import { type Kind as FeedbackKind, onFeedback } from '@/lib/feedback'
+import { news } from '@/lib/news'
 import { ExportSheet } from '@/components/ExportSheet'
-import { mine, type S, settle } from '@/lib/machine'
+import { density, machineOf, mine, type S, settle, thicknesses } from '@/lib/machine'
 import { ProjectMenu } from '@/components/ProjectMenu'
 import { LibraryDialog, useClash } from '@/components/LibraryDialog'
 import * as lib from '@/lib/library/library'
@@ -131,7 +135,7 @@ export default function App() {
   const modelName = source ? ('example' in source ? source.example : source.file.name.replace(/\.[^.]*$/, '')) : ''
   // the project as a file holds it: every setting, each technique's own, and the model (the file itself, or the example's name)
   const projectFile = async (): Promise<ProjectFile> => {
-    const { mode, source, project, version } = live.current
+    const { mode, source, project, version, modelName } = live.current
     if (!mode || !source) throw new Error(t('project.nothing'))
     const name = project.name || modelName || 'model'
     const file: ProjectFile = { version, name, rev: project.rev, ...body() }
@@ -194,11 +198,11 @@ export default function App() {
   const counts = KINDS.map(([k]) => all.filter(e => e.kind === k).length)
   const unit = unitOf(values.units)
   // what the library reads of the page at any moment, as it stands after the last render
-  const live = useRef({ mode, source, project, values, params, unit, version, lamp })
-  live.current = { mode, source, project, values, params, unit, version, lamp }
+  const live = useRef({ mode, source, project, values, params, unit, version, lamp, modelName })
+  live.current = { mode, source, project, values, params, unit, version, lamp, modelName }
   // the project without its model: what a save keeps and what "unsaved changes" compares
   const body = () => {
-    const { mode, project, values, params, unit } = live.current
+    const { mode, project, values, params, unit, modelName } = live.current
     if (!mode) return { mode: '', unit: 'mm', state: {}, memo: {} }
     const name = project.name || modelName || 'model'
     return { mode: mode.name, unit, state: { ...stateOf(values, params, name, project.rev), ...live.current.lamp },
@@ -225,6 +229,41 @@ export default function App() {
     catch (e) { setProblem((e as Error & { saved?: boolean }).saved ? (e as Error).message : t('library.notSaved', { why: (e as Error).message })) }
   }
   const unsaved = !!mode && !!source && lib.unsaved()
+
+  // ---- a report, or a machine or material to share (lib/feedback): what this page can attach to each
+  const [feedback, setFeedback] = useState<FeedbackKind | null>(null)
+  useEffect(() => onFeedback(setFeedback), [])
+  const report = useRef({ full, plan, modeTitle: mode ? ui(`${mode.name}.title`, mode.title) : '' })
+  report.current = { full, plan, modeTitle: mode ? ui(`${mode.name}.title`, mode.title) : '' }
+  const gather = useCallback<Gather>(async (kind, withModel) => {
+    const { mode, source } = live.current, { full: s, plan, modeTitle } = report.current, m = mine()
+    if (kind === 'made') return null
+    if (kind === 'machine') {
+      const x = machineOf(s.machine, m)
+      return { summary: JSON.stringify({ name: x?.name, base: x?.base || s.machine, kerf: s.kerf, slot_offset: s.slot_offset, relief: s.relief, tool_d: s.tool_d,
+        bed: x?.beds?.length === 1 ? x.beds[0][1] : s.sheet }, null, 1) }
+    }
+    if (kind === 'material') return { summary: JSON.stringify({ material: s.material, density_g_cm3: density(s, m), thickness: s.thickness,
+      thicknesses: thicknesses(s.material, m).map(([v]) => v), sheet: s.sheet, sheets: m.sheets.map(([n, z]) => [n, z]), units: s.units }, null, 1) }
+    if (!mode || !source) return null
+    const file = await projectFile()
+    if (!withModel && file.model) { file.missing_model = file.model.name; delete file.model }
+    const version = (await news())[0]?.v ?? 'unknown', n = (v: number) => +(+v).toPrecision(4)
+    const lines = [`lamina         ${version}, ${document.documentElement.dataset.static ? 'in the browser (Pyodide)' : 'against a local server'}`]
+    if (!plan) lines.push('nothing sliced yet')
+    else {
+      const P = plan as Plan & { notes?: string[]; errors?: string[] }
+      const msgs = [...(P.notes ?? []).map(x => 'note: ' + x), ...(P.errors ?? []).map(x => 'error: ' + x),
+        ...(P.dropped ?? []).flatMap(d => d.errors.map(e => `error ${d.label}: ${e}`)),
+        ...P.slices.flatMap(x => [...x.errors.map(e => `error ${x.label}: ${e}`), ...x.warnings.map(w => `warning ${x.label}: ${w}`)])]
+      lines.push(`technique      ${mode.name}`,
+        `model          ${'example' in source ? 'bundled example ' + source.example : 'uploaded by the reporter'}, ${P.bbox.map(n).join(' × ')} mm`,
+        `result         ${P.counts.parts} parts, ${P.sheets} sheet(s), ${P.counts.errors} errors, ${P.counts.warnings} warnings`,
+        `material       ${s.material} ${s.thickness} mm (${density(s, mine())} g/cm³) on ${s.machine}, kerf ${s.kerf}, slot offset ${s.slot_offset}, relief ${s.relief}`,
+        `units          ${s.units ?? 'mm'}`, '', ...(msgs.length ? msgs.slice(0, 60) : ['the checks reported nothing']))
+    }
+    return { technique: modeTitle, summary: lines.join('\n'), file: new File([JSON.stringify(file)], fileName(file.name, file.rev), { type: 'application/json' }) }
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
   const keepNow = useRef(keep); keepNow.current = keep
   useEffect(() => {
     const key = (e: KeyboardEvent) => { if ((e.ctrlKey || e.metaKey) && !e.shiftKey && e.key.toLowerCase() === 's') { e.preventDefault(); keepNow.current() } }
@@ -252,6 +291,7 @@ export default function App() {
       <ModelDialog open={choosing} examples={examples} presets={presets} modes={modes} source={source}
         onExample={pickExample} onFile={f => { if (/\.json$/i.test(f.name)) openProject(f); else { setSource({ file: f }); setLamp(l => ({ ...l, light: false })) } }}
         onOpenChange={setChoosing} onDismiss={() => { if (!source) pickExample('bunny') }} />
+      <FeedbackDialog kind={feedback} onClose={() => setFeedback(null)} gather={gather} />
       <LibraryDialog open={library} onOpenChange={setLibrary} ask={ask} unsaved={() => unsaved} />
       {clash}
       <SidebarInset className="min-w-0">
@@ -321,6 +361,7 @@ export default function App() {
             <SelectTrigger size="sm" aria-label={t('language')} className="w-auto"><SelectValue /></SelectTrigger>
             <SelectContent align="end">{Object.entries(LANGUAGES).map(([k, name]) => <SelectItem key={k} value={k}>{name}</SelectItem>)}</SelectContent>
           </Select>
+          <HelpMenu />
           <ThemeMenu />
         </header>
 

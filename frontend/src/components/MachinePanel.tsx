@@ -1,6 +1,7 @@
 import { useMemo, useRef, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Cog, Hexagon, Minus, Plus, Scissors } from 'lucide-react'
+import { Cog, Hexagon, Minus, Plus, Scissors, Share2 } from 'lucide-react'
+import { askFeedback } from '@/lib/feedback'
 import type { Param } from '@/api/client'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -52,7 +53,7 @@ export function MachinePanel({ params, values, set, standoff }: Props) {
         </ToggleGroup>
       </div>
 
-      <Row label={t('make.machine')} help={t('make.machineHelp')}
+      <Row label={t('make.machine')} help={t('make.machineHelp')} share={{ label: t('make.shareMachine'), on: () => askFeedback('machine') }}
         add={<NameIt title={t('make.saveMachine')} onName={n => {
           if (MACHINES[n]) return t('make.builtIn')
           const b = machineOf(s.machine, m)!
@@ -67,7 +68,7 @@ export function MachinePanel({ params, values, set, standoff }: Props) {
         </Select>
       </Row>
 
-      <Row label={t('make.material')} help={t('make.materialHelp')}
+      <Row label={t('make.material')} help={t('make.materialHelp')} share={{ label: t('make.shareMaterial'), on: () => askFeedback('material') }}
         add={<NameIt title={t('make.saveMaterial')} onName={n => {
           if (MATERIALS[n]) return t('make.builtIn')
           const b = matOf(s.material, m), d = density(s, m)
@@ -130,7 +131,8 @@ export function MachinePanel({ params, values, set, standoff }: Props) {
 }
 
 // a choice with its name, what it does in a tooltip, and + / − beside it
-function Row({ label, help, children, add, remove }: { label: string; help: string; children: ReactNode; add?: ReactNode; remove?: () => void }) {
+// share: send this one in to ship with Lamina (lib/feedback.ts)
+function Row({ label, help, children, add, remove, share }: { label: string; help: string; children: ReactNode; add?: ReactNode; remove?: () => void; share?: { label: string; on: () => void } }) {
   const { t } = useTranslation()
   return (
     <div className="grid min-w-0 gap-1.5">
@@ -142,6 +144,7 @@ function Row({ label, help, children, add, remove }: { label: string; help: stri
         <div className="min-w-0 flex-1">{children}</div>
         {add}
         {remove && <Button variant="ghost" size="icon" className="size-7 cursor-pointer" aria-label={t('make.removeMine')} title={t('make.removeMine')} onClick={remove}><Minus /></Button>}
+        {share && <Button variant="ghost" size="icon" className="size-7 cursor-pointer" aria-label={share.label} title={share.label} onClick={share.on}><Share2 /></Button>}
       </div>
     </div>
   )

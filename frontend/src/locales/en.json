@@ -304,7 +304,9 @@
     "builtIn": "That name is a built-in one: pick another.",
     "removeMine": "Delete it (yours only)",
     "name": "Name",
-    "keep": "Keep"
+    "keep": "Keep",
+    "shareMachine": "Share this machine so it ships with Lamina: its name, kerf, slot offset, corner relief, tool and bed, nothing else",
+    "shareMaterial": "Share this material so it ships with Lamina: its name, density, thicknesses and sheet sizes, nothing else"
   },
   "export": {
     "title": "Export",
@@ -641,5 +643,67 @@
     },
     "back": "light back from the walls",
     "picture": "Save the view as a picture (PNG)"
+  },
+  "help": {
+    "menu": "Help and feedback",
+    "news": "What's new",
+    "newsIn": "What's new in {{v}}",
+    "newsHelp": "The changes in each version of Lamina, newest first.",
+    "version": "Version {{v}}",
+    "report": "Report a problem",
+    "made": "Show what you made",
+    "discord": "Discord",
+    "reddit": "Reddit · r/Lamina3D",
+    "github": "Source code on GitHub"
+  },
+  "feedback": {
+    "bug": {
+      "title": "Report a problem",
+      "lead": "Lamina is an alpha and this is the quickest way to a fix. Nothing is too small.",
+      "ask": "What went wrong",
+      "hint": "— what you did, what you saw, what you expected instead",
+      "eg": "Interlocked, 5 × 4 on the egg: part X-3 has a slot cut clean through the outline."
+    },
+    "machine": {
+      "title": "Share your machine",
+      "lead": "A machine with its kerf and slot offset measured on the real thing is worth more than any default: shared, it ships with Lamina and the next person who owns one starts from it.",
+      "ask": "Which machine",
+      "hint": "— make and model, and whether the kerf and slot offset come from a test cut",
+      "eg": "xTool P2 (55 W CO2); kerf measured on 3 mm birch, slot offset from the fit test."
+    },
+    "material": {
+      "title": "Share your material",
+      "lead": "A material with the thicknesses and sheet sizes it really comes in saves the next person the hunt: shared, it ships with Lamina.",
+      "ask": "Which material",
+      "hint": "— what it is, where it is from, and what you cut it on",
+      "eg": "3 mm baltic birch from Home Depot, cut on a K40."
+    },
+    "made": {
+      "title": "Show what you made",
+      "lead": "Cut something with Lamina? The next person wondering what it can do would love to see it: with your OK it goes in the gallery on the landing page.",
+      "ask": "What you made",
+      "hint": "— the model, technique, material and machine, and the name or handle to credit (or \"anonymous\")",
+      "eg": "A Roman statue relief, stacked slices in 3 mm brown cardboard on a K40. Credit: @handle on Instagram."
+    },
+    "warn": {
+      "bug": "What goes with your report: the technique, every setting, what the checks said and the Lamina version, so the problem can be replayed exactly. With the switch on the model file goes in too — that is what makes a report reproducible, so please do, unless it is a model you are not free to share.",
+      "page": "What goes with your report: your description, the address of this page and your browser version. No model and no settings.",
+      "machine": "What goes with it: the machine as selected — its name, kerf, slot offset, corner relief, tool diameter and bed size. No model, no material, no other settings.",
+      "material": "What goes with it: the material as selected — its name, density, the thickness and sheet size in use and the ones you added. No model, no machine, no other settings.",
+      "made": "What goes with it: your description, the address of this page and your browser version, and the photos you attach yourself. Sending it is your OK to show the photos and the description in the gallery on the Lamina landing page, credited as you wrote above; say so if you would rather it stayed between us."
+    },
+    "sent": "Nothing is sent by this page: your mail program or the GitHub form opens with it filled in, and you press send. An issue on GitHub is public; an email is not.",
+    "sentAll": "Nothing is sent by this page: your mail program or the GitHub form opens with everything filled in, and you press send. An issue on GitHub is public; an email is not.",
+    "sentPhotos": "Nothing is sent by this page: your mail program or the GitHub form opens with it filled in, you attach the photos and press send. An issue on GitHub is public; an email is not.",
+    "attach": "Attach the model and every setting",
+    "see": "See what is sent",
+    "gathering": "Gathering the report…",
+    "unreadable": "Could not read the model: {{why}}",
+    "attachFile": "Please attach {{name}}: it was just saved to your downloads.",
+    "attachPhotos": "Attach a photo or two before you send it.",
+    "mailOpening": "Your mail program should be opening.",
+    "issueOpen": "The issue form is open in another tab.",
+    "github": "Open the GitHub issue form",
+    "email": "Email it"
   }
 }

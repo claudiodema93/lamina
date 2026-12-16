@@ -14,7 +14,7 @@ export default defineConfig({
   build: { outDir: '../lamina/web/app', emptyOutDir: true },
   resolve: { alias: { '@': path.resolve(__dirname, './src') } },
   server: {
-    proxy: { '/api': server, '/jobs': server, '/static': server },
+    proxy: { '/api': server, '/jobs': server, '/static': server, '/changelog.md': server },
     fs: { allow: ['..'] },   // the catalogues are the repo's i18n/*.json
   },
 })
