@@ -1,4 +1,4 @@
-import { Box, MousePointer2, RotateCcw, Scissors, Trash2, Triangle, X } from 'lucide-react'
+import { Box, MapPin, MousePointer2, RotateCcw, Scissors, Trash2, Triangle, X } from 'lucide-react'
 import { memo, useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useUnit } from '@/lib/unit-context'
@@ -14,6 +14,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip
 import { ViewBar } from '@/components/ViewBar'
 import { EDGE, LOOK, Viewer3D, type Edits, type Look, type Tool } from '@/components/Viewer3D'
 import { sentence, ui } from '@/i18n'
+import { pointAt } from '@/lib/points'
 import { edgeKind, faceTriangles, sliceCentre, synthetic, toFile, type Plan, type Pt, type Slice } from '@/lib/plan'
 import type { Said } from '@/lib/say'
 
@@ -41,7 +42,10 @@ function Editor({ plan, model, showModel, mode, params, values, set, messages, s
   const [moved, setMoved] = useState<Edits['moved']>(null)   // a part being slid, until the plan cut with it arrives
   useEffect(() => { setFaces(new Set()); setMoved(null) }, [plan])
   useEffect(() => { if (plan && !plan.partial && selected && !plan.slices.some(s => s.label === selected)) setSelected(null) }, [plan, selected])
-  useEffect(() => { if (plan && !plan.partial && !plan.edges3d && tool !== 'select') setTool('select') }, [plan, tool])
+  const pointable = mode === 'stacked' || mode === 'curve'   // the techniques a click can put a point on (lib/points.ts)
+  useEffect(() => {
+    if (plan && !plan.partial && ((tool === 'points' && !pointable) || ((tool === 'seams' || tool === 'faces') && !plan.edges3d))) setTool('select')
+  }, [plan, tool, pointable])
 
   const choose = useCallback((next: Tool) => { setTool(next); setSelected(null) }, [])
   useEffect(() => {
@@ -51,10 +55,11 @@ function Editor({ plan, model, showModel, mode, params, values, set, messages, s
       else if (e.key === 'v') choose('select')
       else if (folded && e.key === 's') choose('seams')
       else if (folded && e.key === 'f') choose('faces')
+      else if (pointable && e.key === 'a') choose('points')
     }
     addEventListener('keydown', key)
     return () => removeEventListener('keydown', key)
-  }, [folded, choose])
+  }, [folded, pointable, choose])
 
   const seams = (values.seams as Pt[][] | undefined) ?? []
   const removed = (values.removed as Pt[][] | undefined) ?? []
@@ -64,9 +69,15 @@ function Editor({ plan, model, showModel, mode, params, values, set, messages, s
     faces, onFaces: setFaces,
     removed, onRestore: i => set({ removed: removed.filter((_, j) => j !== i) }),
     moved,
-  }), [selected, seams, faces, removed, set, moved])
+    onPoint: (P, label) => {
+      const value = (k: string) => (k in values ? values[k] : params.find(p => p.name === k)?.default)
+      const changes = plan && pointAt(plan, mode, value, P, label)
+      if (changes) set(changes)
+    },
+  }), [selected, seams, faces, removed, set, moved, plan, mode, values, params])
 
-  const tools: [Tool, ReactNode, string][] = [['select', <MousePointer2 />, 'V'], ['seams', <Scissors />, 'S'], ['faces', <Triangle />, 'F']]
+  const tools: [Tool, ReactNode, string][] = [['select', <MousePointer2 />, 'V'], ['points', <MapPin />, 'A'], ['seams', <Scissors />, 'S'], ['faces', <Triangle />, 'F']]
+  const usable = (id: Tool) => id === 'select' || (id === 'points' ? pointable : folded)
   return (
     <div className="relative size-full">
       <Viewer3D plan={plan} model={model} showModel={showModel} tool={tool} edits={edits} look={look} />
@@ -76,10 +87,10 @@ function Editor({ plan, model, showModel, mode, params, values, set, messages, s
         {tools.map(([id, icon, key]) => (
           <Tooltip key={id}>
             <TooltipTrigger asChild>
-              <ToggleGroupItem value={id} aria-label={t(`tool.${id}`)} disabled={id !== 'select' && !folded} className="size-9">{icon}</ToggleGroupItem>
+              <ToggleGroupItem value={id} aria-label={t(`tool.${id}`)} disabled={!usable(id)} className="size-9">{icon}</ToggleGroupItem>
             </TooltipTrigger>
             <TooltipContent side="right">
-              {t(`tool.${id}`)} <Kbd>{key}</Kbd>{id !== 'select' && !folded && <span className="block text-xs opacity-80">{t('tool.foldedOnly')}</span>}
+              {t(`tool.${id}`)} <Kbd>{key}</Kbd>{!usable(id) && <span className="block text-xs opacity-80">{t(id === 'points' ? 'tool.pointsOnly' : 'tool.foldedOnly')}</span>}
             </TooltipContent>
           </Tooltip>
         ))}
@@ -92,6 +103,11 @@ function Editor({ plan, model, showModel, mode, params, values, set, messages, s
         {tool === 'select' && slice && plan && (
           <Inspector key={slice.label} slice={slice} plan={plan} mode={mode} params={params} values={values} set={set}
             messages={messages} onClose={() => setSelected(null)} onMove={setMoved} />
+        )}
+        {tool === 'points' && plan && (
+          <Panel title={t('tool.points')} icon={<MapPin />} onClose={() => choose('select')} closeLabel={t('close')}>
+            <p className="text-xs text-muted-foreground">{t(mode === 'curve' ? 'pointsHelp.curve' : values.placement === 'lines' ? 'pointsHelp.lines' : 'pointsHelp.dowels')}</p>
+          </Panel>
         )}
         {tool === 'seams' && plan && <SeamPanel plan={plan} seams={seams} onClear={() => set({ seams: [] })} onDone={() => choose('select')} />}
         {tool === 'faces' && plan && (

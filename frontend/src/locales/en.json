@@ -97,7 +97,9 @@
     "select": "Select parts",
     "seams": "Put seams",
     "faces": "Select faces",
-    "foldedOnly": "Folded panels only"
+    "foldedOnly": "Folded panels only",
+    "points": "Put points",
+    "pointsOnly": "Stacked slices and ribs along a curve only"
   },
   "esc": "Esc: back to selecting parts",
   "part": "Part",
@@ -209,5 +211,14 @@
     "foldHelp": "From the flat sheet (0 %) to the panel folded up (100 %), each face turning about its fold line. The view only."
   },
   "sheetSeams": "Seams",
-  "sheetSeamsHelp": "Click an edge of a panel to make it a seam, or click one of yours to give it back"
+  "sheetSeamsHelp": "Click an edge of a panel to make it a seam, or click one of yours to give it back",
+  "pointsHelp": {
+    "curve": "Click the model to put a point of the curve the ribs follow; click one to take it away (two stay). Alt+click does the same with any tool.",
+    "lines": "Click the model: a straight dowel through the whole stack goes there; click one to take it away. Alt+click does the same with any tool.",
+    "dowels": "Click a layer: a dowel of yours goes there, through every layer it fits; click one to take it away. Alt+click does the same with any tool."
+  },
+  "removeItem": "Remove {{item}}",
+  "noneYet": "None yet",
+  "addValue": "add…",
+  "addRow": "Add"
 }

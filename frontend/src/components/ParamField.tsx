@@ -1,4 +1,4 @@
-import { Info } from 'lucide-react'
+import { Info, Plus, X } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import type { Param } from '@/api/client'
 import { Button } from '@/components/ui/button'
@@ -18,6 +18,7 @@ import { bounds, inU, inUnit, toMM } from '@/lib/units'
 // (curves, points, lines, labels) are not in this page yet.
 const FORM = new Set(['number', 'int', 'bool', 'choice', 'text', 'color', 'vec2', 'vec3'])
 const IN_VIEW: Record<string, string> = { edges: 'edges', faces: 'faces', facesets: 'facesets', map: 'map' }
+const LISTS: Record<string, true> = { labels: true, chips: true, points: true, lines3: true }   // lists, also set in the 3D view
 const UNIT: Record<string, string> = { mm: ' (mm)', deg: ' (°)' }
 
 type Props = { scope: string; param: Param; value: unknown; onChange: (v: unknown) => void; hint?: number[]; plain?: boolean; axes?: number[] }   // axes: the stored index each box shows (lib/size.ts)   // plain: the box without its slider
@@ -42,6 +43,8 @@ export function ParamField({ scope, param: p, value, onChange, hint, plain, axes
         {n > 0 && <Button variant="ghost" size="sm" className="h-6 px-2 text-xs" onClick={() => onChange(p.default)}>{t('clear')}</Button>}
       </div>
     )
+  } else if (p.type in LISTS) {
+    input = <ListField kind={p.type} value={(Array.isArray(v) ? v : []) as unknown[]} onChange={onChange} shown={shown} typed={typed} label={label} />
   } else if (!FORM.has(p.type)) input = <p className="text-xs text-muted-foreground">{t('notYet')}</p>
   else if (p.type === 'bool') input = <Switch id={id} aria-describedby={described} checked={!!v} onCheckedChange={onChange} />
   else if (p.type === 'choice')
@@ -109,5 +112,55 @@ export function ParamField({ scope, param: p, value, onChange, hint, plain, axes
       {text}
       {input}
     </Field>
+  )
+}
+
+// A list a form can show whole: part names (labels), positions (chips), points [u, v] and lines [[x, y, z], [x, y, z]].
+// Each entry can be taken out; a position, a point or a line can be typed in. Lengths in the unit on show.
+function ListField({ kind, value, onChange, shown, typed, label }: {
+  kind: string; value: unknown[]; onChange: (v: unknown) => void; shown: (mm: number) => number; typed: (x: number) => number; label: string
+}) {
+  const { t } = useTranslation()
+  const drop = (i: number) => onChange(value.filter((_, k) => k !== i))
+  const cross = (i: number, what: string) => (
+    <Button variant="ghost" size="icon" className="size-6 shrink-0 cursor-pointer" aria-label={t('removeItem', { item: what })} onClick={() => drop(i)}><X className="size-3.5" /></Button>
+  )
+  const box = (v: number, set: (x: number) => void, name: string) => (
+    <Input type="number" step="any" className="h-7 min-w-0 px-1.5 text-xs" aria-label={name} value={shown(v)} onChange={e => set(typed(+e.target.value || 0))} />
+  )
+  if (kind === 'labels' || kind === 'chips') return (
+    <div className="flex flex-wrap items-center gap-1.5">
+      {!value.length && <span className="text-xs text-muted-foreground">{t('noneYet')}</span>}
+      {value.map((x, i) => (
+        <span key={i} className="flex items-center gap-0.5 rounded-md border bg-card py-0.5 pr-0.5 pl-2 font-mono text-xs">
+          {kind === 'chips' ? shown(x as number) : String(x)}{cross(i, String(x))}
+        </span>
+      ))}
+      {kind === 'chips' && (
+        <Input type="number" step="any" className="h-7 w-20 px-1.5 text-xs" placeholder={t('addValue')} aria-label={`${label}: ${t('addValue')}`}
+          onKeyDown={e => { const el = e.currentTarget; if (e.key === 'Enter' && el.value !== '') { onChange([...value, typed(+el.value)]); el.value = '' } }} />
+      )}
+    </div>
+  )
+  const rows = value as number[][] | number[][][]
+  const blank = kind === 'points' ? [0, 0] : [[0, 0, 0], [0, 0, 0]]
+  return (
+    <div className="grid gap-1">
+      {!rows.length && <span className="text-xs text-muted-foreground">{t('noneYet')}</span>}
+      {rows.map((row, i) => (
+        <div key={i} className="flex items-center gap-1">
+          <span className="w-5 shrink-0 text-right font-mono text-[11px] text-muted-foreground">{i + 1}</span>
+          {kind === 'points'
+            ? (row as number[]).map((c, j) => <span key={j} className="flex-1">{box(c, x => onChange(rows.map((r, k) => k === i ? Object.assign([...(r as number[])], { [j]: x }) : r)), `${label} ${i + 1} ${'uv'[j]}`)}</span>)
+            : (row as number[][]).map((end, e) => (
+              <span key={e} className="flex flex-1 gap-0.5">
+                {end.map((c, j) => <span key={j} className="flex-1">{box(c, x => onChange(rows.map((r, k) => k === i ? (r as number[][]).map((q, f) => f === e ? Object.assign([...q], { [j]: x }) : q) : r)), `${label} ${i + 1} ${e ? '→' : '←'} ${'xyz'[j]}`)}</span>)}
+              </span>
+            ))}
+          {cross(i, `${i + 1}`)}
+        </div>
+      ))}
+      <Button variant="ghost" size="sm" className="h-7 w-fit cursor-pointer text-xs" onClick={() => onChange([...rows, blank])}><Plus className="size-3.5" />{t('addRow')}</Button>
+    </div>
   )
 }

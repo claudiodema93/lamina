@@ -8,7 +8,7 @@ import { mergeGeometries, toCreasedNormals } from 'three/addons/utils/BufferGeom
 import { EDGE } from '@/lib/edges'
 import { edgeKind, faceTriangles, fromFile, matrix, vec, type Edge, type Plan, type Pt, type Slice } from '@/lib/plan'
 
-export type Tool = 'select' | 'seams' | 'faces'
+export type Tool = 'select' | 'seams' | 'faces' | 'points'
 export { EDGE }
 // How the parts are looked at, never what is cut: pulled apart from the middle (explode, 1 = in place), cut open by a
 // plane square to an axis (section, 0 = off, 100 = all of it gone), and only the first `steps` parts of the build
@@ -244,6 +244,7 @@ export type Edits = {
   seams: Pt[][]; onSeams: (seams: Pt[][]) => void
   faces: Set<number>; onFaces: (faces: Set<number>) => void
   removed: Pt[][]; onRestore: (i: number) => void
+  onPoint: (P: Pt, slice: string) => void   // the points tool, or Alt+click: a point put or taken where the model was clicked
   // a part being slid, before it is cut again: along its normal (offset, mm) or turned about its middle (tilt, roll, °)
   moved?: { label: string; k: 'offset' | 'tilt' | 'roll'; by: number; pivot: Pt } | null
 }
@@ -298,7 +299,19 @@ function Scene({ plan, tool, edits, look }: { plan: Plan; tool: Tool; edits: Edi
   const handlers: Handlers = tool === 'select' ? {
     onPointerMove: e => { e.stopPropagation(); setHoverPart(e.object.userData.slice ?? null) },
     onPointerLeave: () => setHoverPart(null),
-    onClick: e => { if (e.delta > 5) return; e.stopPropagation(); edits.onSelect(e.object.userData.slice ?? null) },
+    onClick: e => {
+      if (e.delta > 5) return
+      e.stopPropagation()
+      if (e.altKey && e.object.userData.slice) edits.onPoint([e.point.x, e.point.y, e.point.z], e.object.userData.slice)
+      else edits.onSelect(e.object.userData.slice ?? null)
+    },
+  } : tool === 'points' ? {
+    onPointerMove: e => { e.stopPropagation(); setHoverPart(e.object.userData.slice ?? null) },
+    onPointerLeave: () => setHoverPart(null),
+    onClick: e => {
+      if (e.delta > 5 || !e.object.userData.slice) return
+      e.stopPropagation(); edits.onPoint([e.point.x, e.point.y, e.point.z], e.object.userData.slice)
+    },
   } : tool === 'seams' ? {
     onPointerDown: down,
     onPointerMove: e => {
@@ -331,7 +344,7 @@ function Scene({ plan, tool, edits, look }: { plan: Plan; tool: Tool; edits: Edi
   }
   return (
     <>
-      <Parts plan={plan} lit={tool === 'select' ? (edits.selected ?? hoverPart) : null} handlers={handlers} moved={edits.moved} look={tool === 'select' ? look : LOOK} />
+      <Parts plan={plan} lit={tool === 'select' ? (edits.selected ?? hoverPart) : tool === 'points' ? hoverPart : null} handlers={handlers} moved={edits.moved} look={tool === 'select' ? look : LOOK} />
       {tool === 'seams' && plan.edges3d && <EdgeLines plan={plan} seams={painting ?? edits.seams} hover={hoverEdge} />}
       {tool === 'faces' && plan.faces3d && <FaceLayer plan={plan} tris={tris} selected={edits.faces} removed={edits.removed} onRestore={edits.onRestore} />}
     </>
