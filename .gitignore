@@ -1,6 +1,7 @@
 working-files/
 out/
 _site/
+/lamina/web/app/
 dist/
 .venv/
 __pycache__/

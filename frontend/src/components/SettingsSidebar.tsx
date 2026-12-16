@@ -78,7 +78,7 @@ export function SettingsSidebar({ modes, mode, onMode, examples, source, onExamp
     <Sidebar collapsible="offcanvas" className="w-[var(--sidebar-width)]">
       <SidebarHeader className="gap-3 border-b p-3">
         <div className="flex items-center gap-2 px-1">
-          <img src="./logo.svg" alt="" className="size-6" />
+          <img src="./static/logo.svg" alt="" className="size-6" />
           <span className="text-base font-semibold">Lamina</span>
         </div>
         <div className="grid gap-1.5">

@@ -100,6 +100,9 @@ build-backend = "hatchling.build"
 
 [tool.hatch.build.targets.wheel]
 packages = ["lamina"]
+# the React page, built by `npm run build` in frontend/ (pypi.yml does, before uv build): git ignores it, the wheel
+# carries it when it is there, and an editable install does not need it
+artifacts = ["lamina/web/app/**"]
 
 [tool.hatch.build.targets.wheel.force-include]
 "web/static" = "lamina/web/static"
@@ -108,3 +111,4 @@ packages = ["lamina"]
 
 [tool.hatch.build.targets.sdist]
 include = ["lamina", "web/static", "examples", "CHANGELOG.md", "README.md", "LICENSE"]
+artifacts = ["lamina/web/app/**"]

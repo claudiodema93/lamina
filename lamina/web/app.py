@@ -61,6 +61,7 @@ def bundled(name):
 
 
 STATIC = bundled("web/static")
+APP = HERE / "app"   # the React page, built by `npm run build` in frontend/: absent from a checkout until then
 
 
 EXAMPLES = bundled("examples")
@@ -253,11 +254,21 @@ app.add_middleware(GZipMiddleware, minimum_size=100_000, compresslevel=1)
 
 app.mount("/jobs", StaticFiles(directory=JOBS), name="jobs")
 app.mount("/static", StaticFiles(directory=STATIC), name="static")
+if (APP / "assets").is_dir():
+    app.mount("/assets", StaticFiles(directory=APP / "assets"), name="assets")
 
 
 @app.get("/", include_in_schema=False)
 def index():
     return FileResponse(STATIC / "index.html")
+
+
+@app.get("/next.html", include_in_schema=False)
+def next_page():
+    """The new page, beside the classic one so that api/, jobs/ and static/ resolve from it the same."""
+    if not (APP / "index.html").is_file():
+        return JSONResponse({"detail": "The new page is not built: run `npm ci && npm run build` in frontend/."}, 404)
+    return FileResponse(APP / "index.html")
 
 
 @app.get("/changelog.md", include_in_schema=False)

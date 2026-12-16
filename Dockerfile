@@ -1,6 +1,15 @@
 # Lamina as a service:  docker run -p 8000:8000 -v lamina-jobs:/app/working-files ghcr.io/marcelfarres/lamina
 # Every dependency ships a manylinux wheel, so there is nothing to compile and no apt package to install.
 # The Python the starters ask for (027), and the uv that goes with it: bump both together.
+# the React page, built with Node and copied in: the image itself carries no Node
+FROM node:24-slim AS page
+WORKDIR /src/frontend
+COPY frontend/package.json frontend/package-lock.json ./
+RUN npm ci
+COPY frontend ./
+COPY i18n /src/i18n
+RUN npm run build
+
 FROM ghcr.io/astral-sh/uv:0.13.13-python3.14-trixie-slim
 
 ENV UV_COMPILE_BYTECODE=1 UV_LINK_MODE=copy PATH=/app/.venv/bin:$PATH
@@ -13,6 +22,7 @@ COPY LICENSE README.md CHANGELOG.md ./
 COPY lamina lamina
 COPY web/static web/static
 COPY examples examples
+COPY --from=page /src/lamina/web/app lamina/web/app
 
 # jobs live under working-files/ (mount a volume there to keep them), and the library under /library when
 # LAMINA_LIBRARY=/library is set: both owned by the app user, so a named volume there is writable as it is. User 1000:

@@ -14,6 +14,10 @@ SEP = ";" if sys.platform == "win32" else ":"
 
 build = HERE / "build"
 t = time.time()
+# the React page (frontend/, `npm run build`), where app.py looks for it: beside app.py, as in the installed package
+PAGE = ROOT / "lamina" / "web" / "app"
+if not (PAGE / "index.html").is_file():
+    sys.exit("frontend/ is not built: run `npm ci && npm run build` there first")
 PyInstaller.__main__.run([
     str(HERE / "engine.py"), "--name", "lamina-engine", "--onedir", "--noconfirm",
     "--distpath", str(build / "dist"), "--workpath", str(build / "work"), "--specpath", str(build),
@@ -22,6 +26,7 @@ PyInstaller.__main__.run([
     "--add-data", f"{ROOT / 'web' / 'static'}{SEP}web/static",
     "--add-data", f"{ROOT / 'examples'}{SEP}examples",
     "--add-data", f"{ROOT / 'CHANGELOG.md'}{SEP}.",
+    "--add-data", f"{PAGE}{SEP}lamina/web/app",
     "--collect-submodules", "uvicorn",          # picks its loop and protocol modules by name at run time
     "--collect-submodules", "lamina.core",      # modes are looked up by name (lamina.core.plan MODES)
     "--collect-data", "trimesh",

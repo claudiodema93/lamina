@@ -43,6 +43,14 @@ jobs:
         run: |
           sed -i -E "s#\]\((docs/media/[^)]+)\)#](https://raw.githubusercontent.com/${GITHUB_REPOSITORY}/${GITHUB_REF_NAME}/\1)#g" README.md
           sed -i -E "s#\]\(([A-Za-z_.][^):]*)\)#](https://github.com/${GITHUB_REPOSITORY}/blob/${GITHUB_REF_NAME}/\1)#g" README.md
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: the React page
+        working-directory: frontend
+        run: npm ci && npm run build
       - run: uv build
       # the wheel as the starters run it, from an empty folder: page, examples and changelog have to be inside it
       - name: the installed package slices
@@ -56,6 +64,7 @@ jobs:
           for i in $(seq 60); do curl -sf localhost:8000/api/modes >/dev/null && break; sleep 1; done
           curl -sf localhost:8000/changelog.md | grep -q "^## ${GITHUB_REF_NAME#v}$"
           curl -sf localhost:8000/ | grep -q "<title>"
+          curl -sf localhost:8000/next.html | grep -q "<title>"
           curl -sf -F client=ci_smoke_0123456789 -F mode=stacked -F example=egg localhost:8000/api/slice | grep -q '"parts"'
           test -d working-files/jobs/ci_smoke_0123456789
       - run: uv publish
