@@ -22,6 +22,7 @@ import { Toggle } from '@/components/ui/toggle'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { ThemeMenu } from '@/components/ThemeMenu'
 import { HelpMenu } from '@/components/HelpMenu'
+import { Tour } from '@/components/Tour'
 import { FeedbackDialog, type Gather } from '@/components/FeedbackDialog'
 import { type Kind as FeedbackKind, onFeedback } from '@/lib/feedback'
 import { news } from '@/lib/news'
@@ -291,6 +292,7 @@ export default function App() {
       <ModelDialog open={choosing} examples={examples} presets={presets} modes={modes} source={source}
         onExample={pickExample} onFile={f => { if (/\.json$/i.test(f.name)) openProject(f); else { setSource({ file: f }); setLamp(l => ({ ...l, light: false })) } }}
         onOpenChange={setChoosing} onDismiss={() => { if (!source) pickExample('bunny') }} />
+      <Tour ready={!choosing && !!plan && !plan.partial} />
       <FeedbackDialog kind={feedback} onClose={() => setFeedback(null)} gather={gather} />
       <LibraryDialog open={library} onOpenChange={setLibrary} ask={ask} unsaved={() => unsaved} />
       {clash}
@@ -318,7 +320,7 @@ export default function App() {
           </div>
 
           {/* errors, warnings and notes: counted on the button, read in the popover */}
-          <Button variant="outline" size="sm" disabled={!plan} onClick={() => setReading(true)} aria-label={t('messages')}
+          <Button variant="outline" size="sm" disabled={!plan} onClick={() => setReading(true)} aria-label={t('messages')} data-tour="messages"
             className={cn('cursor-pointer', counts[0] > 0 && 'border-destructive/60')}>
             <MessageSquareText aria-hidden />
             {KINDS.map(([k, Icon, color], i) => counts[i] > 0 && (
@@ -330,7 +332,7 @@ export default function App() {
           {/* the sheets: a drawer from below, the 3D view stays where it is behind it */}
           <Drawer>
             <DrawerTrigger asChild>
-              <Button variant="outline" size="sm" disabled={!result}><Layers aria-hidden /> {t('sheets')}{plan ? ` (${plan.sheets})` : ''}</Button>
+              <Button variant="outline" size="sm" disabled={!result} data-tour="sheets"><Layers aria-hidden /> {t('sheets')}{plan ? ` (${plan.sheets})` : ''}</Button>
             </DrawerTrigger>
             <DrawerContent className="h-[80vh]">
               <DrawerHeader className="text-left">
@@ -341,7 +343,7 @@ export default function App() {
             </DrawerContent>
           </Drawer>
 
-          <Button size="sm" className="cursor-pointer" disabled={!result || !plan} onClick={() => setExporting(true)}><Download aria-hidden /> {t('download')}</Button>
+          <Button size="sm" className="cursor-pointer" disabled={!result || !plan} onClick={() => setExporting(true)} data-tour="download"><Download aria-hidden /> {t('download')}</Button>
           {plan && result && mode && <ExportSheet open={exporting} onOpenChange={setExporting} plan={plan as never} job={result.job} mode={modeName}
             s={full} legend={ui(`${modeName}.legend`)} onShowErrors={() => { setExporting(false); setReading(true) }}
             guide={{ tech: ui(`${modeName}.title`, mode.title), title: project.name || modelName || 'Lamina', slotMarks: mode.common.some(p => p.name === 'slot_marks') }} />}

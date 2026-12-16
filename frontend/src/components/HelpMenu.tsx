@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Bug, Camera, CircleHelp, ExternalLink, Sparkles } from 'lucide-react'
+import { Bug, Camera, CircleHelp, ExternalLink, Footprints, Sparkles } from 'lucide-react'
+import { startTour } from '@/components/Tour'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
@@ -20,11 +21,12 @@ export function HelpMenu() {
       <DropdownMenu>
         <Tooltip>
           <TooltipTrigger asChild>
-            <DropdownMenuTrigger asChild><Button variant="ghost" size="icon" className="cursor-pointer" aria-label={t('help.menu')}><CircleHelp /></Button></DropdownMenuTrigger>
+            <DropdownMenuTrigger asChild><Button variant="ghost" size="icon" className="cursor-pointer" aria-label={t('help.menu')} data-tour="help"><CircleHelp /></Button></DropdownMenuTrigger>
           </TooltipTrigger>
           <TooltipContent>{t('help.menu')}</TooltipContent>
         </Tooltip>
         <DropdownMenuContent align="end" className="w-60">
+          <DropdownMenuItem className="cursor-pointer" onSelect={() => setTimeout(startTour, 150)}><Footprints />{t('help.tour')}</DropdownMenuItem>
           <DropdownMenuItem className="cursor-pointer" onSelect={() => show()}><Sparkles />{t('help.news')}</DropdownMenuItem>
           <DropdownMenuItem className="cursor-pointer" onSelect={() => askFeedback('bug')}><Bug />{t('help.report')}</DropdownMenuItem>
           <DropdownMenuItem className="cursor-pointer" onSelect={() => askFeedback('made')}><Camera />{t('help.made')}</DropdownMenuItem>

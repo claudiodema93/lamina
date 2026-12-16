@@ -21,7 +21,7 @@ export function ProjectMenu({ name, placeholder, rev, onName, onBump, onSave, on
   return (
     <Popover>
       <PopoverTrigger asChild>
-        <Button variant="ghost" size="sm" className="max-w-56 min-w-0 cursor-pointer gap-1.5" aria-label={t('project.menu')}>
+        <Button variant="ghost" size="sm" className="max-w-56 min-w-0 cursor-pointer gap-1.5" aria-label={t('project.menu')} data-tour="project">
           <FolderKanban aria-hidden /><span className="truncate">{name || placeholder}</span><span className="font-mono text-xs text-muted-foreground">v{rev}</span>
           {unsaved && <span className="size-2 rounded-full bg-amber-500" title={t('library.unsaved')}><span className="sr-only">{t('library.unsaved')}</span></span>}
         </Button>

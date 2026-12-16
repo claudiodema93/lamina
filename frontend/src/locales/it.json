@@ -686,7 +686,8 @@
     "made": "Mostra cosa hai fatto",
     "discord": "Discord",
     "reddit": "Reddit · r/Lamina3D",
-    "github": "Codice sorgente su GitHub"
+    "github": "Codice sorgente su GitHub",
+    "tour": "Tour della pagina"
   },
   "feedback": {
     "bug": {
@@ -737,5 +738,56 @@
     "issueOpen": "Il modulo della issue è aperto in un'altra scheda.",
     "github": "Apri il modulo issue su GitHub",
     "email": "Invia per email"
+  },
+  "tour": {
+    "title": "Tour della pagina",
+    "offer": "Nuovo su Lamina?",
+    "offerText": "Un breve giro mostra dove si trova tutto: il modello, la tecnica, la tua macchina, la vista 3D e i file da tagliare. Dura un minuto, e lo ritrovi nel menu Aiuto.",
+    "start": "Fammi fare il giro",
+    "noThanks": "No grazie",
+    "skip": "Salta il giro",
+    "back": "Indietro",
+    "next": "Avanti",
+    "done": "Fatto",
+    "group-model": {
+      "title": "Il modello",
+      "text": "Si parte da qui: un esempio o un tuo modello (STL, OBJ, 3MF…), ruotato e dimensionato come deve stare. Le misure sotto sono quelle che vengono tagliate."
+    },
+    "group-technique": {
+      "title": "La tecnica",
+      "text": "Come il modello diventa pezzi piani: fette impilate, fette a incastro, pannelli piegati e altro. Ognuna tiene le sue impostazioni quando cambi."
+    },
+    "group-sheet": {
+      "title": "Con cosa lo fai",
+      "text": "Il tuo laser, la fresa o la stampante 3D, il materiale e il suo spessore, e il foglio. Scegliere una macchina imposta kerf, gioco e angoli con valori tipici."
+    },
+    "tools": {
+      "title": "Gli strumenti della vista 3D",
+      "text": "Seleziona un pezzo per spostarlo, inclinarlo o toglierlo; metti punti per tasselli, rami o assi; scegli giunzioni e facce di un modello piegato."
+    },
+    "viewbar": {
+      "title": "Come lo guardi",
+      "text": "Allontana i pezzi, apri la vista con una sezione, percorri l'ordine di montaggio un pezzo alla volta e illumina il modello come una lampada. Niente di questo cambia ciò che si taglia."
+    },
+    "messages": {
+      "title": "I controlli",
+      "text": "Errori, avvisi e note sul risultato, ognuno con il pezzo a cui si riferisce e, dove c'è, un tasto che lo corregge."
+    },
+    "sheets": {
+      "title": "I fogli",
+      "text": "I pezzi disposti sui tuoi fogli, come verranno tagliati."
+    },
+    "download": {
+      "title": "I file da tagliare",
+      "text": "Prima il test d'incastro, poi i file di taglio per la tua macchina, la chiave e la guida di montaggio, e gli altri formati."
+    },
+    "project": {
+      "title": "Il tuo progetto",
+      "text": "Nome e revisione, salvato in libreria (Ctrl+S) o come file, e la libreria di tutti i progetti salvati."
+    },
+    "help": {
+      "title": "Aiuto",
+      "text": "Di nuovo questo giro, le novità, e come segnalare un problema o mostrare cosa hai fatto."
+    }
   }
 }

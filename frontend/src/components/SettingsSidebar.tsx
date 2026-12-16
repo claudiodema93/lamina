@@ -132,7 +132,7 @@ export function SettingsSidebar({ modes, mode, onMode, source, plan, onChoose, v
         {groups.map(([g, list]) => {
           const n = inGroup(g).filter(p => changed(p, values)).length, isOpen = words.length > 0 || !!open[g]
           return (
-            <Collapsible key={g} open={isOpen} onOpenChange={o => setOpen(s => ({ ...s, [g]: o }))}>
+            <Collapsible key={g} open={isOpen} onOpenChange={o => setOpen(s => ({ ...s, [g]: o }))} data-tour={`group-${g}`}>
               <SidebarGroup>
                 <SidebarGroupLabel asChild className="h-9 text-sm text-sidebar-foreground hover:bg-sidebar-accent">
                   <CollapsibleTrigger className="flex w-full items-center gap-2">

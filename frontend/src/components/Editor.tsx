@@ -90,7 +90,7 @@ function Editor({ plan, model, showModel, mode, params, values, set, messages, s
       <Viewer3D plan={plan} model={model} showModel={showModel} tool={tool} edits={edits} look={look} lamp={lamp} />
       {/* the tools, at the view's left: the one in hand is pressed */}
       <ToggleGroup type="single" orientation="vertical" variant="outline" value={tool} onValueChange={v => v && choose(v as Tool)}
-        className="absolute top-3 left-3 flex-col bg-card/90 shadow-md" aria-label={t('view3d')}>
+        className="absolute top-3 left-3 flex-col bg-card/90 shadow-md" aria-label={t('view3d')} data-tour="tools">
         {tools.map(([id, icon, key]) => (
           <Tooltip key={id}>
             <TooltipTrigger asChild>

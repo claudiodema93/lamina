@@ -23,7 +23,7 @@ export function ViewBar({ plan, look, setLook, lit, onLit, onLighting }: { plan:
     </Tooltip>
   )
   return (
-    <div role="toolbar" aria-label={t('look.bar')}
+    <div role="toolbar" aria-label={t('look.bar')} data-tour="viewbar"
       className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-lg border bg-card/95 px-3 py-2 text-card-foreground shadow-lg">
       <div className="flex items-center gap-2">
         {label(t('look.explode'), <Expand className="size-3.5" aria-hidden />, t('look.explodeHelp'))}

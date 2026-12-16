@@ -654,7 +654,8 @@
     "made": "Show what you made",
     "discord": "Discord",
     "reddit": "Reddit · r/Lamina3D",
-    "github": "Source code on GitHub"
+    "github": "Source code on GitHub",
+    "tour": "Tour of the page"
   },
   "feedback": {
     "bug": {
@@ -705,5 +706,56 @@
     "issueOpen": "The issue form is open in another tab.",
     "github": "Open the GitHub issue form",
     "email": "Email it"
+  },
+  "tour": {
+    "title": "Tour of the page",
+    "offer": "New to Lamina?",
+    "offerText": "A short tour shows where everything is: the model, the technique, your machine, the 3D view and the files to cut. It takes a minute, and the help menu has it again.",
+    "start": "Show me around",
+    "noThanks": "No thanks",
+    "skip": "Skip the tour",
+    "back": "Back",
+    "next": "Next",
+    "done": "Done",
+    "group-model": {
+      "title": "The model",
+      "text": "Start here: an example or a model of your own (STL, OBJ, 3MF…), turned and sized as it should stand. The measures under it are what gets cut."
+    },
+    "group-technique": {
+      "title": "The technique",
+      "text": "How the model becomes flat parts: stacked slices, interlocking slices, folded panels and more. Each one keeps its own settings when you switch."
+    },
+    "group-sheet": {
+      "title": "What you make with",
+      "text": "Your laser, router or 3D printer, the material and its thickness, and the sheet. Picking a machine fills in kerf, slot fit and corners with typical values."
+    },
+    "tools": {
+      "title": "Tools in the 3D view",
+      "text": "Select a part to move, tilt or remove it; put points for dowels, branches or axes; choose the seams and faces of a folded model."
+    },
+    "viewbar": {
+      "title": "How you look at it",
+      "text": "Pull the parts apart, cut the view open, walk the build order a part at a time, and light the model as a lamp. None of it changes what is cut."
+    },
+    "messages": {
+      "title": "The checks",
+      "text": "Errors, warnings and notes about the result, each with the part it is about and, where there is one, a button that fixes it."
+    },
+    "sheets": {
+      "title": "The sheets",
+      "text": "The parts laid out on your sheets, as they will be cut."
+    },
+    "download": {
+      "title": "The files to cut",
+      "text": "The fit test first, then the cutting files for your machine, the assembly key and guide, and the other formats."
+    },
+    "project": {
+      "title": "Your project",
+      "text": "Its name and revision, saved to the library (Ctrl+S) or as a file, and the library of every project you saved."
+    },
+    "help": {
+      "title": "Help",
+      "text": "This tour again, what is new, and the way to report a problem or show what you made."
+    }
   }
 }
