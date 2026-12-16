@@ -272,7 +272,8 @@
     "help": "Un file progetto contiene la tecnica, ogni impostazione e il modello stesso: aprilo da qui o trascinalo nella scelta del modello.",
     "unreadable": "{{name}} non è un file progetto di Lamina.",
     "noModel": "Questo progetto è stato salvato senza il modello: le impostazioni ci sono, carica di nuovo {{name}}.",
-    "theModel": "il modello"
+    "theModel": "il modello",
+    "nothing": "Scegli prima un modello."
   },
   "make": {
     "with": "Con cosa lo fai",
@@ -462,5 +463,97 @@
       "planUse": "Tutto quello che Lamina ha calcolato, per script e altri programmi"
     },
     "legend": "Come sono etichettati i pezzi"
+  },
+  "library": {
+    "title": "Libreria",
+    "help": "I tuoi progetti e le loro revisioni. Aprine uno per continuare, esportalo come file o zip, o trascina qui file .lamina.json e .zip per importarli.",
+    "save": "Salva in libreria",
+    "unsaved": "Modifiche non salvate",
+    "unsavedHelp": "Questo progetto ha modifiche non salvate in libreria.",
+    "notSaved": "Non salvato: {{why}}",
+    "cancel": "Annulla",
+    "find": "Cerca un progetto",
+    "import": "Importa…",
+    "exportAll": "Esporta tutto",
+    "empty": "Ancora nessun progetto. Salvane uno con Salva in libreria, o importa dei file.",
+    "bad": "illeggibile",
+    "openNow": "aperto ora",
+    "openLatest": "Apri {{name}} v{{rev}}",
+    "open": "Apri",
+    "export": "Esporta",
+    "delete": "Elimina",
+    "deleteAll": "Elimina progetto",
+    "revisions_one": "{{count}} revisione",
+    "revisions_other": "{{count}} revisioni",
+    "whole": "L'intero progetto",
+    "exportProject_one": "Esporta {{count}} revisione",
+    "exportProject_other": "Esporta tutte e {{count}}",
+    "deleteRev": "Eliminare {{name}} v{{rev}}? Non si può annullare.",
+    "deleteProject_one": "Eliminare il progetto {{name}} e la sua revisione? Non si può annullare.",
+    "deleteProject_other": "Eliminare il progetto {{name}} e le sue {{count}} revisioni? Non si può annullare.",
+    "leave": "Questo progetto ha modifiche non salvate. Aprire comunque e perderle?",
+    "notListed": "Libreria non elencata: {{why}}",
+    "notOpened": "Non aperto: {{why}}",
+    "notDeleted": "Non eliminato: {{why}}",
+    "notExported": "Non esportato: {{why}}",
+    "skippedExport": "Non tutto esportato: questi file sono illeggibili e sono rimasti fuori: {{files}}",
+    "more_one": "e {{count}} altro",
+    "more_other": "e altri {{count}}",
+    "importing_one": "Importo {{count}} file…",
+    "importing_other": "Importo {{count}} file…",
+    "imported_one": "Importato {{count}} file",
+    "imported_other": "Importati {{count}} file",
+    "importBad": "Non importati perché illeggibili: {{files}}",
+    "importKept": "Tenuti come nuova revisione invece di sostituire: {{files}}",
+    "importSkipped": "Saltati, perché hai tenuto quelli della libreria: {{files}}",
+    "reconnected": "Cartella {{label}} ricollegata.",
+    "notReconnected": "Non ricollegata: la cartella {{label}} non è raggiungibile. Consenti a Lamina di usarla, scegline un'altra o scollegala.",
+    "moved_one": "{{count}} revisione spostata.",
+    "moved_other": "{{count}} revisioni spostate.",
+    "stayed": "Queste sono rimaste in questo browser, al sicuro: {{files}}. Esportale per tenerne una copia.",
+    "linking": "Collego {{label}}…",
+    "linked": "{{label}} collegata.",
+    "notLinked": "Non collegata: {{why}}",
+    "notMoved": "Non spostate: {{why}}",
+    "unlinked": "Scollegata: la libreria è di nuovo questo browser. I tuoi file sono rimasti in {{label}}.",
+    "notUnlinked": "Non scollegata: {{why}}",
+    "left": "I tuoi file sono rimasti in {{label}}.",
+    "inBrowser_one": "{{count}} revisione è ancora in questo browser.",
+    "inBrowser_other": "{{count}} revisioni sono ancora in questo browser.",
+    "where": {
+      "browser": "Tenuti solo in questo browser. Cancellare i dati del sito li elimina: usa Esporta tutto per una copia, o collega una cartella.",
+      "folder_one": "Tenuti nella cartella {{label}} · {{count}} file.",
+      "folder_other": "Tenuti nella cartella {{label}} · {{count}} file.",
+      "server_one": "Tenuti nella cartella {{label}} sul server · {{count}} file.",
+      "server_other": "Tenuti nella cartella {{label}} sul server · {{count}} file.",
+      "lost": "La cartella collegata {{label}} non è raggiungibile."
+    },
+    "link": "Collega una cartella",
+    "linkNeeds": "Collega una cartella (serve Chrome o Edge)",
+    "change": "Cambia cartella",
+    "unlink": "Scollega",
+    "reconnect": "Ricollega cartella",
+    "pickAnother": "Scegli un'altra cartella",
+    "toServer": "Spostale nella cartella del server",
+    "reconnectToSee": "I tuoi progetti sono in {{label}}. Ricollegala per vederli qui.",
+    "clash": {
+      "rest": "Rispondi allo stesso modo per gli altri",
+      "replace": "Sostituisci v{{rev}}",
+      "save": {
+        "title": "Salvare sopra un'altra revisione?",
+        "text": "{{name}} v{{rev}} è già in libreria, e non è la revisione che hai aperto o salvato per ultima.",
+        "keep": "Tienile entrambe: salva come v{{next}}"
+      },
+      "import": {
+        "title": "Importare su una revisione già presente?",
+        "text": "{{name}} v{{rev}} è già in libreria.",
+        "keep": "Tienile entrambe: importa come v{{next}}"
+      },
+      "link": {
+        "title": "Spostare su una revisione già presente?",
+        "text": "{{name}} v{{rev}} è già nella cartella.",
+        "keep": "Tienile entrambe: sposta come v{{next}}"
+      }
+    }
   }
 }

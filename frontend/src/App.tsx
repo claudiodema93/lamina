@@ -24,6 +24,10 @@ import { ThemeMenu } from '@/components/ThemeMenu'
 import { ExportSheet } from '@/components/ExportSheet'
 import { mine, type S, settle } from '@/lib/machine'
 import { ProjectMenu } from '@/components/ProjectMenu'
+import { LibraryDialog, useClash } from '@/components/LibraryDialog'
+import * as lib from '@/lib/library/library'
+import { setHost } from '@/lib/library/host'
+import { preview } from '@/lib/preview'
 import { fileName, fromB64, nameOf, nextFree, type ProjectFile, revOf, stateOf, toB64, valuesOf } from '@/lib/project'
 import { LANGUAGES, sentence, setLanguage, ui, type Language } from '@/i18n'
 import type { Plan, Pt } from '@/lib/plan'
@@ -109,7 +113,9 @@ export default function App() {
   const pickExample = (name: string) => {
     const preset = presets[name]
     if (preset) { setModeName(preset.mode); setValues(preset.params as Values) } else setValues({})
-    setSource({ example: name })
+    setSource({ example: name }); setProject({ name: '', rev: '1.0' })
+    // an example as it opened is nobody's revision: unsaved changes count from here, and a save of it is a new project
+    rendered().then(lib.baseline)
   }
   // another technique: what this one had is kept for coming back to it, what that one had comes back
   // the settings every technique shares (sheet, machine, units…) stay as they are
@@ -121,22 +127,28 @@ export default function App() {
 
   // ---- the project file (lib/project.ts)
   const modelName = source ? ('example' in source ? source.example : source.file.name.replace(/\.[^.]*$/, '')) : ''
-  const saveProject = async () => {
-    if (!mode || !source) return
+  // the project as a file holds it: every setting, each technique's own, and the model (the file itself, or the example's name)
+  const projectFile = async (): Promise<ProjectFile> => {
+    const { mode, source, project, version } = live.current
+    if (!mode || !source) throw new Error(t('project.nothing'))
     const name = project.name || modelName || 'model'
-    const file: ProjectFile = { version, name, rev: project.rev, mode: mode.name, unit, state: stateOf(values, params, name, project.rev),
-      memo: { ...memo.current, [mode.name]: Object.fromEntries(mode.params.map(p => [p.name, p.name in values ? values[p.name] : p.default])) } }
+    const file: ProjectFile = { version, name, rev: project.rev, ...body() }
     if ('example' in source) file.example = source.example
     else file.model = { name: source.file.name, b64: await toB64(source.file) }
+    return file
+  }
+  const saveProject = async () => {
+    const file = await projectFile()
     const a = document.createElement('a')
-    a.href = URL.createObjectURL(new Blob([JSON.stringify(file)], { type: 'application/json' })); a.download = fileName(name, project.rev); a.click()
+    a.href = URL.createObjectURL(new Blob([JSON.stringify(file)], { type: 'application/json' })); a.download = fileName(file.name, file.rev); a.click()
     setTimeout(() => URL.revokeObjectURL(a.href), 1000)
   }
-  const openProject = async (f: File) => {
+  // label: the file's name, for what is said when it cannot be read. Resolves once the page shows what it opened
+  const openText = async (text: string, label: string) => {
     let s: Partial<ProjectFile>
-    try { s = JSON.parse(await f.text()) } catch { return setProblem(t('project.unreadable', { name: f.name })) }
+    try { s = JSON.parse(text) } catch { throw new Error(t('project.unreadable', { name: label })) }
     const m = modes.find(x => x.name === (s.mode || 'interlocked'))
-    if (!m || !s.state) return setProblem(t('project.unreadable', { name: f.name }))
+    if (!m || !s.state) throw new Error(t('project.unreadable', { name: label }))
     const all = [...m.params, ...m.common], next = valuesOf(s.state, all, s.version ?? 0)
     if (s.unit && !('units' in next) && s.unit !== 'mm') next.units = s.unit
     memo.current = Object.fromEntries(Object.entries(s.memo ?? {}).map(([k, v]) => {
@@ -146,7 +158,9 @@ export default function App() {
     if (s.model?.b64) setSource({ file: fromB64(s.model.b64, s.model.name) })
     else if (s.example) setSource({ example: s.example })
     else { setSource(null); setChoosing(true); setProblem(t('project.noModel', { name: s.missing_model || t('project.theModel') })) }
+    await rendered()
   }
+  const openProject = (f: File) => f.text().then(text => openText(text, f.name)).catch((e: Error) => setProblem(e.message))
   const go = useCallback((move: typeof undo) => {
     const next = move(hist)
     if (next === hist || !next.now) return
@@ -174,6 +188,43 @@ export default function App() {
   const all = useMemo(() => (plan ? entries(plan) : []), [plan])
   const counts = KINDS.map(([k]) => all.filter(e => e.kind === k).length)
   const unit = unitOf(values.units)
+  // what the library reads of the page at any moment, as it stands after the last render
+  const live = useRef({ mode, source, project, values, params, unit, version })
+  live.current = { mode, source, project, values, params, unit, version }
+  // the project without its model: what a save keeps and what "unsaved changes" compares
+  const body = () => {
+    const { mode, project, values, params, unit } = live.current
+    if (!mode) return { mode: '', unit: 'mm', state: {}, memo: {} }
+    const name = project.name || modelName || 'model'
+    return { mode: mode.name, unit, state: stateOf(values, params, name, project.rev),
+      memo: { ...memo.current, [mode.name]: Object.fromEntries(mode.params.map(p => [p.name, p.name in values ? values[p.name] : p.default])) } }
+  }
+  // resolves after the next render has committed: what was just set is then what live holds
+  const waiting = useRef<(() => void)[]>([])
+  const rendered = () => new Promise<void>(ok => { waiting.current.push(ok) })
+  useEffect(() => { const w = waiting.current.splice(0); w.forEach(f => f()) })
+
+  // ---- the library (lib/library): reads the page through its host, set again every render so it reads this one's
+  const [library, setLibrary] = useState(false)
+  const [, libChanged] = useState(0)
+  const [ask, clash] = useClash()
+  useEffect(() => {
+    setHost({ name: () => live.current.project.name, setName: name => setProject(p => ({ ...p, name })), setRev: rev => setProject(p => ({ ...p, rev })),
+      body, projectObj: projectFile, openText, preview,
+      model: () => { const s = live.current.source; return !s ? { up: false, f: null, job: '', example: '' }
+        : 'example' in s ? { up: false, f: null, job: '', example: s.example } : { up: true, f: s.file, job: s.job ?? '', example: '' } } })
+  })
+  useEffect(() => { lib.restoreStore(); lib.onChange(() => libChanged(n => n + 1)) }, [])
+  const keep = async () => {
+    try { const ok = await lib.saveCurrent(ask('save', false)); if (ok) setProblem('') }
+    catch (e) { setProblem((e as Error & { saved?: boolean }).saved ? (e as Error).message : t('library.notSaved', { why: (e as Error).message })) }
+  }
+  const unsaved = !!mode && !!source && lib.unsaved()
+  const keepNow = useRef(keep); keepNow.current = keep
+  useEffect(() => {
+    const key = (e: KeyboardEvent) => { if ((e.ctrlKey || e.metaKey) && !e.shiftKey && e.key.toLowerCase() === 's') { e.preventDefault(); keepNow.current() } }
+    window.addEventListener('keydown', key); return () => window.removeEventListener('keydown', key)
+  }, [])
   const said = useCallback((text: string) => inUnit(sentence(text, messages[text]), unit), [messages, unit])
   // a fix's changes, as the original page applied them: a map is merged into the one set, a list of parts left out
   // or of extra slices gains its new entries, anything else is replaced
@@ -196,6 +247,8 @@ export default function App() {
       <ModelDialog open={choosing} examples={examples} presets={presets} modes={modes} source={source}
         onExample={pickExample} onFile={f => (/\.json$/i.test(f.name) ? openProject(f) : setSource({ file: f }))}
         onOpenChange={setChoosing} onDismiss={() => { if (!source) pickExample('bunny') }} />
+      <LibraryDialog open={library} onOpenChange={setLibrary} ask={ask} unsaved={() => unsaved} />
+      {clash}
       <SidebarInset className="min-w-0">
         <header className="flex h-14 shrink-0 items-center gap-2 border-b px-3">
           <Tooltip>
@@ -213,7 +266,7 @@ export default function App() {
           ))}
           <ProjectMenu name={project.name} placeholder={modelName || t('project.untitled')} rev={project.rev} canSave={!!source && !!mode}
             onName={name => setProject(p => ({ ...p, name }))} onBump={major => setProject(p => ({ ...p, rev: nextFree([], p.rev, major) }))}
-            onSave={saveProject} onOpen={openProject} />
+            onSave={saveProject} onOpen={openProject} onKeep={keep} onLibrary={() => setLibrary(true)} unsaved={unsaved} />
           <div className="min-w-0 flex-1">
             <SliceStatus busy={state.busy} stage={stage} done={state.error || !plan ? '' : t('ready', {
               parts: t('nParts', { count: plan.counts.parts }), sheets: t('nSheets', { count: plan.sheets }), took: result!.took })} />

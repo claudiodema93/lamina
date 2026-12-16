@@ -4,6 +4,7 @@ import { memo, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState }
 import { useTranslation } from 'react-i18next'
 import type { Handle } from '@/lib/points'
 import { useResolvedTheme } from '@/lib/theme'
+import { setDraw } from '@/lib/preview'
 import * as THREE from 'three'
 import { STLLoader } from 'three/addons/loaders/STLLoader.js'
 import { mergeGeometries, toCreasedNormals } from 'three/addons/utils/BufferGeometryUtils.js'
@@ -449,6 +450,7 @@ export const Viewer3D = memo(function Viewer3D({ plan, model, showModel, tool, e
   return (
     <Canvas frameloop="demand" resize={{ debounce: { scroll: 50, resize: 220 } }} dpr={[1, 2]} gl={{ antialias: true, localClippingEnabled: true }} aria-label={t('view3d')} role="img"
       camera={{ up: [0, 0, 1], position: [300, -400, 250], fov: 40, near: 1, far: 100000 }}
+      onCreated={st => setDraw(() => { const { gl, scene, camera } = st.get(); gl.render(scene, camera); return gl.domElement })}
       onPointerMissed={e => { if (live === 'select' && e.button === 0) edits.onSelect(null) }}>
       <color attach="background" args={[bg]} />
       <hemisphereLight args={[0xffffff, 0x334455, 1.1]} />

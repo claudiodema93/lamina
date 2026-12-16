@@ -1,6 +1,6 @@
 import { useRef } from 'react'
 import { useTranslation } from 'react-i18next'
-import { FolderOpen, FileDown, FolderKanban } from 'lucide-react'
+import { FolderOpen, FileDown, FolderKanban, Library, Save } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -13,8 +13,9 @@ type Props = {
   name: string; placeholder: string; rev: string
   onName: (name: string) => void; onBump: (major: boolean) => void
   onSave: () => void; onOpen: (f: File) => void; canSave: boolean
+  onKeep: () => void; onLibrary: () => void; unsaved: boolean   // the library: save into it, show it
 }
-export function ProjectMenu({ name, placeholder, rev, onName, onBump, onSave, onOpen, canSave }: Props) {
+export function ProjectMenu({ name, placeholder, rev, onName, onBump, onSave, onOpen, canSave, onKeep, onLibrary, unsaved }: Props) {
   const { t } = useTranslation()
   const pick = useRef<HTMLInputElement>(null)
   return (
@@ -22,6 +23,7 @@ export function ProjectMenu({ name, placeholder, rev, onName, onBump, onSave, on
       <PopoverTrigger asChild>
         <Button variant="ghost" size="sm" className="max-w-56 min-w-0 cursor-pointer gap-1.5" aria-label={t('project.menu')}>
           <FolderKanban aria-hidden /><span className="truncate">{name || placeholder}</span><span className="font-mono text-xs text-muted-foreground">v{rev}</span>
+          {unsaved && <span className="size-2 rounded-full bg-amber-500" title={t('library.unsaved')}><span className="sr-only">{t('library.unsaved')}</span></span>}
         </Button>
       </PopoverTrigger>
       <PopoverContent align="start" className="grid w-80 gap-3">
@@ -37,6 +39,12 @@ export function ProjectMenu({ name, placeholder, rev, onName, onBump, onSave, on
             <Button variant="outline" size="sm" className="cursor-pointer" onClick={() => onBump(true)}>{t('project.major')}</Button>
           </div>
           <p className="text-xs text-muted-foreground">{t('project.revHelp')}</p>
+        </div>
+        <Separator />
+        <div className="grid gap-1.5">
+          <Button className="cursor-pointer justify-start" disabled={!canSave} onClick={onKeep}><Save />{t('library.save')}<kbd className="ms-auto text-xs opacity-70">Ctrl S</kbd></Button>
+          <Button variant="outline" className="cursor-pointer justify-start" onClick={onLibrary}><Library />{t('library.title')}…</Button>
+          {unsaved && canSave && <p className="text-xs text-amber-600 dark:text-amber-400">{t('library.unsavedHelp')}</p>}
         </div>
         <Separator />
         <div className="grid gap-1.5">

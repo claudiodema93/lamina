@@ -272,7 +272,8 @@
     "help": "A project file holds the technique, every setting and the model itself: open it here or drop it on the model chooser.",
     "unreadable": "{{name}} is not a Lamina project file.",
     "noModel": "This project was saved without its model: the settings are here, upload {{name}} again.",
-    "theModel": "the model"
+    "theModel": "the model",
+    "nothing": "Pick a model first."
   },
   "make": {
     "with": "What you make with",
@@ -430,5 +431,97 @@
       "planUse": "Everything Lamina worked out, for scripts and other tools"
     },
     "legend": "How the parts are labelled"
+  },
+  "library": {
+    "title": "Library",
+    "help": "Your projects and their revisions. Open one to carry on, export it as a file or zip, or drop .lamina.json and .zip files here to import them.",
+    "save": "Save to library",
+    "unsaved": "Unsaved changes",
+    "unsavedHelp": "This project has changes not saved in the library.",
+    "notSaved": "Not saved: {{why}}",
+    "cancel": "Cancel",
+    "find": "Find a project",
+    "import": "Import…",
+    "exportAll": "Export all",
+    "empty": "No projects yet. Save one with Save to library, or import files.",
+    "bad": "cannot be read",
+    "openNow": "open now",
+    "openLatest": "Open {{name}} v{{rev}}",
+    "open": "Open",
+    "export": "Export",
+    "delete": "Delete",
+    "deleteAll": "Delete project",
+    "revisions_one": "{{count}} revision",
+    "revisions_other": "{{count}} revisions",
+    "whole": "The whole project",
+    "exportProject_one": "Export {{count}} revision",
+    "exportProject_other": "Export all {{count}}",
+    "deleteRev": "Delete {{name}} v{{rev}}? It cannot be undone.",
+    "deleteProject_one": "Delete the project {{name}} and its revision? It cannot be undone.",
+    "deleteProject_other": "Delete the project {{name}} and its {{count}} revisions? It cannot be undone.",
+    "leave": "This project has unsaved changes. Open anyway and lose them?",
+    "notListed": "Library not listed: {{why}}",
+    "notOpened": "Not opened: {{why}}",
+    "notDeleted": "Not deleted: {{why}}",
+    "notExported": "Not exported: {{why}}",
+    "skippedExport": "Not all exported: these files cannot be read and were left out: {{files}}",
+    "more_one": "and {{count}} more",
+    "more_other": "and {{count}} more",
+    "importing_one": "Importing {{count}} file…",
+    "importing_other": "Importing {{count}} files…",
+    "imported_one": "Imported {{count}} file",
+    "imported_other": "Imported {{count}} files",
+    "importBad": "Not imported, as they cannot be read: {{files}}",
+    "importKept": "Kept as a new revision instead of replacing: {{files}}",
+    "importSkipped": "Skipped, as you kept what the library had: {{files}}",
+    "reconnected": "Reconnected the folder {{label}}.",
+    "notReconnected": "Not reconnected: the folder {{label}} cannot be reached. Allow Lamina to use it, pick another folder, or unlink it.",
+    "moved_one": "{{count}} revision moved in.",
+    "moved_other": "{{count}} revisions moved in.",
+    "stayed": "These stayed in this browser, safe: {{files}}. Export them to keep a copy.",
+    "linking": "Linking {{label}}…",
+    "linked": "Linked {{label}}.",
+    "notLinked": "Not linked: {{why}}",
+    "notMoved": "Not moved: {{why}}",
+    "unlinked": "Unlinked: the library is this browser again. Your files stayed in {{label}}.",
+    "notUnlinked": "Not unlinked: {{why}}",
+    "left": "Your files stayed in {{label}}.",
+    "inBrowser_one": "{{count}} revision is still in this browser.",
+    "inBrowser_other": "{{count}} revisions are still in this browser.",
+    "where": {
+      "browser": "Kept in this browser only. Clearing the site data deletes them: use Export all for a backup, or link a folder.",
+      "folder_one": "Kept in the folder {{label}} · {{count}} file.",
+      "folder_other": "Kept in the folder {{label}} · {{count}} files.",
+      "server_one": "Kept in the folder {{label}} on the server · {{count}} file.",
+      "server_other": "Kept in the folder {{label}} on the server · {{count}} files.",
+      "lost": "The linked folder {{label}} cannot be reached."
+    },
+    "link": "Link a folder",
+    "linkNeeds": "Link a folder (needs Chrome or Edge)",
+    "change": "Change folder",
+    "unlink": "Unlink",
+    "reconnect": "Reconnect folder",
+    "pickAnother": "Pick another folder",
+    "toServer": "Move them to the server folder",
+    "reconnectToSee": "Your projects are in {{label}}. Reconnect it to see them here.",
+    "clash": {
+      "rest": "Answer the same for the rest",
+      "replace": "Replace v{{rev}}",
+      "save": {
+        "title": "Save over another revision?",
+        "text": "{{name}} v{{rev}} is already in the library, and it is not the revision you opened or last saved.",
+        "keep": "Keep both: save as v{{next}}"
+      },
+      "import": {
+        "title": "Import onto a revision already there?",
+        "text": "{{name}} v{{rev}} is already in the library.",
+        "keep": "Keep both: import as v{{next}}"
+      },
+      "link": {
+        "title": "Move onto a revision already there?",
+        "text": "{{name}} v{{rev}} is already in the folder.",
+        "keep": "Keep both: move in as v{{next}}"
+      }
+    }
   }
 }
