@@ -1,0 +1,76 @@
+name: desktop
+
+# The Windows app (desktop/): the Python engine frozen with PyInstaller, the Tauri shell around it, one NSIS installer.
+# Checked the way a user gets it: the installer is run silently and the engine it installed has to answer and slice.
+# Every run keeps the installer as an artifact; on a release tag it is also attached to that tag's GitHub release,
+# when the release already exists (this workflow never creates one).
+on:
+  push:
+    tags: ["v*"]
+  pull_request:
+    paths: ["desktop/**", "core/**", "web/**", "examples/**", "pyproject.toml", "uv.lock", ".github/workflows/desktop.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    permissions:
+      contents: write      # attaching the installer to the release
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: desktop/package-lock.json
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: desktop/src-tauri
+      - name: the version, from pyproject.toml
+        run: echo "VERSION=$(sed -n 's/^version = "\(.*\)"/\1/p' pyproject.toml)" >> "$GITHUB_ENV"
+      - name: on a tag, the tag is that version
+        if: startsWith(github.ref, 'refs/tags/')
+        run: test "${GITHUB_REF_NAME#v}" = "$VERSION"
+      - run: uv sync --frozen --no-dev      # the engine carries the app's libraries, not the test tools
+      - name: the engine
+        working-directory: desktop
+        run: uv run --no-sync --with pyinstaller python build_engine.py
+      - run: npm ci
+        working-directory: desktop
+      - name: the installer
+        working-directory: desktop
+        run: npx tauri build --bundles nsis --config "{\"version\":\"$VERSION\"}"
+      # installed as a user would, then its own engine started from where the installer put it
+      - name: the installed app slices
+        run: |
+          setup=$(ls desktop/src-tauri/target/release/bundle/nsis/*-setup.exe)
+          "$setup" //S
+          engine=$(find "$LOCALAPPDATA" -path "*Lamina*" -name lamina-engine.exe | head -1)
+          test -n "$engine"
+          "$engine" "$RUNNER_TEMP/lamina-data" > port.txt &
+          trap "kill $!" EXIT
+          for i in $(seq 90); do grep -q LAMINA_PORT port.txt && break; sleep 1; done
+          port=$(sed 's/.*=//' port.txt | tr -d '\r\n')
+          curl -sf "http://127.0.0.1:$port/" | grep -q "<title>"
+          curl -sf -F client=ci_smoke_0123456789 -F mode=stacked -F example=egg "http://127.0.0.1:$port/api/slice" | grep -q '"parts"'
+      - uses: actions/upload-artifact@v7
+        with:
+          name: lamina-windows-${{ env.VERSION }}
+          path: desktop/src-tauri/target/release/bundle/nsis/*-setup.exe
+      - name: on a tag, attached to its release
+        if: startsWith(github.ref, 'refs/tags/')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" desktop/src-tauri/target/release/bundle/nsis/*-setup.exe --clobber
+          else
+            echo "::notice::no GitHub release for $GITHUB_REF_NAME yet: the installer is in this run's artifacts"
+          fi
