@@ -1,16 +1,17 @@
-import { Check, ChevronDown, ChevronsUpDown, Search, Upload } from 'lucide-react'
+import { ChevronDown, Search } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { Mode, Param } from '@/api/client'
+import { ModelPanel } from '@/components/ModelPanel'
 import { ParamField } from '@/components/ParamField'
+import { SizingField } from '@/components/SizingField'
+import { TechniquePicker } from '@/components/TechniquePicker'
+import { Separator } from '@/components/ui/separator'
+import type { Plan } from '@/lib/plan'
+import { sizeAxes } from '@/lib/size'
 import { Badge } from '@/components/ui/badge'
-import { Button } from '@/components/ui/button'
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible'
-import { Command, CommandEmpty, CommandInput, CommandItem, CommandList } from '@/components/ui/command'
 import { Label } from '@/components/ui/label'
-import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
-import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
-import { TechniqueIcon } from '@/components/TechniqueIcon'
 import {
   Sidebar, SidebarContent, SidebarFooter, SidebarGroup, SidebarGroupContent, SidebarGroupLabel, SidebarHeader, SidebarInput,
 } from '@/components/ui/sidebar'
@@ -18,7 +19,7 @@ import { Switch } from '@/components/ui/switch'
 import { ui } from '@/i18n'
 import { cn } from '@/lib/utils'
 
-export const GROUPS = ['technique', 'model', 'slices', 'sheet', 'fit', 'checks'] as const
+export const GROUPS = ['model', 'technique', 'slices', 'sheet', 'fit', 'checks'] as const
 export type Values = Record<string, unknown>
 // What is sliced: an example by name, or a model of your own (its file until the server has it as a job).
 export type Source = { example: string } | { file: File; job?: string }
@@ -34,16 +35,15 @@ export const changed = (p: Param, values: Values) => p.name in values && JSON.st
 
 type Props = {
   modes: Mode[]; mode?: Mode; onMode: (name: string) => void
-  examples: string[]; source: Source; onExample: (name: string) => void; onFile: (f: File) => void
+  source: Source | null; plan?: Plan; onChoose: () => void
   values: Values; set: (name: string, v: unknown) => void
 }
 
-export function SettingsSidebar({ modes, mode, onMode, examples, source, onExample, onFile, values, set }: Props) {
+export function SettingsSidebar({ modes, mode, onMode, source, plan, onChoose, values, set }: Props) {
   const { t } = useTranslation()
   const [all, setAll] = useState(false)
   const [find, setFind] = useState('')
-  const [open, setOpen] = useState<Record<string, boolean>>({ technique: true })
-  const [picking, setPicking] = useState(false)
+  const [open, setOpen] = useState<Record<string, boolean>>({ model: true, technique: true })
   const params = mode ? [...mode.params, ...mode.common] : []
   const scope = (p: Param) => (mode!.params.includes(p) ? mode!.name : 'common')
   const words = find.trim().toLowerCase().split(/\s+/).filter(Boolean)
@@ -57,73 +57,39 @@ export function SettingsSidebar({ modes, mode, onMode, examples, source, onExamp
     : (mode?.common ?? []).filter(p => p.group === g))
   const visible = (g: string) => inGroup(g).filter(p => shown(p, values, params) && (words.length ? found(p) : all || !p.advanced || changed(p, values)))
 
+  const value = (n: string) => (n in values ? values[n] : params.find(p => p.name === n)?.default)
+  const axes = sizeAxes(String(value('up_axis') ?? 'z'), (value('rotate') as number[] | undefined) ?? [0, 0, 0])
   const fields = (list: Param[]) => {
     let section = ''
-    return list.map(p => {
+    const scale = list.find(p => p.name === 'scale'), size = list.find(p => p.name === 'size')
+    return list.filter(p => !(scale && size && p === size)).map(p => {
       const s = ui(`${scope(p)}.${p.name}.section`)
       const head = s && s !== section ? (section = s) : ''
       const [title, line] = head.split(' — ')
       return (
         <div key={p.name} className="grid gap-3">
           {head && <div className="pt-1"><h4 className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">{title}</h4>{line && <p className="text-xs text-muted-foreground">{line}</p>}</div>}
-          <ParamField scope={scope(p)} param={p} value={values[p.name]} onChange={v => set(p.name, v)} />
+          {p === scale && size
+            ? <SizingField scale={scale} size={size} values={values} set={set} hint={plan?.bbox} axes={axes} />
+            : <ParamField scope={scope(p)} param={p} value={values[p.name]} onChange={v => set(p.name, v)}
+                {...(p.name === 'size' ? { hint: plan?.bbox, axes } : {})} />}
         </div>
       )
     })
   }
-  const exampleName = (e: string) => t(`examples.${e}`, { defaultValue: e.replace(/_/g, ' ') })
-  const groups = GROUPS.map(g => [g, visible(g)] as const).filter(([, list]) => list.length)
+  // the model and the technique open their groups, above the settings; a search shows the settings it finds only
+  const head: Record<string, React.ReactNode> = words.length ? {} : {
+    model: <ModelPanel source={source} plan={plan} params={params} values={values} set={set} onChoose={onChoose} />,
+    technique: <TechniquePicker modes={modes} mode={mode} onMode={onMode} />,
+  }
+  const groups = GROUPS.map(g => [g, visible(g)] as const).filter(([g, list]) => list.length || head[g])
 
   return (
     <Sidebar collapsible="offcanvas" className="w-[var(--sidebar-width)]">
-      <SidebarHeader className="gap-3 border-b p-3">
+      <SidebarHeader className="border-b p-3">
         <div className="flex items-center gap-2 px-1">
           <img src="./static/logo.svg" alt="" className="size-6" />
           <span className="text-base font-semibold">Lamina</span>
-        </div>
-        <div className="grid gap-1.5">
-          <Label id="mode-label">{t('technique')}</Label>
-          <ToggleGroup aria-labelledby="mode-label" type="single" variant="outline" spacing={1} value={mode?.name ?? ''}
-            onValueChange={v => v && onMode(v)} className="grid w-full grid-cols-3 gap-1.5">
-            {modes.map(m => (
-              <ToggleGroupItem key={m.name} value={m.name}
-                className="group/item h-auto w-full cursor-pointer flex-col gap-1.5 px-1 py-2.5 text-xs leading-tight whitespace-normal data-[state=on]:border-primary data-[state=on]:bg-primary/15 data-[state=on]:text-foreground">
-                <TechniqueIcon name={m.name} className="size-[unset] h-10 w-16 shrink-0 text-foreground group-data-[state=on]/item:text-primary" />
-                <span className="text-center">{ui(`${m.name}.title`, m.title)}</span>
-              </ToggleGroupItem>
-            ))}
-          </ToggleGroup>
-          {mode && <p className="line-clamp-3 text-xs text-muted-foreground" title={ui(`${mode.name}.description`)}>{ui(`${mode.name}.description`)}</p>}
-        </div>
-        <div className="grid gap-1.5">
-          <Label htmlFor="example">{t('example')}</Label>
-          <div className="flex gap-2">
-            <Popover open={picking} onOpenChange={setPicking}>
-              <PopoverTrigger asChild>
-                <Button id="example" variant="outline" role="combobox" aria-expanded={picking} className="min-w-0 flex-1 justify-between font-normal">
-                  <span className="truncate">{'example' in source ? exampleName(source.example) : source.file.name}</span>
-                  <ChevronsUpDown className="opacity-50" aria-hidden />
-                </Button>
-              </PopoverTrigger>
-              <PopoverContent className="w-[--radix-popover-trigger-width] p-0" align="start">
-                <Command>
-                  <CommandInput placeholder={t('searchExample')} />
-                  <CommandList>
-                    <CommandEmpty>{t('noExample')}</CommandEmpty>
-                    {examples.map(e => (
-                      <CommandItem key={e} value={`${e} ${exampleName(e)}`} onSelect={() => { onExample(e); setPicking(false) }}>
-                        <Check className={cn('mr-1', 'example' in source && source.example === e ? 'opacity-100' : 'opacity-0')} aria-hidden />
-                        {exampleName(e)}
-                      </CommandItem>
-                    ))}
-                  </CommandList>
-                </Command>
-              </PopoverContent>
-            </Popover>
-            <Button variant="outline" size="icon" aria-label={t('upload')} title={t('upload')} onClick={() => document.getElementById('file')?.click()}><Upload /></Button>
-            <input id="file" type="file" hidden accept=".stl,.obj,.ply,.off,.glb,.gltf,.3mf,.step,.stp"
-              onChange={e => { const f = e.target.files?.[0]; if (f) onFile(f); e.target.value = '' }} />
-          </div>
         </div>
       </SidebarHeader>
       <SidebarContent className="gap-0">
@@ -147,7 +113,7 @@ export function SettingsSidebar({ modes, mode, onMode, examples, source, onExamp
                   </CollapsibleTrigger>
                 </SidebarGroupLabel>
                 <CollapsibleContent>
-                  <SidebarGroupContent className="grid gap-4 px-2 pt-2 pb-3">{fields(list)}</SidebarGroupContent>
+                  <SidebarGroupContent className="grid gap-4 px-2 pt-2 pb-3">{head[g]}{head[g] && list.length > 0 && <Separator />}{fields(list)}</SidebarGroupContent>
                 </CollapsibleContent>
               </SidebarGroup>
             </Collapsible>

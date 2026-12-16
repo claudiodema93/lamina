@@ -164,5 +164,31 @@
   "noMatch": "Nessun messaggio corrisponde.",
   "moreParts_one": "+{{count}} altro",
   "moreParts_other": "+{{count}} altri",
-  "fewerParts": "meno"
+  "fewerParts": "meno",
+  "chooseModel": "Scegli un modello",
+  "chooseModelHelp": "Un tuo file, oppure uno degli esempi: ognuno si apre con la tecnica e le impostazioni adatte.",
+  "dropFile": "Trascina qui un modello 3D, o clicca per sceglierlo",
+  "allTechniques": "Tutte",
+  "changeModel": "Cambia…",
+  "noModel": "Nessun modello",
+  "bundled": "Esempio",
+  "yourModel": "Il tuo modello",
+  "measures": "Misure effettive",
+  "measuresHelp": "Come viene tagliato: dopo rotazione, scala e dimensione",
+  "nTriangles_one": "{{count}} triangolo",
+  "nTriangles_other": "{{count}} triangoli",
+  "turn": "Ruota",
+  "turnHelp": "Un quarto di giro attorno a questo asse; Maiusc + clic gira nell'altro verso",
+  "original": "Dimensione e orientamento originali",
+  "squareUp": "Raddrizzalo (è storto di {{off}}° rispetto agli assi)",
+  "sizing": "Quanto è grande",
+  "sizingBy": {
+    "scale": "Scala",
+    "size": "Dimensioni fisse"
+  },
+  "sizingHelp": {
+    "scale": "Un fattore del modello così com'è",
+    "size": "Compila una casella: le altre seguono le proporzioni"
+  },
+  "aboutSetting": "Informazioni su {{name}}"
 }

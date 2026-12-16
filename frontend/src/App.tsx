@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { api, CLIENT, detail, type Mode, type Preset, type SliceResult } from '@/api/client'
 import { SettingsSidebar, type Source, type Values } from '@/components/SettingsSidebar'
 import { MessagesDialog } from '@/components/MessagesDialog'
+import { ModelDialog } from '@/components/ModelDialog'
 import { KINDS } from '@/lib/kinds'
 import { entries } from '@/lib/messages'
 import { SheetViewer } from '@/components/SheetViewer'
@@ -31,7 +32,8 @@ export default function App() {
   const [presets, setPresets] = useState<Record<string, Preset>>({})
   const [modeName, setModeName] = useState('stacked')
   const [values, setValues] = useState<Values>({})     // the settings changed from their defaults
-  const [source, setSource] = useState<Source>({ example: 'bunny' })
+  const [source, setSource] = useState<Source | null>(null)   // none until the model dialog, open at the start, names one
+  const [choosing, setChoosing] = useState(true)
   const [ghost, setGhost] = useState(true)             // the model, see-through behind the parts
   const [result, setResult] = useState<SliceResult | null>(null)
   const [state, setState] = useState<{ busy: boolean; error?: string }>({ busy: false })
@@ -59,7 +61,7 @@ export default function App() {
 
   // every change slices again, half a second after the last one; an answer to an older slice is dropped
   useEffect(() => {
-    if (!mode) return
+    if (!mode || !source) return
     const my = ++seq.current
     const timer = setTimeout(async () => {
       const fd = new FormData()
@@ -82,7 +84,7 @@ export default function App() {
     return () => clearTimeout(timer)
     // a job id arriving is not a change to slice again for
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [mode, values, 'example' in source ? source.example : source.file])
+  }, [mode, values, source && ('example' in source ? source.example : source.file)])
 
   const pickExample = (name: string) => {
     const preset = presets[name]
@@ -116,8 +118,11 @@ export default function App() {
 
   return (
     <SidebarProvider style={{ '--sidebar-width': '24rem' } as React.CSSProperties} className="h-svh">
-      <SettingsSidebar modes={modes} mode={mode} onMode={pickMode} examples={examples} source={source}
-        onExample={pickExample} onFile={f => setSource({ file: f })} values={values} set={setOne} />
+      <SettingsSidebar modes={modes} mode={mode} onMode={pickMode} source={source} plan={plan} onChoose={() => setChoosing(true)}
+        values={values} set={setOne} />
+      <ModelDialog open={choosing} examples={examples} presets={presets} modes={modes} source={source}
+        onExample={pickExample} onFile={f => setSource({ file: f })}
+        onOpenChange={o => { setChoosing(o); if (!o && !source) pickExample('bunny') }} />
       <SidebarInset className="min-w-0">
         <header className="flex h-14 shrink-0 items-center gap-2 border-b px-3">
           <Tooltip>

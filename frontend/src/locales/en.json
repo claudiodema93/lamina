@@ -164,5 +164,31 @@
   "noMatch": "No message matches.",
   "moreParts_one": "+{{count}} more",
   "moreParts_other": "+{{count}} more",
-  "fewerParts": "fewer"
+  "fewerParts": "fewer",
+  "chooseModel": "Choose a model",
+  "chooseModelHelp": "A file of your own, or one of the examples: each opens with the technique and settings that suit it.",
+  "dropFile": "Drop a 3D model here, or click to choose one",
+  "allTechniques": "All",
+  "changeModel": "Change…",
+  "noModel": "No model yet",
+  "bundled": "Example",
+  "yourModel": "Your model",
+  "measures": "Actual size",
+  "measuresHelp": "As it is cut: after turning, scale and size",
+  "nTriangles_one": "{{count}} triangle",
+  "nTriangles_other": "{{count}} triangles",
+  "turn": "Turn",
+  "turnHelp": "A quarter turn about this axis; Shift-click turns the other way",
+  "original": "Original size and orientation",
+  "squareUp": "Square it up (it is {{off}}° off its axes)",
+  "sizing": "How big",
+  "sizingBy": {
+    "scale": "Scale",
+    "size": "Fixed measures"
+  },
+  "sizingHelp": {
+    "scale": "A factor of the model as it is",
+    "size": "Fill one box: the others follow its proportions"
+  },
+  "aboutSetting": "About {{name}}"
 }
