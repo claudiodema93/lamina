@@ -525,8 +525,7 @@ class Bands(Mode):
         for b in bands:
             crossed = set(b.engages)
             if len(crossed) < 2 and b.raw.area > 0:
-                msg = (f"crosses {'only ' + next(iter(crossed)) if crossed else 'no other band'} — held at one place, it can turn: "
-                       "move it toward the middle (offset), or delete it")
+                msg = say("band_crosses_one", other=next(iter(crossed))) if crossed else say("band_crosses_none")
                 (b.warnings if crossed else b.errors).append(msg)
         for j in self.joints:
             flag_flat_slot(j.a, j.b); flag_flat_slot(j.b, j.a)

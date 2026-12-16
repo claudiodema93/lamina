@@ -176,6 +176,25 @@ MESSAGES: dict[str, str] = {
     "shift_capped": "{most} slices from the shifted start and the model not covered: capped — use thicker material, more "
                     "space, or `count`",
     "shift_left_out": "shift {shift_mm:g} mm: {count} slice(s) moved past the end of the model and left out",
+    "connectors_left_out": "{count} connector(s) left out — no spot there keeps a {wall_mm:g} mm wall from the outline and from "
+                           "the other connectors (the 3D view marks each place with a ring): move the points inward or make "
+                           "the dowel diameter smaller",
+    "connectors_left_out_lines": "{count} connector(s) left out — no spot there keeps a {wall_mm:g} mm wall from the outline "
+                                 "and from the other connectors (the 3D view marks each place with a ring): move the lines "
+                                 "inward or make the dowel diameter smaller",
+    "standoffs_left_out": "{count} connector(s) left out — no spot there has room for a standoff's {body_mm:.3g} mm body and a "
+                          "{wall_mm:g} mm wall round it (the 3D view marks each place with a ring): move the points inward or "
+                          "make the standoff shoulder or the dowel diameter smaller",
+    "standoffs_left_out_lines": "{count} connector(s) left out — no spot there has room for a standoff's {body_mm:.3g} mm body "
+                                "and a {wall_mm:g} mm wall round it (the 3D view marks each place with a ring): move the "
+                                "lines inward or make the standoff shoulder or the dowel diameter smaller",
+    "bare_no_line": "{count} pair(s) of slices got no connector — none of the {lines} line(s) passes through the material of "
+                    "both: add a line that does (+ line on the Technique tab draws one up the middle of the model to start "
+                    "from), or set placement to aligned",
+    "bare_too_big": "{count} pair(s) of slices got no connector — a {d_mm:g} mm one does not fit them: {remedy}, or set connect "
+                    "to none and line them up by eye",
+    "bare_fits": "set the dowel diameter to about {fits_mm:g} mm",
+    "bare_strips": "they overlap only in strips too narrow to hold one — fewer slices, a thicker hollow wall, or set connect to tab",
     "dowels_shown": "hide dowels: {count} pair(s) of layers have no covered room for two dowels and keep theirs where they "
                     "can show — {parts}",
     "dowel_point_unused": "dowel point ({x_mm:g}, {y_mm:g}) is cut in no pair of slices: it is outside the material, or too "
@@ -337,6 +356,8 @@ MESSAGES: dict[str, str] = {
     "fix_add_bands": "add {family} bands",
     "band_wall_thin": "band wall {wall_mm:g} mm is thinner than min_feature ({min_mm:g} mm): the bands would break",
     "fix_wall": "wall {wall_mm:g} mm",
+    "band_crosses_one": "crosses only {other} — held at one place, it can turn: move it toward the middle (offset), or delete it",
+    "band_crosses_none": "crosses no other band — held at one place, it can turn: move it toward the middle (offset), or delete it",
     "band_shallow": "meets {other} at a shallow angle to the surface: the joint is {long_mm:.0f} mm long, over 3 × the wall — "
                     "loose and weak there: move one of them (offset)",
     "band_slots_close": "two of its slots are closer than {min_mm:g} mm: the wall between them would snap — move it (offset) "

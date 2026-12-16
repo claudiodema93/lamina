@@ -619,16 +619,13 @@ class Connectors:
         skipped, bare, rooms, margin = self.skipped, self.bare, self.rooms, self.margin
         if skipped:
             # a standoff's room is its body, not its hole: at a 2 mm dowel the shoulder is most of it (bug 083)
-            room, smaller = ((f"has room for a standoff's {2 * self.reach:.3g} mm body and a {mf:g} mm wall round it", "the standoff shoulder or the dowel diameter")
-                             if self.shoulder else (f"keeps a {mf:g} mm wall from the outline and from the other connectors", "the dowel diameter"))
-            said.append(f"{skipped} connector(s) left out — no spot there {room} (the 3D view marks each place with a ring): "
-                        f"move the {'lines' if p['placement'] == 'lines' else 'points'} inward or make {smaller} smaller")
+            lines = p["placement"] == "lines"
+            said.append(say("standoffs_left_out_lines" if lines else "standoffs_left_out", count=skipped, body_mm=2 * self.reach, wall_mm=mf)
+                        if self.shoulder else say("connectors_left_out_lines" if lines else "connectors_left_out", count=skipped, wall_mm=mf))
         if bare and p["placement"] == "lines":
             # Here nothing was short of room: the lines put no point there. Offering a smaller dowel sent people
             # looking for a size problem that did not exist.
-            said.append(f"{bare} pair(s) of slices got no connector — none of the {len(p['lines'])} line(s) passes "
-                        "through the material of both: add a line that does (+ line on the Technique tab draws one up "
-                        "the middle of the model to start from), or set placement to aligned")
+            said.append(say("bare_no_line", count=bare, lines=len(p["lines"])))
         elif bare:
             # Connectors are on and some layers got none: at this diameter nothing fits in them, and a stack that is
             # only glued slides while it dries. Say what would fit rather than leave it quietly unaligned.
@@ -642,9 +639,6 @@ class Connectors:
             reach = (margin - mf) / (d + p["slot_offset"])       # hole radius per mm of diameter
             room = float(np.median(rooms)) if rooms else 0.0
             fits = round((room / 2 - mf) / (reach + 1 / (2 * math.sqrt(math.pi))) - p["slot_offset"], 1)
-            said.append(f"{bare} pair(s) of slices got no connector — a {p['dowel_d']:g} mm one does not fit them: "
-                        + (f"set the dowel diameter to about {fits:g} mm" if MIN_DOWEL <= fits < p["dowel_d"] else
-                           "they overlap only in strips too narrow to hold one — fewer slices, a thicker hollow wall, "
-                           "or set connect to tab")
-                        + ", or set connect to none and line them up by eye")
+            said.append(say("bare_too_big", count=bare, d_mm=p["dowel_d"],
+                            remedy=say("bare_fits", fits_mm=fits) if MIN_DOWEL <= fits < p["dowel_d"] else say("bare_strips")))
         return said

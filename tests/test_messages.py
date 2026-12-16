@@ -39,14 +39,20 @@ def test_a_sentence_is_its_code_and_params():
 
 @pytest.mark.parametrize("example, mode, params", [
     ("bunny", "stacked", {"count": 8, "space": 6, "min_feature": 4, "min_part": 30, "autofix": "off"}),
+    ("bunny", "stacked", {"count": 6, "connect": "dowel", "n_points": 2, "autofix": "off"}),
     ("torus", "interlocked", {"x_count": 3, "y_count": 3, "min_feature": 6, "autofix": "off"}),
     ("cow", "radial", {"autofix": "off"}),
+    ("sphere", "bands", {"nx": 2, "ny": 4, "nz": 4, "autofix": "off"}),
+    ("cow", "folded", {"joint": "click", "facet": 25, "autofix": "off"}),
+    ("bonsai", "plaque", {"autofix": "off"}),
 ])
-def test_what_a_plan_says_comes_back_from_its_codes(tmp_path, example, mode, params):
+def test_everything_a_plan_says_has_a_code_and_comes_back_from_it(tmp_path, example, mode, params):
     plan = build(ROOT / "examples" / f"{example}.stl", mode, params, tmp_path / "plan")
     said = collect(plan)
-    shown = [*plan["errors"], *plan["warnings"], *(m for s in plan["slices"] for m in (*s["errors"], *s["warnings"]))]
-    assert any(getattr(m, "code", "") for m in shown), "no coded sentence to check: pick settings that make some"
+    fixes = [f for s in (plan, *plan["slices"]) for f in s.get("fixes", [])]
+    shown = [*plan["notes"], *plan["errors"], *plan["warnings"], *(m for s in plan["slices"] for m in (*s["errors"], *s["warnings"])),
+             *(t for f in fixes for t in (f["error"], *(o.get(k) for o in f["options"] for k in ("title", "note")))  if t)]
+    assert shown, "nothing said to check: pick settings that say something"
     for m in shown:
-        if getattr(m, "code", ""):
-            assert render(json.loads(json.dumps(said[m]))) == m
+        assert m in said, f"a sentence with no code: {m}"
+        assert render(json.loads(json.dumps(said[m]))) == m
