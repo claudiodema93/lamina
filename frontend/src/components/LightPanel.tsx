@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Camera, Copy, Lightbulb, Plus, Trash2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -14,9 +14,9 @@ import { cn } from '@/lib/utils'
 
 // The Light panel (the original page's Light tab): the lights, the one picked, the room, and a picture of the view.
 // Every change shows at once; none of them slices again.
-export function LightPanel({ plan, lamp, setLamp, onClose, name }: { plan: Plan; lamp: Lamp; setLamp: (l: Lamp) => void; onClose: () => void; name: string }) {
+// sel: the light picked, which the 3D view gives arrows to drag it by (Editor holds it)
+export function LightPanel({ plan, lamp, setLamp, onClose, name, sel, setSel }: { plan: Plan; lamp: Lamp; setLamp: (l: Lamp) => void; onClose: () => void; name: string; sel: number; setSel: (i: number) => void }) {
   const { t } = useTranslation()
-  const [sel, setSel] = useState(0)
   const { h, r } = useMemo(() => { const b = planBox(plan); return b.isEmpty() ? { h: 0, r: 300 } : { h: b.max.z - b.min.z, r: b.min.distanceTo(b.max) } }, [plan])
   const list = listOf(lamp, h), room = roomOf(lamp), i = Math.max(0, Math.min(sel, list.length - 1)), l = list[i] as Light | undefined
   const put = (lights: Light[]) => setLamp({ ...lamp, lights })     // the first change makes the list the project's own
@@ -77,6 +77,7 @@ export function LightPanel({ plan, lamp, setLamp, onClose, name }: { plan: Plan;
           <PartValue key={a} label={t('light.pos', { axis: a })} unit="mm" value={l.pos[j]} min={j < 2 ? -lim : 0} max={lim} step={1}
             onCommit={v => set('pos', l.pos.map((p, q) => q === j ? v : p))} onPreview={v => set('pos', l.pos.map((p, q) => q === j ? v : p))} />
         ))}
+        <p className="text-xs text-muted-foreground">{t('light.drag')}</p>
       </section>}
 
       <section className="grid grid-cols-[minmax(0,1fr)] gap-3 border-t pt-3" aria-label={t('light.room')}>

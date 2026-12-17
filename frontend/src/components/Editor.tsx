@@ -35,6 +35,7 @@ const typing = (e: KeyboardEvent) => e.target instanceof HTMLElement && e.target
 // at its right. Its own chunk, with three.js: the page shows before it arrives.
 function Editor({ plan, model, showModel, mode, params, values, set, messages, selected, onSelect: setSelected, lamp, setLamp, name }: Props) {
   const [lighting, setLighting] = useState(false)   // the Light panel open
+  const [lightSel, setLightSel] = useState(0)        // the light it has picked: the 3D view gives it arrows to drag
   const { t } = useTranslation()
   const [tool, setTool] = useState<Tool>('select')
   const [faces, setFaces] = useState<Set<number>>(new Set())
@@ -89,7 +90,8 @@ function Editor({ plan, model, showModel, mode, params, values, set, messages, s
   const usable = (id: Tool) => id === 'select' || (id === 'points' ? pointable : folded)
   return (
     <div className="relative size-full">
-      <Viewer3D plan={plan} model={model} showModel={showModel} tool={tool} edits={edits} look={look} lamp={lamp} />
+      <Viewer3D plan={plan} model={model} showModel={showModel} tool={tool} edits={edits} look={look} lamp={lamp}
+        moveLight={tool === 'select' && lighting && lamp.light ? { pick: lightSel, setLamp } : undefined} />
       {/* the tools, at the view's left: the one in hand is pressed */}
       <ToggleGroup type="single" orientation="vertical" variant="outline" value={tool} onValueChange={v => v && choose(v as Tool)}
         className="absolute top-3 left-3 flex-col bg-card/90 shadow-md" aria-label={t('view3d')} data-tour="tools">
@@ -111,7 +113,7 @@ function Editor({ plan, model, showModel, mode, params, values, set, messages, s
       )}
       <div className="absolute top-3 right-3 bottom-16 flex w-80 flex-col justify-start gap-3 overflow-y-auto pointer-events-none *:pointer-events-auto">
         {tool === 'select' && lighting && lamp.light && plan && !plan.partial && (
-          <LightPanel plan={plan} lamp={lamp} setLamp={setLamp} onClose={() => setLighting(false)} name={name} />
+          <LightPanel plan={plan} lamp={lamp} setLamp={setLamp} onClose={() => setLighting(false)} name={name} sel={lightSel} setSel={setLightSel} />
         )}
         {tool === 'select' && slice && plan && (
           <Inspector key={slice.label} slice={slice} plan={plan} mode={mode} params={params} values={values} set={set}

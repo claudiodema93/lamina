@@ -338,7 +338,7 @@ function Handles({ plan, handles, onHandle, onLine }: { plan: Plan; handles: Han
 }
 
 // Everything in the scene that a tool acts on, with the pointer routed to the tool in hand.
-function Scene({ plan, tool, edits, look, lamp }: { plan: Plan; tool: Tool; edits: Edits; look: Look; lamp?: Lamp }) {
+function Scene({ plan, tool, edits, look, lamp, moveLight }: { plan: Plan; tool: Tool; edits: Edits; look: Look; lamp?: Lamp; moveLight?: MoveLight }) {
   const { camera, size } = useThree()
   const [hoverEdge, setHoverEdge] = useState<number | null>(null)
   const [hoverPart, setHoverPart] = useState<string | null>(null)
@@ -435,7 +435,7 @@ function Scene({ plan, tool, edits, look, lamp }: { plan: Plan; tool: Tool; edit
   return (
     <>
       <Parts plan={plan} lit={tool === 'select' ? (edits.selected ?? hoverPart) : tool === 'points' ? hoverPart : null} handlers={handlers} moved={edits.moved} look={tool === 'select' ? look : LOOK} shadows={!!lamp?.light} />
-      {lamp?.light && <Lamp3D plan={plan} lamp={lamp} />}
+      {lamp?.light && <Lamp3D plan={plan} lamp={lamp} pick={moveLight?.pick} setLamp={moveLight?.setLamp} />}
       {tool === 'points' && <Handles plan={plan} handles={edits.handles} onHandle={edits.onHandle} onLine={edits.onLine} />}
       {tool === 'seams' && plan.edges3d && <EdgeLines plan={plan} seams={painting ?? edits.seams} hover={hoverEdge} />}
       {tool === 'faces' && plan.faces3d && <FaceLayer plan={plan} tris={tris} selected={edits.faces} removed={edits.removed} onRestore={edits.onRestore} />}
@@ -443,8 +443,10 @@ function Scene({ plan, tool, edits, look, lamp }: { plan: Plan; tool: Tool; edit
   )
 }
 
-export const Viewer3D = memo(function Viewer3D({ plan, model, showModel, tool, edits, look, lamp }: {
-  plan: Plan | null; model?: string; showModel: boolean; tool: Tool; edits: Edits; look?: Look; lamp?: Lamp
+// the light the Light panel has picked, to drag by its arrows, and where it goes
+export type MoveLight = { pick: number; setLamp: (l: Lamp) => void }
+export const Viewer3D = memo(function Viewer3D({ plan, model, showModel, tool, edits, look, lamp, moveLight }: {
+  plan: Plan | null; model?: string; showModel: boolean; tool: Tool; edits: Edits; look?: Look; lamp?: Lamp; moveLight?: MoveLight
 }) {
   const { t } = useTranslation()
   const lit = !!lamp?.light && !!plan                 // the lamp's own lights, in a dark room
@@ -469,7 +471,7 @@ export const Viewer3D = memo(function Viewer3D({ plan, model, showModel, tool, e
       <directionalLight position={[1, -1, 2]} intensity={lit ? 0 : 1.2} />
       <Bounds margin={1.2} maxDuration={matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 0.4}>
         <Fit what={`${id}|${shown}`} fold={look?.fold ?? 1} />
-        {plan && <Scene plan={plan} tool={live} edits={edits} look={look ?? LOOK} lamp={lamp} />}
+        {plan && <Scene plan={plan} tool={live} edits={edits} look={look ?? LOOK} lamp={lamp} moveLight={moveLight} />}
         {model && showModel && (look?.fold ?? 1) >= 1 && <Suspense fallback={null}><Ghost url={model} clip={plan?.clip} onLoad={setLoaded} /></Suspense>}
       </Bounds>
       <OrbitControls makeDefault enableDamping zoomToCursor mouseButtons={buttons} />
