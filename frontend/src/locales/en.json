@@ -634,6 +634,7 @@
     ],
     "pickColor": "a colour…",
     "pos": "where it is, {{axis}}",
+    "drag": "Or drag its arrows in the 3D view: each moves the light along its own axis.",
     "room": "Room",
     "roomShow": "Show the room",
     "roomSize": "size (× the model)",

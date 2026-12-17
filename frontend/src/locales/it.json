@@ -666,6 +666,7 @@
     ],
     "pickColor": "un colore…",
     "pos": "posizione, {{axis}}",
+    "drag": "Oppure trascina le sue frecce nella vista 3D: ognuna sposta la luce lungo il suo asse.",
     "room": "Stanza",
     "roomShow": "Mostra la stanza",
     "roomSize": "dimensione (× il modello)",
