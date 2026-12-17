@@ -5,9 +5,9 @@ import pathlib
 
 from shapely.geometry import Point, box
 
-from core.geometry import as_multi
-from core.plan import build
-from core.ring import collared, ring
+from lamina.core.geometry import as_multi
+from lamina.core.plan import build
+from lamina.core.ring import collared, ring
 
 EXAMPLES = pathlib.Path(__file__).resolve().parent.parent / "examples"
 BASE = {"autofix": "off", "distribution": "count", "count": 6, "thickness": 30}   # 6 × 30 mm fill the 180 mm cube: the layers touch (bug 087)

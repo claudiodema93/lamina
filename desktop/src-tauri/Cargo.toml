@@ -1,0 +1,12 @@
+[package]
+name = "lamina-desktop"
+version = "0.4.3"
+edition = "2021"
+license = "AGPL-3.0-only"
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+tauri-plugin-opener = "2"

@@ -6,13 +6,13 @@ import pathlib
 import subprocess
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-BASE = "https://marcelfarres.github.io/lamina/"
+BASE = "https://claudiodema93.github.io/lamina/"
 
 
 def pages():
     """(address, source file) for every page the site serves."""
     yield BASE, ROOT / "docs" / "index.html"
-    yield BASE + "app/", ROOT / "web" / "static" / "index.html"
+    yield BASE + "app/", ROOT / "frontend" / "index.html"
     for f in sorted((ROOT / "docs").glob("*/index.html")):
         yield f"{BASE}{f.parent.name}/", f
 

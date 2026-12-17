@@ -1,5 +1,4 @@
-"""Start the app on a free port and wait until it answers: the one copy, used by the UI tests (tests/ui/conftest.py)
-and by the landing-page recorder (scripts/media/record.py)."""
+"""Start the app on a free port and wait until it answers: used by the UI tests (tests/ui/conftest.py)."""
 import contextlib
 import os
 import pathlib
@@ -33,7 +32,7 @@ def serve_app(env=None):
     """The app's own uvicorn, for as long as the with block lasts, with `env` added to its environment (a setting
     such as LAMINA_LIBRARY). Yields its base URL."""
     port = free_port()
-    proc = subprocess.Popen([sys.executable, "-m", "uvicorn", "web.app:app", "--port", str(port)], cwd=ROOT,
+    proc = subprocess.Popen([sys.executable, "-m", "uvicorn", "lamina.web.app:app", "--port", str(port)], cwd=ROOT,
                             env={**os.environ, **(env or {})}, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     url = f"http://127.0.0.1:{port}"
     try:

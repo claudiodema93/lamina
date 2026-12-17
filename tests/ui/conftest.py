@@ -1,49 +1,41 @@
-"""The app in a real browser against a real server: the workflows people actually run, and every parameter of every
-technique touched at least once, so a field that stops driving the slicer — or a button that throws — fails here
-instead of in someone's inbox.
+"""The page (frontend/, built into lamina/web/app) in a real browser against a real server: what a person does, from
+the first visit to the files to cut, and what the page keeps for them (the project file, the library, the last
+session), so a button that throws or a flow that stops halfway fails here instead of in someone's inbox.
 
+    (cd frontend && npm ci && npm run build)
     uv run playwright install chromium
     LAMINA_UI=1 uv run pytest tests/ui -q
-    LAMINA_UI=1 LAMINA_BROWSER=firefox uv run pytest tests/ui -q     # or chrome / msedge: the browser installed here
 
-It drives the page the way a person does (real input events, the debounce, the real /api/slice), and fails on any
-uncaught JavaScript error, on a status line that never settles, and on a parameter whose value does not reach the
-plan the server built.
-
-One server and one page serve the whole run (session scope, however many files the tests sit in).
+One server for the run; every test gets a tab of its own, with its own storage, in English, and fails on any uncaught
+JavaScript error.
 """
 import os
 import pathlib
-import sys
+import re
 
 import pytest
 
-from serve import serve_app
-from .helpers import settle
+from serve import ROOT, serve_app
 
 HERE = pathlib.Path(__file__).resolve().parent
+# the status line once a slice is in: "312 parts on 4 sheets in 3.1 s"
+READY = re.compile(r" on \d+ sheets? in [\d.]+ s$")
 
 
 def pytest_collection_modifyitems(config, items):
-    """Keeps these tests out of a plain `pytest tests` run: they need playwright's chromium and take a long time.
-    LAMINA_UI_PART=2/4 runs part 2 of 4 of them (test.yml's parts, by the times in scripts/shards.json)."""
-    mine = [item for item in items if HERE in item.path.parents]
-    if not os.environ.get("LAMINA_UI"):
-        skip = pytest.mark.skip(reason="set LAMINA_UI=1 (needs playwright's chromium)")
-        for item in mine:
+    """Keeps these tests out of a plain `pytest tests` run: they need the built page and playwright's chromium."""
+    if os.environ.get("LAMINA_UI"):
+        return
+    skip = pytest.mark.skip(reason="set LAMINA_UI=1 (needs the built page and playwright's chromium)")
+    for item in items:
+        if HERE in item.path.parents:
             item.add_marker(skip)
-    elif part := os.environ.get("LAMINA_UI_PART"):
-        sys.path.insert(0, str(HERE.parents[1] / "scripts"))
-        from shards import ui_parts
-        i, n = map(int, part.split("/"))
-        keep = set(ui_parts([item.nodeid for item in mine], n)[i - 1])
-        drop = [item for item in mine if item.nodeid not in keep]
-        config.hook.pytest_deselected(items=drop)
-        items[:] = [item for item in items if item.nodeid in keep or HERE not in item.path.parents]
 
 
 @pytest.fixture(scope="session")
 def server():
+    if not (ROOT / "lamina/web/app/index.html").is_file():
+        pytest.fail("the page is not built: run `npm ci && npm run build` in frontend/")
     with serve_app() as url:
         yield url
 
@@ -52,45 +44,57 @@ def server():
 def browser():
     from playwright.sync_api import sync_playwright
     with sync_playwright() as p:
-        name = os.environ.get("LAMINA_BROWSER", "chromium")    # playwright's own, unless a test run asks for another
-        b = p.firefox.launch() if name == "firefox" else p.chromium.launch(channel=None if name == "chromium" else name)
+        # WebGL without a GPU, for the 3D view, the guide's pictures and the library's previews
+        b = p.chromium.launch(args=["--use-angle=swiftshader", "--enable-unsafe-swiftshader"])
         yield b
         b.close()
 
 
-def new_page(browser, url, at="/"):
-    """The app at `url` + `at` (such as "/#stacked") in a tab of its own (with its own storage), settled; an uncaught JavaScript error fails the test."""
-    pg = browser.new_page(viewport={"width": 1500, "height": 950})
-    pg.errors = []
-    pg.on("pageerror", lambda e: pg.errors.append(str(e)))
-    pg.goto(url + at)
-    settle(pg)
+@pytest.fixture
+def open_page(server, browser):
+    """open_page(at="/", tour=False, init=""): the page at `at` (such as "/#folded/cow") in a fresh tab, `init` run
+    before its scripts. The tour's offer is left out unless `tour`, as it would sit over what the test clicks."""
+    pages = []
+
+    def go(at="/", tour=False, init=""):
+        ctx = browser.new_context(viewport={"width": 1440, "height": 900}, accept_downloads=True)
+        ctx.set_default_timeout(120_000)   # WebGL in software on a CI runner's two cores: a lit view takes its time
+        ctx.add_init_script("localStorage.setItem('lang', 'en')" + ("" if tour else "; localStorage.setItem('lamina_tour_offered', '1')"))
+        if init:
+            ctx.add_init_script(init)
+        pg = ctx.new_page()
+        pg.errors = []
+        pg.on("pageerror", lambda e: pg.errors.append(str(e)))
+        pg.goto(server + at)
+        pages.append(pg)
+        return pg
+
+    yield go
+    for pg in pages:
+        errors = pg.errors
+        pg.context.close()
+        assert not errors, errors
+
+
+def status(pg):
+    return pg.locator("[role=status][aria-busy]").first
+
+
+def sliced(pg, before=""):
+    """Waits for a slice to come in: the status line says how many parts on how many sheets, and not `before` (the
+    line of the slice before, which a new slice replaces). Returns the line."""
+    pg.wait_for_function("""before => {
+        const s = document.querySelector('[role=status][aria-busy]')
+        return s && s.getAttribute('aria-busy') === 'false' && / on \\d+ sheets? in [\\d.]+ s$/.test(s.innerText.trim()) && s.innerText.trim() !== before
+    }""", arg=before, timeout=240_000)
+    return status(pg).inner_text().strip()
+
+
+@pytest.fixture
+def bunny(open_page):
+    """The page on its first visit, its start dialog dismissed: the bunny, stacked, sliced."""
+    pg = open_page()
+    pg.get_by_role("dialog").wait_for()
+    pg.keyboard.press("Escape")
+    sliced(pg)
     return pg
-
-
-@pytest.fixture(scope="session")
-def page(server, browser):
-    return new_page(browser, server)
-
-
-@pytest.fixture(autouse=True)
-def fresh(page):
-    """Every test starts from the defaults of every tab. One page for the whole run is what makes this suite fast,
-    and this is the price: a technique or a remeshed model left behind would slow down or break the next test.
-    The model too: the egg, unless the test before left another one (an upload of the cube made the next test's
-    shift-drag miss), and not the page's default, which can change and be slower to re-slice. The Light tab's reset
-    first: a test that left the light on lit the next test's re-slices (bugs/069: the paper pane's, then a stack half a
-    metre tall drawn with shadows hung the page). An example that opens turns it off by itself (bugs/071)."""
-    for _ in range(4):                                # a dialog or a tour left open by a test that failed in it:
-        if not page.locator("dialog[open]").count():   # over the page it takes every later click (bugs/077)
-            break
-        page.keyboard.press("Escape"); page.wait_for_timeout(400)
-    if page.evaluate("() => window.__t.job()") != "ex_egg":
-        page.click('nav button[data-t="model"]')
-        page.evaluate("__t.openExample('egg')")
-    for tab in ("light", "model", "technique", "sheet", "checks"):
-        page.click(f'nav button[data-t="{tab}"]')
-        page.click(f'button.reset[data-reset="{tab}"]')
-        page.wait_for_timeout(200)
-    settle(page)
-    yield

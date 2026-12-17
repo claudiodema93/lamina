@@ -1,0 +1,13 @@
+{
+  "name": "lamina-desktop",
+  "private": true,
+  "scripts": {
+    "engine": "uv run --with pyinstaller python build_engine.py",
+    "icons": "tauri icon ../web/static/logo.svg",
+    "dev": "tauri dev",
+    "build": "tauri build"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2"
+  }
+}

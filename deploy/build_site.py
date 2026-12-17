@@ -1,25 +1,26 @@
 """Assemble the static site in _site/: the landing page (docs/) plus app/ — the UI and everything its Python needs to
-run in the browser (core + web zipped, the bundled models, the pure-Python packages pinned to uv.lock). Publish it
-anywhere that serves files: GitHub Pages, a Hugging Face static Space, `python -m http.server`."""
+run in the browser (the lamina package zipped, the bundled models, the pure-Python packages pinned to uv.lock). Publish it
+anywhere that serves files: GitHub Pages, `python -m http.server`."""
 import json, os, pathlib, re, shutil, subprocess, zipfile
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 site = ROOT / "_site"; shutil.rmtree(site, ignore_errors=True)
 shutil.copytree(ROOT / "docs", site)
 app = site / "app"
+# the page (frontend/, `npm run build`), laid out as the server serves it: app/index.html, its files in app/assets/, and
+# app/static/… (the Python-in-the-browser shim, its worker, the examples' pictures, the news pictures)
+built = ROOT / "lamina" / "web" / "app"
+if not (built / "index.html").is_file():
+    raise SystemExit("frontend/ is not built: run `npm ci && npm run build` there first")
+shutil.copytree(built, app)
 shutil.copytree(ROOT / "web" / "static", app / "static")
-shutil.move(app / "static" / "index.html", app / "index.html")        # app/index.html + app/static/… = the server's layout
-# Bing Webmaster Tools ownership of /lamina/app/, added here rather than in web/static so self-hosted copies carry no
-# one's verification tag (the landing page has its own, beside Google's, in docs/index.html)
-(app / "index.html").write_text((app / "index.html").read_text(encoding="utf-8").replace(
-    "</head>", '<meta name="msvalidate.01" content="F8EC4D714F52ECD10BD892D51E98CFD2"></head>', 1), encoding="utf-8")
 shutil.copy(ROOT / "CHANGELOG.md", app / "changelog.md")              # what's new, beside the page that fetches it
 from sitemap import sitemap                                           # deploy/sitemap.py, beside this script
 (site / "sitemap.xml").write_text(sitemap(), encoding="utf-8")
 py = app / "static" / "py"; py.mkdir()
 
 with zipfile.ZipFile(py / "core.zip", "w", zipfile.ZIP_DEFLATED) as z:
-    for f in [*ROOT.glob("core/**/*.py"), *ROOT.glob("web/*.py")]:
+    for f in ROOT.glob("lamina/**/*.py"):
         z.write(f, f.relative_to(ROOT))
 
 ex = py / "examples"; ex.mkdir()
@@ -45,7 +46,7 @@ reqs = wheels("trimesh", "python-multipart", "rectpack")
 (py / "export-requirements.txt").write_text("\n".join(wheels("ezdxf", "reportlab")) + "\n")
 
 # Counting visits to the published landing page only — never in the app people self-host, and never in the app at
-# all unless its reader opts in (web/static/index.html asks first and defaults to off).
+# all unless its reader opts in.
 #
 # GoatCounter sets no cookies, keeps no IP address and builds no cross-site profile, so under GDPR/ePrivacy it
 # needs no consent banner: there is nothing stored on the reader's device to ask permission for. That matters here
@@ -59,17 +60,10 @@ if count := os.environ.get("COUNT_URL"):
     tag = f'<script data-goatcounter="{count}" async src="//gc.zgo.at/count.js"></script>'
     (site / "index.html").write_text(
         (site / "index.html").read_text(encoding="utf-8").replace("</head>", tag + "</head>", 1), encoding="utf-8")
-    # The app gets the endpoint but not the script: it loads the script itself, beside a box that switches usage off.
-    (app / "index.html").write_text(
-        (app / "index.html").read_text(encoding="utf-8")
-        .replace("</head>", f'<meta name="count-url" content="{count}"></head>', 1), encoding="utf-8")
 
-# The "report a problem" dialog is one file, shared by the landing page and the app. It posts nowhere — it opens a
-# prefilled email or the GitHub issue form — so there is nothing to configure and it behaves the same here as in a
+# The "report a problem" dialog is one file, shared by the landing page and the app. It posts nowhere — it opens the
+# prefilled GitHub issue form — so there is nothing to configure and it behaves the same here as in a
 # self-hosted copy.
 shutil.copy(ROOT / "web" / "static" / "feedback.js", site / "feedback.js")
 
-(site / "README.md").write_text("---\ntitle: Lamina\nemoji: 🪚\nsdk: static\napp_file: index.html\nlicense: agpl-3.0\n"
-                                "short_description: Free laser and CNC slicer, Slicer for Fusion 360 alternative\n"   # 60 characters at most
-                                "tags: [laser-cutting, cnc, papercraft, slicer-for-fusion-360, lamina3d, laser-slicer, 3d-printing, stl]\n---\n", encoding="utf-8")   # Hugging Face static Space
 print(f"_site: {sum(f.stat().st_size for f in site.rglob('*') if f.is_file()) / 1e6:.1f} MB, app/static/py: {reqs}")

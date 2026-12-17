@@ -1,5 +1,5 @@
-// The Python side of browser.js: Pyodide + the same core/ and web/app.py the server runs, answering one request per
-// message through web/browser.py. Jobs live in IndexedDB so a refresh resumes the session, as on the server.
+// The Python side of browser.js: Pyodide + the same lamina/core/ and lamina/web/app.py the server runs, answering one request per
+// message through lamina/web/browser.py. Jobs live in IndexedDB so a refresh resumes the session, as on the server.
 const PYODIDE = 'https://cdn.jsdelivr.net/pyodide/v314.0.8/full/';
 const say = progress => postMessage({progress});
 const APP = '/app', EXAMPLES = APP + '/examples';
@@ -33,8 +33,8 @@ const ready = (async () => {
   // directory, so it is the app's, where the persistent working-files/ is mounted
   py.runPython(`import importlib, os, sys; importlib.invalidate_caches(); os.environ['LAMINA_TTL_HOURS'] = '0'; os.chdir(${JSON.stringify(APP)}); sys.path.insert(0, ${JSON.stringify(APP)})`);
   mark('core.zip+examples+idbfs');
-  const handle = py.pyimport('web.browser').handle;
-  mark('import web.browser');
+  const handle = py.pyimport('lamina.web.browser').handle;
+  mark('import lamina.web.browser');
   // build() stages → the page's progress bar. An `artifact` is a file the build has finished with and the page can
   // show at once (the preview mesh): the worker is busy building, so it cannot answer a fetch for it — the bytes
   // travel with the message instead. readFile hands back a view into the WASM heap, so it has to be copied.
@@ -44,10 +44,10 @@ const ready = (async () => {
     if (artifact) { try { model = py.FS.readFile(artifact).slice() } catch (e) { model = null } }
     postMessage({progress: text, frac, model}, model ? [model.buffer] : []);
   });
-  // the parts before they are nested (core.progress.parts), for the 3D view: the plan as JSON, made during the call
+  // the parts before they are nested (lamina.core.progress.parts), for the 3D view: the plan as JSON, made during the call
   // (the build's lists grow after it), posted once
   py.globals.set('parts', json => postMessage({progress: '', frac: at, parts: json}));
-  py.runPython('import json, core.progress; core.progress.report = report; core.progress.parts = lambda plan: parts(json.dumps(plan))');
+  py.runPython('import json, lamina.core.progress; lamina.core.progress.report = report; lamina.core.progress.parts = lambda plan: parts(json.dumps(plan))');
   say(''); mark('ready'); console.info('lamina startup', T);
   return {py, handle};
 })().catch(err => { postMessage({progress: 'Python could not be loaded — ' + err, failed: true}); throw err });

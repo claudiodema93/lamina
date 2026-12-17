@@ -10,7 +10,7 @@ import zipfile
 import pytest
 from fastapi.testclient import TestClient
 
-from web import app as webapp
+from lamina.web import app as webapp
 
 MINE, YOURS = "0" * 32, "f" * 32
 CUBE = {"mode": "stacked", "example": "cube", "params": '{"distribution":"count","count":3,"autofix":"off"}'}
@@ -50,7 +50,7 @@ def test_the_parts_are_announced_before_the_sheets_are_nested(api, monkeypatch):
     """The 3D view needs the parts, not where they lie on the sheets: while the sheets are still being nested,
     /api/progress already says where the parts are, and they are the very parts of the answer, which is the answer a
     slice without them gives."""
-    from core import plan as core_plan
+    from lamina.core import plan as core_plan
     monkeypatch.setenv("LAMINA_NO_REUSE", "1")          # both slices make their parts: the second does not take the first's
     seen, nest = {}, core_plan.nest
 
@@ -77,11 +77,12 @@ def test_the_parts_are_announced_before_the_sheets_are_nested(api, monkeypatch):
 def test_the_page_gets_what_it_reads_of_each_part(api):
     """The answer leaves out what only the cut files read (page_plan): every part field the page's script reads is in it,
     none it left out is read, and the plan the downloads are made from keeps them all."""
-    static = webapp.HERE / "static"
-    js = "".join(f.read_text(encoding="utf-8") for f in [*static.glob("js/*.js"), *static.glob("*.js")])
+    src = webapp.ROOT / "frontend" / "src"
+    js = "".join(f.read_text(encoding="utf-8") for f in [*src.rglob("*.ts"), *src.rglob("*.tsx")]
+                 if f.name != "schema.d.ts" and ".test." not in f.name).replace("...", " ")   # a spread is no field
     read = set(re.findall(r"\bpc\??\.(\w+)", js))
-    anywhere = {n for owner, n in re.findall(r"(\w*)\??\.(\w+)", js) if owner != "state"} | set(re.findall(r"\[['\"](\w+)['\"]\]", js))
-    assert read and not anywhere & webapp.NOT_FOR_PAGE, anywhere & webapp.NOT_FOR_PAGE   # state.lines: the dowel lines the form holds
+    anywhere = {n for owner, n in re.findall(r"(\w*)\??\.(\w+)", js) if owner != "pointsHelp"} | set(re.findall(r"\[['\"](\w+)['\"]\]", js))
+    assert read and not anywhere & webapp.NOT_FOR_PAGE, anywhere & webapp.NOT_FOR_PAGE   # pointsHelp.lines: a text's key
     r = api.post("/api/slice", data={"client": MINE, **CUBE}).json()
     got = {k for s in r["plan"]["slices"] for pc in s["pieces"] for k in pc}
     assert not got & (webapp.NOT_FOR_PAGE | {"kerfed"}), got                   # no kerf: the outline is the part's facet
@@ -163,7 +164,7 @@ def test_the_solid_downloads_of_a_job(api):
     called = lambda r: r.headers["content-disposition"].split('filename="')[1].rstrip('"')
 
     def section(r, head):
-        """One section of the zip's README.txt (core/readme.py), its lines without their indent."""
+        """One section of the zip's README.txt (lamina/core/readme.py), its lines without their indent."""
         lines = zipfile.ZipFile(io.BytesIO(r.content)).read("README.txt").decode().splitlines()
         i = lines.index(head) + 1
         return [x.strip() for x in lines[i:lines.index("", i) if "" in lines[i:] else None]]

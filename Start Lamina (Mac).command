@@ -35,5 +35,5 @@ echo
 uv tool run lamina3d || {
   echo
   echo 'Lamina has stopped. If that was not you and the lines above show an error, copy them into a bug report:'
-  echo 'https://github.com/marcelfarres/lamina/issues/new?template=bug_report.yml'
+  echo 'https://github.com/claudiodema93/lamina/issues/new?template=bug_report.yml'
 }

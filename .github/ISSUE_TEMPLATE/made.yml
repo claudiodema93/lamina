@@ -5,7 +5,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        Thanks — I would love to see it. With your OK it goes in the gallery on the [landing page](https://marcelfarres.github.io/lamina/#made), credited the way you ask below. Opening this issue is that OK; say so here if you would rather it was not shown.
+        Thanks — I would love to see it. With your OK it goes in the gallery on the [landing page](https://claudiodema93.github.io/lamina/#made), credited the way you ask below. Opening this issue is that OK; say so here if you would rather it was not shown.
 
   - type: textarea
     id: what

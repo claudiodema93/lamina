@@ -8,7 +8,7 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 CODE = f"""
 import sys
 sys.path.insert(0, {str(ROOT)!r})
-from web import browser
+from lamina.web import browser
 status, _, body = browser.handle("POST", "api/slice", "", [["client", "test_client_0123456789"], ["mode", "stacked"], ["example", "blob"]])
 assert status == 200, (status, body[:300])
 print("LOADED", [m for m in ("ezdxf", "reportlab") if m in sys.modules])

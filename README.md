@@ -1,14 +1,12 @@
 # Lamina
 
-[![test](https://github.com/marcelfarres/lamina/actions/workflows/test.yml/badge.svg)](https://github.com/marcelfarres/lamina/actions/workflows/test.yml)
-[![docker](https://github.com/marcelfarres/lamina/actions/workflows/docker.yml/badge.svg)](https://github.com/marcelfarres/lamina/actions/workflows/docker.yml)
-[![pages](https://github.com/marcelfarres/lamina/actions/workflows/pages.yml/badge.svg)](https://marcelfarres.github.io/lamina/app/)
+[![test](https://github.com/claudiodema93/lamina/actions/workflows/test.yml/badge.svg)](https://github.com/claudiodema93/lamina/actions/workflows/test.yml)
+[![docker](https://github.com/claudiodema93/lamina/actions/workflows/docker.yml/badge.svg)](https://github.com/claudiodema93/lamina/actions/workflows/docker.yml)
+[![pages](https://github.com/claudiodema93/lamina/actions/workflows/pages.yml/badge.svg)](https://claudiodema93.github.io/lamina/app/)
 [![status](https://img.shields.io/badge/status-early%20alpha-f5b642)](docs/roadmap.md)
 [![python](https://img.shields.io/badge/python-3.11%2B-4f8cff)](https://www.python.org/downloads/)
-[![image](https://img.shields.io/badge/ghcr.io-lamina%3Alatest-4f8cff?logo=docker&logoColor=white)](https://github.com/marcelfarres/lamina/pkgs/container/lamina)
+[![image](https://img.shields.io/badge/ghcr.io-lamina%3Alatest-4f8cff?logo=docker&logoColor=white)](https://github.com/claudiodema93/lamina/pkgs/container/lamina)
 [![licence](https://img.shields.io/badge/licence-AGPL--3.0-5fcf80)](LICENSE)
-[![discord](https://img.shields.io/badge/Discord-join-5865f2?logo=discord&logoColor=white)](https://discord.gg/N66bCQxmt3)
-[![reddit](https://img.shields.io/badge/Reddit-r%2FLamina3D-ff4500?logo=reddit&logoColor=white)](https://www.reddit.com/r/Lamina3D)
 
 [![Support me on Ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/marcelfarres)
 
@@ -21,30 +19,30 @@ Lamina works out the flat pieces — layers, stacked slices, egg-crate slots, ri
 that you cut from plywood, acrylic, cardboard, paper or steel, or print flat, and then put back together into the shape.
 For a print it does not make G-code: it gives your printer's own slicer one 3MF per plate.
 
-**Guides:** [start here: 3D model to laser-cut, CNC or 3D-printed parts](https://marcelfarres.github.io/lamina/3d-model-to-laser-cut/?ref=github-readme) · machines: [laser, CNC router or 3D printer](https://marcelfarres.github.io/lamina/laser-cnc-or-3d-printer/?ref=github-readme), [3D print flat parts](https://marcelfarres.github.io/lamina/3d-print-flat-parts/?ref=github-readme) · techniques: [stacked slices](https://marcelfarres.github.io/lamina/stacked-slices/?ref=github-readme), [interlocking slices](https://marcelfarres.github.io/lamina/interlocking-slices/?ref=github-readme), [papercraft](https://marcelfarres.github.io/lamina/papercraft/?ref=github-readme), [radial slices](https://marcelfarres.github.io/lamina/radial-slices/?ref=github-readme), [ribs along a curve](https://marcelfarres.github.io/lamina/curve-ribs/?ref=github-readme), [wall plaque](https://marcelfarres.github.io/lamina/plaque/?ref=github-readme), [band lattice](https://marcelfarres.github.io/lamina/band-lattice/?ref=github-readme) · [compared with Slicer for Fusion 360](https://marcelfarres.github.io/lamina/slicer-for-fusion-360-alternative/?ref=github-readme)
+**Guides:** [start here: 3D model to laser-cut, CNC or 3D-printed parts](https://claudiodema93.github.io/lamina/3d-model-to-laser-cut/?ref=github-readme) · machines: [laser, CNC router or 3D printer](https://claudiodema93.github.io/lamina/laser-cnc-or-3d-printer/?ref=github-readme), [3D print flat parts](https://claudiodema93.github.io/lamina/3d-print-flat-parts/?ref=github-readme) · techniques: [stacked slices](https://claudiodema93.github.io/lamina/stacked-slices/?ref=github-readme), [interlocking slices](https://claudiodema93.github.io/lamina/interlocking-slices/?ref=github-readme), [papercraft](https://claudiodema93.github.io/lamina/papercraft/?ref=github-readme), [radial slices](https://claudiodema93.github.io/lamina/radial-slices/?ref=github-readme), [ribs along a curve](https://claudiodema93.github.io/lamina/curve-ribs/?ref=github-readme), [wall plaque](https://claudiodema93.github.io/lamina/plaque/?ref=github-readme), [band lattice](https://claudiodema93.github.io/lamina/band-lattice/?ref=github-readme) · [compared with Slicer for Fusion 360](https://claudiodema93.github.io/lamina/slicer-for-fusion-360-alternative/?ref=github-readme)
 
-## ▶ [Try it in your browser now](https://marcelfarres.github.io/lamina/app/?ref=github-readme)
+## ▶ [Try it in your browser now](https://claudiodema93.github.io/lamina/app/?ref=github-readme)
 
 No install, no account, nothing uploaded — the Python runs in your own browser.
 
-[![The Lamina interface: parameters on the left, a 3D preview of a radially sliced head, cut sheets below](docs/media/hero.jpg)](https://marcelfarres.github.io/lamina/app/?ref=github-readme)
+[![The Lamina interface: parameters on the left, a 3D preview of a radially sliced head, cut sheets below](docs/media/hero.jpg)](https://claudiodema93.github.io/lamina/app/?ref=github-readme)
 
-**[Landing page with screenshots and clips](https://marcelfarres.github.io/lamina/?ref=github-readme)** ·
+**[Landing page with screenshots and clips](https://claudiodema93.github.io/lamina/?ref=github-readme)** ·
 [parity with the original, option by option](docs/roadmap.md) · [how the unfolding works](docs/folded-panels.md)
 
 ## The seven ways to build a model
 
-Each one is a clip on the [landing page](https://marcelfarres.github.io/lamina/?ref=github-readme#techniques);
+Each one is a clip on the [landing page](https://claudiodema93.github.io/lamina/?ref=github-readme#techniques);
 the stills below are the same scenes.
 
 | | |
 |---|---|
-| [![Stacked: parallel slices with dowels](docs/media/stacked_poster.jpg)](https://marcelfarres.github.io/lamina/?ref=github-readme#techniques)<br>**Stacked** — parallel sections, touching or spaced, held by dowels, pegs or spacers | [![Interlocked: two slotted families forming an egg-crate](docs/media/interlocked_poster.jpg)](https://marcelfarres.github.io/lamina/?ref=github-readme#techniques)<br>**Interlocked** — two slotted families, egg-crate |
-| [![Radial: half-slices fanned around an axis with locking rings](docs/media/radial_poster.jpg)](https://marcelfarres.github.io/lamina/?ref=github-readme#techniques)<br>**Radial** — half-slices around an axis, locked by rings | [![Curve: ribs following a curve through the model](docs/media/curve_poster.jpg)](https://marcelfarres.github.io/lamina/?ref=github-readme#techniques)<br>**Curve** — ribs that follow a bend, not the grid |
-| [![Folded: a surface unfolded into flat panels with score lines](docs/media/folded_poster.jpg)](https://marcelfarres.github.io/lamina/?ref=github-readme#folded)<br>**Folded** — the surface unfolded flat, papercraft nets as Pepakura makes them, with 15 joint types | [![A cube net cut with the tongue joint](docs/media/joint_tongue.png)](https://marcelfarres.github.io/lamina/?ref=github-readme#folded)<br>**Fifteen joints** — seam, tab, gear, tongue, puzzle, laced… |
-| [![Plaque: a bonsai in slices standing on a flat back plate](docs/media/plaque_poster.jpg)](https://marcelfarres.github.io/lamina/?ref=github-readme#techniques)<br>**Plaque** — for the wall: the model cut off at a back plate, its slices standing on the plate, held by teeth through plate slots | [![Band lattice: a sphere as rings across x, y and z, half-lapped where they cross](docs/media/bands_poster.jpg)](https://marcelfarres.github.io/lamina/?ref=github-readme#techniques)<br>**Band lattice** — rings across x, y and z, slotted together; Lamina gives the order the pieces slide in |
-| [![Stacked ring slices: a scanned head as a stack of rings on dowels](docs/media/rings_poster.jpg)](https://marcelfarres.github.io/lamina/?ref=github-readme#techniques)<br>**Ring slices** — a stacked slice keeps only a wall: a shell on dowels, about a quarter of the material | [![The sphere's band lattice built up piece by piece](docs/media/bands_build_poster.jpg)](https://marcelfarres.github.io/lamina/?ref=github-readme#techniques)<br>**Band lattice, piece by piece** — the first family whole, then every piece slid in along its slots |
-| [![Radial with an axis through each ball of a dumbbell, at right angles to each other, and the plane between them at the neck](docs/media/axes_poster.jpg)](https://marcelfarres.github.io/lamina/?ref=github-readme#techniques)<br>**Radial, an axis per lobe** — a fan per ball, one spine through all of them | [![The plane between two lobes of the snowman selected and tilted](docs/media/lobes_poster.jpg)](https://marcelfarres.github.io/lamina/?ref=github-readme#editing)<br>**Where lobes meet** — a plane you select, move and tilt like any slice |
+| [![Stacked: parallel slices with dowels](docs/media/stacked_poster.jpg)](https://claudiodema93.github.io/lamina/?ref=github-readme#techniques)<br>**Stacked** — parallel sections, touching or spaced, held by dowels, pegs or spacers | [![Interlocked: two slotted families forming an egg-crate](docs/media/interlocked_poster.jpg)](https://claudiodema93.github.io/lamina/?ref=github-readme#techniques)<br>**Interlocked** — two slotted families, egg-crate |
+| [![Radial: half-slices fanned around an axis with locking rings](docs/media/radial_poster.jpg)](https://claudiodema93.github.io/lamina/?ref=github-readme#techniques)<br>**Radial** — half-slices around an axis, locked by rings | [![Curve: ribs following a curve through the model](docs/media/curve_poster.jpg)](https://claudiodema93.github.io/lamina/?ref=github-readme#techniques)<br>**Curve** — ribs that follow a bend, not the grid |
+| [![Folded: a surface unfolded into flat panels with score lines](docs/media/folded_poster.jpg)](https://claudiodema93.github.io/lamina/?ref=github-readme#folded)<br>**Folded** — the surface unfolded flat, papercraft nets as Pepakura makes them, with 15 joint types | [![A cube net cut with the tongue joint](docs/media/joint_tongue.png)](https://claudiodema93.github.io/lamina/?ref=github-readme#folded)<br>**Fifteen joints** — seam, tab, gear, tongue, puzzle, laced… |
+| [![Plaque: a bonsai in slices standing on a flat back plate](docs/media/plaque_poster.jpg)](https://claudiodema93.github.io/lamina/?ref=github-readme#techniques)<br>**Plaque** — for the wall: the model cut off at a back plate, its slices standing on the plate, held by teeth through plate slots | [![Band lattice: a sphere as rings across x, y and z, half-lapped where they cross](docs/media/bands_poster.jpg)](https://claudiodema93.github.io/lamina/?ref=github-readme#techniques)<br>**Band lattice** — rings across x, y and z, slotted together; Lamina gives the order the pieces slide in |
+| [![Stacked ring slices: a scanned head as a stack of rings on dowels](docs/media/rings_poster.jpg)](https://claudiodema93.github.io/lamina/?ref=github-readme#techniques)<br>**Ring slices** — a stacked slice keeps only a wall: a shell on dowels, about a quarter of the material | [![The sphere's band lattice built up piece by piece](docs/media/bands_build_poster.jpg)](https://claudiodema93.github.io/lamina/?ref=github-readme#techniques)<br>**Band lattice, piece by piece** — the first family whole, then every piece slid in along its slots |
+| [![Radial with an axis through each ball of a dumbbell, at right angles to each other, and the plane between them at the neck](docs/media/axes_poster.jpg)](https://claudiodema93.github.io/lamina/?ref=github-readme#techniques)<br>**Radial, an axis per lobe** — a fan per ball, one spine through all of them | [![The plane between two lobes of the snowman selected and tilted](docs/media/lobes_poster.jpg)](https://claudiodema93.github.io/lamina/?ref=github-readme#editing)<br>**Where lobes meet** — a plane you select, move and tilt like any slice |
 
 ## What it checks, and what you get
 
@@ -54,7 +52,7 @@ the stills below are the same scenes.
 | **Before you cut**, every part is checked as a physical object: too thin, severed by a slot, held by nothing, larger than your sheet — most with a one-click fix. | **Nesting and cut files**: parts packed against each other's outlines, engraved labels, and SVG, DXF, PDF or EPS with the usual cut / score / engrave layers, or 3MF print plates for a 3D printer. |
 
 *(GitHub renders stills only. The moving versions of all of these are on the
-[landing page](https://marcelfarres.github.io/lamina/?ref=github-readme).)*
+[landing page](https://claudiodema93.github.io/lamina/?ref=github-readme).)*
 
 ## Why it exists
 
@@ -66,11 +64,10 @@ those. So far it has been a pleasure to use: projects that sat in my backlog for
 the part between the model and the cut files no longer fights back.
 
 I hope it is useful to you too. If you make something with it, share it — **show what you made** on the Export
-tab or the landing page sends a photo by email (or the
-[gallery issue form](https://github.com/marcelfarres/lamina/issues/new?template=made.yml)), and with your OK it
-goes in the [gallery](https://marcelfarres.github.io/lamina/#made), credited as you like. Or post it on Instagram
-or X with **#lamina3dapp**, in [r/Lamina3D](https://www.reddit.com/r/Lamina3D) on Reddit, or in **#show-what-you-made** on the
-[Lamina Discord](https://discord.gg/N66bCQxmt3).
+tab or the landing page opens the
+[gallery issue form](https://github.com/claudiodema93/lamina/issues/new?template=made.yml) with a photo, and with your OK it
+goes in the [gallery](https://claudiodema93.github.io/lamina/#made), credited as you like. Or post it on Instagram
+or X with **#lamina3dapp**.
 
 **About how it was made.** A large part of this code was written with AI assistance, directed and reviewed by
 me. I am conscious of what that costs, in energy and in its wider effects on people and nature, and I try to use
@@ -96,22 +93,20 @@ sheet before you commit expensive material.
 - **report a problem**, in the app's *help* menu and on the landing page. Write a sentence and it fills in the rest:
   the technique, every setting, what the checks said, and — unless you untick the box — the model itself, saved
   ready to attach, which is what makes a report reproducible. It shows you exactly what it has gathered, then
-  opens either a prefilled email to `lamina.3d.app@gmail.com` or the prefilled GitHub issue form, and you press
-  send. **Email needs no account anywhere**; an issue is public, an email is not.
-- **[The issue form](https://github.com/marcelfarres/lamina/issues/new?template=bug_report.yml)**, filled in by
+  opens the prefilled GitHub issue form, and you press send. An issue is public.
+- **[The issue form](https://github.com/claudiodema93/lamina/issues/new?template=bug_report.yml)**, filled in by
   hand. It asks for the model and the settings that reproduce the problem; the quickest way to give both is
   **export** on the revision in the library (**library**, then **N revisions ▾** on the project's card), which
   downloads one `.lamina.json` file with the model embedded and every parameter in it — the same file the button
   attaches.
 
-**A question, an idea, or stuck on a build?** Ask in [r/Lamina3D](https://www.reddit.com/r/Lamina3D) on Reddit or on the
-[Lamina Discord](https://discord.gg/N66bCQxmt3), where
-other people cutting with it can answer too. A bug is still best sent one of the two ways above: the model and
-settings that come with it are what let it be fixed.
+**A question, an idea, or stuck on a build?** Open an
+[issue](https://github.com/claudiodema93/lamina/issues/new). A bug is still best sent one of the two ways above: the
+model and settings that come with it are what let it be fixed.
 
 **A machine or material that cuts well for you?** Each has a **share** button beside it on the Sheet & fit tab
-that sends that one thing the same two ways (email, or the
-[machine or material issue form](https://github.com/marcelfarres/lamina/issues/new?template=preset.yml)): a
+that sends that one thing to the
+[machine or material issue form](https://github.com/claudiodema93/lamina/issues/new?template=preset.yml): a
 machine's kerf, slot offset, corner relief, tool diameter and bed; a material's thickness and sheet sizes. Nothing
 else travels. A machine that is not on the list: set the numbers, press **+** beside the machine to keep it under
 its own name, then share it. They are added to the built-in lists by hand, so the next person with the same one
@@ -120,7 +115,7 @@ starts from your numbers.
 ## Quick start
 
 **Never used a terminal? You do not need one.**
-[Download the ZIP](https://github.com/marcelfarres/lamina/archive/refs/heads/main.zip), unzip it, and double-click
+[Download the ZIP](https://github.com/claudiodema93/lamina/archive/refs/heads/main.zip), unzip it, and double-click
 the starter for your computer in the folder that appears:
 
 | your computer | double-click this |
@@ -154,18 +149,22 @@ open a new terminal, or start it with `uv tool run lamina3d`.
 **To work on Lamina itself**, from a clone:
 
 ```bash
-git clone https://github.com/marcelfarres/lamina.git
+git clone https://github.com/claudiodema93/lamina.git
 cd lamina
 uv sync                                          # add --extra cad for STEP / BREP import
-uv run uvicorn web.app:app --reload --port 8000  # then open http://localhost:8000
+(cd frontend && npm ci && npm run build)         # the page (needs Node 24), into lamina/web/app
+uv run uvicorn lamina.web.app:app --reload --port 8000  # then open http://localhost:8000
 ```
+
+While working on the page, `npm run dev` in frontend/ serves it at <http://localhost:5173> with live reload, asking
+the server above for everything else.
 
 ### Or run it as a server
 
 The image on GitHub Container Registry carries everything; the machine that runs it never needs the source.
 
 ```bash
-docker run -d -p 8000:8000 -v lamina-jobs:/app/working-files ghcr.io/marcelfarres/lamina:latest
+docker run -d -p 8000:8000 -v lamina-jobs:/app/working-files ghcr.io/claudiodema93/lamina:latest
 ```
 
 ### Keep your projects in a folder (Docker)
@@ -191,16 +190,16 @@ Firefox and Safari too, and each project is a file that you can copy. Docker run
 4. Download the file `docker-compose.yml` into this folder. It tells Docker what to start. Windows:
 
    ```powershell
-   curl.exe -O https://raw.githubusercontent.com/marcelfarres/lamina/main/docker-compose.yml
+   curl.exe -O https://raw.githubusercontent.com/claudiodema93/lamina/main/docker-compose.yml
    ```
 
    macOS and Linux:
 
    ```bash
-   curl -O https://raw.githubusercontent.com/marcelfarres/lamina/main/docker-compose.yml
+   curl -O https://raw.githubusercontent.com/claudiodema93/lamina/main/docker-compose.yml
    ```
 
-   Or open [docker-compose.yml](https://raw.githubusercontent.com/marcelfarres/lamina/main/docker-compose.yml) in
+   Or open [docker-compose.yml](https://raw.githubusercontent.com/claudiodema93/lamina/main/docker-compose.yml) in
    your browser and save it as `docker-compose.yml` in the `lamina` folder.
 5. Linux only: make the projects folder yourself before the first start, so that it is yours and not the system's:
 
@@ -225,8 +224,8 @@ Firefox and Safari too, and each project is a file that you can copy. Docker run
    computer, write `127.0.0.1:8000:8000` in place of `8000:8000` in `docker-compose.yml`, then run
    `docker compose up -d` again.
 
-7. Open <http://localhost:8000>. Press **library** in the top bar: the line at the top of the library reads
-   "📁 kept in the folder library on the server".
+7. Open <http://localhost:8000>. Open the project menu at the top of the sidebar and press **Library…**: the line at
+   the top of the library reads "Kept in the folder library on the server".
 
 **Your projects** are in the folder `lamina-projects`, in the `lamina` folder. Each revision is one file,
 `<name>_v<rev>.lamina.json`. A project file that you copy into this folder shows in the library.
@@ -274,20 +273,20 @@ The same without the compose file, in one command. `-v` connects a folder on you
 container, and `-e` gives Lamina a setting. Run it in the folder where `lamina-projects` must go:
 
 ```bash
-docker run -d -p 8000:8000 -v lamina-jobs:/app/working-files -v "$PWD/lamina-projects:/library" -e LAMINA_LIBRARY=/library ghcr.io/marcelfarres/lamina:latest
+docker run -d -p 8000:8000 -v lamina-jobs:/app/working-files -v "$PWD/lamina-projects:/library" -e LAMINA_LIBRARY=/library ghcr.io/claudiodema93/lamina:latest
 ```
 
 Without Docker, set `LAMINA_LIBRARY` to the folder before Lamina starts; the folder is made if it is not there. From
 a clone, on macOS and Linux (or `lamina3d` in place of `uv run uvicorn …` for the installed tool):
 
 ```bash
-LAMINA_LIBRARY=~/lamina-projects uv run uvicorn web.app:app --port 8000
+LAMINA_LIBRARY=~/lamina-projects uv run uvicorn lamina.web.app:app --port 8000
 ```
 
 Windows (PowerShell):
 
 ```powershell
-$env:LAMINA_LIBRARY="$HOME\lamina-projects"; uv run uvicorn web.app:app --port 8000
+$env:LAMINA_LIBRARY="$HOME\lamina-projects"; uv run uvicorn lamina.web.app:app --port 8000
 ```
 
 ### Updating
@@ -299,18 +298,17 @@ and made to slice before it is published:
 |---|---|
 | the double-click starter | by itself: every start runs `uv tool install --upgrade --python 3.14 lamina3d`; offline it starts the version you have |
 | `uv tool install` | `uv tool upgrade lamina3d` |
-| Docker | `docker pull ghcr.io/marcelfarres/lamina:latest`, then start it again (`docker compose pull && docker compose up -d`) |
+| Docker | `docker pull ghcr.io/claudiodema93/lamina:latest`, then start it again (`docker compose pull && docker compose up -d`) |
 | a clone | `git pull && uv sync` |
 
 The what's-new dialog opens by itself on the first start after an update. An older starter (one that says `uv sync` inside) never updates
 — download the ZIP once more and use the new one; your jobs are in the old folder's `working-files/`.
 
 **No server at all:** the same page runs its Python in a web worker (Pyodide) when nothing answers `api/`. That is
-the public demo, at [marcelfarres.github.io/lamina/app](https://marcelfarres.github.io/lamina/app/?ref=github-readme) and on
-[Hugging Face](https://marcelfarres-lamina.static.hf.space/app/index.html). [deploy/build_site.py](deploy/build_site.py)
+the public demo, at [claudiodema93.github.io/lamina/app](https://claudiodema93.github.io/lamina/app/?ref=github-readme).
+[deploy/build_site.py](deploy/build_site.py)
 assembles that site — landing page, app, core + web zipped, the bundled models, the pure-Python packages pinned to
-`uv.lock` — and the `pages` workflow publishes it to GitHub Pages, and to the Hugging Face static Space when the
-`HF_TOKEN` secret is set, on every push to `main`; the deploy only goes out after
+`uv.lock` — and the `pages` workflow publishes it to GitHub Pages on every push to `main`; the deploy only goes out after
 [tests/test_e2e_site.py](tests/test_e2e_site.py) has loaded the built site in a real browser and sliced with every
 technique. The first visit downloads about 60 MB of Python (cached afterwards, then it starts in a few seconds);
 slicing runs at roughly native speed and your models never leave the browser. What differs from the local version:
@@ -369,14 +367,14 @@ it ([examples/presets.json](examples/presets.json) — the shape standing the ri
 test keeps that true). The same pipeline runs headless, so it can be scripted:
 
 ```bash
-uv run python -m core.plan examples/egg.stl --mode interlocked --set nx=5 ny=4 thickness=3 --out out/egg
-uv run python -m core.export out/egg.json --out out/egg_cut --fmt svg dxf pdf eps --labels
-uv run python -m core.export out/egg.json --out out/egg_pieces --per-piece                  # one file per part
-uv run python -m core.solid out/egg.json --out out/egg.stl                                  # assembled solid; --part X-3 for one part
-uv run python -m core.solid out/egg.json --out out/egg.step                                 # the same as STEP: true solids for CAD
-uv run python -m core.solid out/egg.json --out out/egg.step --body                          # one solid: the whole model fused
-uv run python -m core.solid out/egg.json --proto out/egg_proto --scale 0.5 --labels groove  # scaled 3D-print prototype set
-uv run python -m core.plan examples/egg.stl --mode folded --list-params                     # every parameter with its help text
+uv run python -m lamina.core.plan examples/egg.stl --mode interlocked --set nx=5 ny=4 thickness=3 --out out/egg
+uv run python -m lamina.core.export out/egg.json --out out/egg_cut --fmt svg dxf pdf eps --labels
+uv run python -m lamina.core.export out/egg.json --out out/egg_pieces --per-piece                  # one file per part
+uv run python -m lamina.core.solid out/egg.json --out out/egg.stl                                  # assembled solid; --part X-3 for one part
+uv run python -m lamina.core.solid out/egg.json --out out/egg.step                                 # the same as STEP: true solids for CAD
+uv run python -m lamina.core.solid out/egg.json --out out/egg.step --body                          # one solid: the whole model fused
+uv run python -m lamina.core.solid out/egg.json --proto out/egg_proto --scale 0.5 --labels groove  # scaled 3D-print prototype set
+uv run python -m lamina.core.plan examples/egg.stl --mode folded --list-params                     # every parameter with its help text
 ```
 
 ## What it does
@@ -437,9 +435,9 @@ does not slip through. It carries the most signal for stacked and folded work; d
   span the model, or keep the gaps and the count follows. The `vase`, `ripple`, `berry` and `hook` examples open
   with one.
 
-  [![The spacing graph, step by step: the box ticked, a starting shape picked, a point dragged, the curve drawn from the model](docs/media/spacing_poster.jpg)](https://marcelfarres.github.io/lamina/?ref=github-readme#spacing)
+  [![The spacing graph, step by step: the box ticked, a starting shape picked, a point dragged, the curve drawn from the model](docs/media/spacing_poster.jpg)](https://claudiodema93.github.io/lamina/?ref=github-readme#spacing)
 
-  [Watch the walk-through](https://marcelfarres.github.io/lamina/?ref=github-readme#spacing).
+  [Watch the walk-through](https://claudiodema93.github.io/lamina/?ref=github-readme#spacing).
 - **Dowels** can stay out of sight on a stacked model. With `hide_dowels` on, a dowel goes only where the layer
   below its pair of layers and the layer above it cover the hole. The dowels still sit as far apart as that covered
   area allows. On a model that tapers they are closer together than with the setting off, so a wide layer is held
@@ -504,7 +502,7 @@ does not slip through. It carries the most signal for stacked and folded work; d
 - **Holding bridges** (`bridges`, `bridge_width`): a few short stretches of each outline left uncut, so a part stays
   in the sheet while the rest is cut and is snapped out by hand afterwards. They sit on straight edges, spread evenly,
   and never on a slot, a tab, a tooth or the end of a fold: the outline's shape shows where those are
-  (`core/bridges.py`). The gap in the cut is the width plus the kerf, so the material left is the width asked for.
+  (`lamina/core/bridges.py`). The gap in the cut is the width plus the kerf, so the material left is the width asked for.
   Off by default.
 - **Identical pieces once**: in per-piece mode a shape that occurs several times is exported one time, with the
   quantity last in the file name and on the label. A per-piece file is named design, part, material, thickness,
@@ -550,7 +548,7 @@ does not slip through. It carries the most signal for stacked and folded work; d
   **cut-file fit test** (Downloads) is at 1:1 for the real machine and predicts the model's fit; the **print fit test**
   (Prototyping) dials in the print's own **print slot offset**, in printed millimetres whatever the scale, which the
   prototype set uses in place of the job's.
-- **Kerf test** (Export tab, step 1, for a laser, plasma or knife; `core/calibrate.py`): seven squares and a plate
+- **Kerf test** (Export tab, step 1, for a laser, plasma or knife; `lamina/core/calibrate.py`): seven squares and a plate
   with seven square holes, each pair drawn for one kerf around the job's (0.05 mm steps for a laser, 0.25 for a
   plasma). The square grows by half the kerf and its hole shrinks by half, as Lamina compensates a part, so cut with
   the true kerf that pair comes out exactly to size and fits snug. Its value is the kerf to type in.
@@ -632,9 +630,9 @@ sheets are always the same plan.
 
 ### Your projects
 
-A project is a model with its technique, every setting, a name and a revision. **save** in the top bar puts the
-project you are working on into the library; until then "● unsaved changes" shows beside the button. **library**
-opens a page with a card for each project, newest first: a picture of the model, the name, the revision and the
+A project is a model with its technique, every setting, a name and a revision. Its menu sits at the top of the
+sidebar: **Save to library** (Ctrl S) puts the project you are working on into the library; until then an amber dot
+shows on the menu. **Library…** opens a window with a card for each project, newest first: a picture of the model, the name, the revision and the
 date. Click a card to open the newest revision. The **N revisions ▾** button on a card lists every revision, each
 with **open**, **export** and **✕ delete**, and under them **export all N** and **✕ delete project** for the whole
 project. A find box filters the cards by name. Opening a project or an example while there are unsaved changes asks
@@ -686,12 +684,12 @@ and in the browser version.
 flowchart LR
     subgraph IN["1 – 4 · slice and check"]
         direction TB
-        APP["web/static/index.html: the form and the live three.js view<br/>→ web/app.py (FastAPI), or the CLI: python -m core.plan<br/>→ core/plan.py · build()"]
-        S1["1 · Load the model<br/>core/mesh.py: load, size, mend, keep for the next slice<br/>core/remesh.py: modify form"]
-        S2["2 · Place slices and slots<br/>core/modes/*.py: one file per technique<br/>→ Slice objects: a frame + cuts (+ facets)"]
-        S3["3 · Section<br/>core/geometry.py: mesh section → shapely polygons<br/>cuts taken out, slivers left out"]
-        S4["4 · Check<br/>core/checks.py: physical checks, one-click fixes"]
-        HELP[["used by the techniques in step 2<br/>core/notch.py: slots where families cross<br/>core/unfold.py: mesh → flat panels<br/>core/ring.py, core/ringcut.py: rings, bands<br/>core/slidein.py: the order band pieces go in<br/>core/modes/connectors.py: dowels, pegs, spacers"]]
+        APP["frontend/: the page (React) and its live 3D view<br/>→ lamina/web/app.py (FastAPI), or the CLI: python -m lamina.core.plan<br/>→ lamina/core/plan.py · build()"]
+        S1["1 · Load the model<br/>lamina/core/mesh.py: load, size, mend, keep for the next slice<br/>lamina/core/remesh.py: modify form"]
+        S2["2 · Place slices and slots<br/>lamina/core/modes/*.py: one file per technique<br/>→ Slice objects: a frame + cuts (+ facets)"]
+        S3["3 · Section<br/>lamina/core/geometry.py: mesh section → shapely polygons<br/>cuts taken out, slivers left out"]
+        S4["4 · Check<br/>lamina/core/checks.py: physical checks, one-click fixes"]
+        HELP[["used by the techniques in step 2<br/>lamina/core/notch.py: slots where families cross<br/>lamina/core/unfold.py: mesh → flat panels<br/>lamina/core/ring.py, lamina/core/ringcut.py: rings, bands<br/>lamina/core/slidein.py: the order band pieces go in<br/>lamina/core/modes/connectors.py: dowels, pegs, spacers"]]
         APP -- "model + parameters" --> S1 --> S2 --> S3 --> S4
         S1 -. "preview mesh" .-> APP
         S4 -- "a part floats, autofix = add:<br/>add a crossing slice, build again<br/>(the first build and 2 fix rounds at most)" --> S2
@@ -700,12 +698,12 @@ flowchart LR
 
     subgraph OUT["5 – 7 · cut and nest"]
         direction TB
-        S5["5 · Cut into pieces<br/>core/split.py: oversize parts get puzzle tabs<br/>a locked band: its technique cuts it (core/ringcut.py)"]
-        S6["6 · Nest on sheets<br/>core/nest.py: outline nesting<br/>core/nofit.py: where a part may go<br/>core/labels.py: where each label goes"]
-        S7["7 · Finish<br/>core/identical.py: one part in several copies<br/>coverage of the model measured"]
+        S5["5 · Cut into pieces<br/>lamina/core/split.py: oversize parts get puzzle tabs<br/>a locked band: its technique cuts it (lamina/core/ringcut.py)"]
+        S6["6 · Nest on sheets<br/>lamina/core/nest.py: outline nesting<br/>lamina/core/nofit.py: where a part may go<br/>lamina/core/labels.py: where each label goes"]
+        S7["7 · Finish<br/>lamina/core/identical.py: one part in several copies<br/>coverage of the model measured"]
         PLAN[("plan.json")]
-        EXP(["core/export.py<br/>SVG, DXF, PDF, EPS"])
-        SOL(["core/solid.py, core/step.py<br/>STL, 3MF, STEP"])
+        EXP(["lamina/core/export.py<br/>SVG, DXF, PDF, EPS"])
+        SOL(["lamina/core/solid.py, lamina/core/step.py<br/>STL, 3MF, STEP"])
         VIEW(["browser<br/>3D view"])
         S5 --> S6 --> S7 --> PLAN
         PLAN --> EXP
@@ -716,11 +714,11 @@ flowchart LR
     IN --> OUT
 ```
 
-- **`core/progress.py` times every stage.** The page shows each stage on its progress bar, and `plan.json` keeps the
+- **`lamina/core/progress.py` times every stage.** The page shows each stage on its progress bar, and `plan.json` keeps the
   times in `timing`.
 - **All geometry is computed in Python** (trimesh sections → shapely polygons). The browser only extrudes finished
   polygons; the STL export extrudes the same polygons with trimesh.
-- **A construction technique is one file** in `core/modes/` (see `interlocked.py`, about 50 lines): declare `Param`s and
+- **A construction technique is one file** in `lamina/core/modes/` (see `interlocked.py`, about 50 lines): declare `Param`s and
   return `Slice` objects (frame + thickness + optional clip + cuts, or a ready `raw` profile for synthetic parts).
   Sections, per-slice edits, checks, splitting, nesting, export and the web form are shared and automatic.
 - Labels follow Slicer: `Axis-Slice` (`X-3`, `Z-6`), split pieces `Axis-Slice-Part` (`X-3-1`).
@@ -753,14 +751,15 @@ a few degrees off square (the Model tab offers **square it up**). Every message 
 ## Tests
 
 The `test` workflow runs the suite on every push and pull request: on Linux with Python 3.11, 3.12 and 3.14, on
-Windows, and the browser tests in 4 parts, all at the same time. `docker` and `pages` publish from `main` only,
+Windows, and the browser tests, all at the same time. `docker` and `pages` publish from `main` only,
 and `pages` deploys nothing until the built site has sliced with every technique in a real browser.
 
 Two of them drive a real browser, because that is where the bugs people report actually live:
-[tests/ui](tests/ui) runs the app against a real server and does what a person does — fills every
-box of every technique and checks each value reached the plan, walks the undo history end to end and back, uploads
-a broken model, saves and reopens a project, downloads the cut files — and fails on any uncaught JavaScript error
-or a status line that never settles. [tests/test_e2e_site.py](tests/test_e2e_site.py) does the same for the
+[tests/ui](tests/ui) runs the page against a real server and does what a person does — picks an example,
+switches technique, downloads the cut files, saves and reopens a project, keeps revisions in the library, reloads
+into the last session, opens the assembly guide, lights the model, reports a problem, walks the tour — and fails on
+any uncaught JavaScript error or a status line that never settles. The page's own logic has unit tests in
+frontend/ (`npm test`). [tests/test_e2e_site.py](tests/test_e2e_site.py) does the same for the
 published browser build. Both need `LAMINA_UI=1` / `LAMINA_E2E=1` and Playwright's Chromium, so they stay out of
 the quick run.
 Playwright is a development dependency and `uv.lock` fixes its version, so the Chromium the suites run in changes
@@ -769,39 +768,40 @@ After an upgrade, run `uv run playwright install chromium` again.
 
 ```bash
 uv run ruff check                       # lint (pyflakes, bugbear, bandit, pyupgrade); the test workflow runs it first
+uv run basedpyright                     # types: no error beyond the known ones in .basedpyright/baseline.json
 uv run pytest tests -n auto             # pipeline, nesting, checks, export, the web API, the browser build's code path,
                                         # and every slider end / choice / toggle of every technique (tests/test_params.py);
                                         # -n auto spreads it over every core: about 4 min on 12, 32 in one process
-uv run --with pytest-cov pytest --cov=core --cov=web --cov-report=term-missing   # coverage: 88 % of core + web
+uv run --with pytest-cov pytest --cov=lamina --cov-report=term-missing   # coverage: 88 % of lamina/
 uv run python tests/browser_env.py working-files/jobs   # the whole matrix without the compiled extras Pyodide lacks
 uv run playwright install chromium
-LAMINA_UI=1 uv run pytest tests/ui   # the app itself, driven like a person: every parameter, undo, no number cut off (20 min)
-LAMINA_UI=1 LAMINA_UI_PART=1/4 uv run pytest tests/ui   # part 1 of the 4 the test workflow runs (then 2/4, 3/4, 4/4)
+(cd frontend && npm ci && npm run build)   # the page, into lamina/web/app: the server and the site serve it from there
+(cd frontend && npm test)               # the page's own logic
+LAMINA_UI=1 uv run pytest tests/ui   # the page itself, driven like a person (a few minutes)
 python deploy/build_site.py
 LAMINA_E2E=1 uv run pytest tests/test_e2e_site.py   # the built site, end to end, in Chromium
 uv run python tests/test_unfold.py      # folded-panel correctness: refold, area, seams, joints (a few minutes)
 uv run python tests/run_matrix.py       # regression matrix of model × mode × feature → working-files/matrix/contact.png
-uv run python -m core.testmodels examples/   # regenerate the synthetic example shapes
-uv run python scripts/media/record.py [scene …]   # re-record the landing-page stills and clips (needs node + ffmpeg)
+uv run python -m lamina.core.testmodels examples/   # regenerate the synthetic example shapes
 ```
 
-The landing-page media are re-recorded on every release tag by `.github/workflows/media.yml` (or by hand from the
-Actions tab), in 6 groups of scenes at the same time, and committed back to main in one commit, so they always show
-the version people download.
+The landing-page stills and clips in docs/media were recorded from the previous page; the scripts that re-recorded
+them on every release are to be rewritten for the new one.
 
 ## Folder layout
 
 ```text
-core/        planner, modes, unfold, notch, checks, nest, split, export, solid
-web/         FastAPI app + single-page UI: static/index.html (markup), static/js/ (one module per concern), static/app.css; vendored three.js
+lamina/core/        planner, modes, unfold, notch, checks, nest, split, export, solid
+frontend/    the page: React, shadcn/ui, Tailwind, i18next (English, Italian), three.js through react-three-fiber
+web/static/  what the page loads beside it: the Python-in-the-browser shim and its worker, the examples' pictures, the logo
 examples/    38 test models: synthetic shapes, a scanned head, a porcelain horse statue, animals and the bunny (terms in examples/README.md)
 docs/        index.html + media/ (the GitHub Pages site), roadmap.md, folded-panels.md, original-slicer-reference.md
-tests/       pytest suite, ui/ (the app in a browser), test_unfold.py, run_matrix.py
+tests/       pytest suite, ui/ (the page in a browser), test_unfold.py, run_matrix.py
 ```
 
 ### Serving the docs
 
-[The landing page](https://marcelfarres.github.io/lamina/) is `docs/`, served by GitHub Pages from `main` — plain
+[The landing page](https://claudiodema93.github.io/lamina/) is `docs/`, served by GitHub Pages from `main` — plain
 HTML with no build step, so any static server shows exactly what Pages will:
 
 ```bash
@@ -814,13 +814,14 @@ The `.md` files next to it (`roadmap.md`, `folded-panels.md`) are read on GitHub
 in the browser. Its one optional repository variable, set in the `pages` workflow, is `COUNT_URL`, the GoatCounter
 endpoint; unset means nothing is counted anywhere.
 
-**report a problem** needs no configuration at all: `web/static/feedback.js` gathers the report and opens a
-prefilled email or the GitHub issue form, so it behaves identically published, in Docker and offline. The address
-it writes to is one constant at the top of that file; a fork changes that line.
+**report a problem** needs no configuration at all: the page gathers the report and opens the prefilled
+GitHub issue form, so it behaves identically published, in Docker and offline. Where it writes to is the `ISSUE`
+constant at the top of `frontend/src/lib/feedback.ts` (the landing page's copy: `web/static/feedback.js`); a fork
+changes that line.
 
 ## Contributing
 
-Issues and pull requests are welcome. A new construction technique is one file in `core/modes/`; checks, nesting
+Issues and pull requests are welcome. A new construction technique is one file in `lamina/core/modes/`; checks, nesting
 and export come for free. Run the tests above before opening a pull request, and say which example and settings
 you checked the change on. A merged pull request is credited to you in the release notes of the version it ships
 in, and in the list below.

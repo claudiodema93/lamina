@@ -1,7 +1,7 @@
 """Band lattice: rings along any of x, y and z, half-lapped where they cross. The first family stays whole, each slot
 opens outward in the band placed first and inward in the one placed after it, and a band that cannot slide in whole
 is cut into pieces that can, each cut a straight tongue the later piece slides onto — and every piece is checked to
-slide in past the ones already there (core/slidein.py)."""
+slide in past the ones already there (lamina/core/slidein.py)."""
 import pathlib
 import re
 from types import SimpleNamespace
@@ -11,12 +11,12 @@ import pytest
 from shapely.geometry import Point, Polygon, box
 from shapely.ops import unary_union
 
-from core.export import items_for_sheet
-from core.modes.bands import Bands
-from core.plan import build
-from core.ringcut import tongue
-from core.slidein import FREE_AREA, Part, covers, strips, sweep
-from core.split import tab
+from lamina.core.export import items_for_sheet
+from lamina.core.modes.bands import Bands
+from lamina.core.plan import build
+from lamina.core.ringcut import tongue
+from lamina.core.slidein import FREE_AREA, Part, covers, strips, sweep
+from lamina.core.split import tab
 
 EXAMPLES = pathlib.Path(__file__).resolve().parent.parent / "examples"
 CUBE = EXAMPLES / "cube.stl"                        # 180 mm, centred
@@ -110,7 +110,7 @@ def test_a_band_whose_line_runs_along_a_wall_is_moved_off_it():
     assert not any("grazing" in n for n in off["notes"]) and not shape(off, "X-12")[1]["note"]
     # on: moved in until its sheet (1.5 mm) is off the wall, at most a quarter of the way to the next band (15 mm)
     assert 82.5 - 15 / 4 <= x_of(on, "X-12") <= 82 - 0.75 + 1e-6 and abs(x_of(on, "X-1") + x_of(on, "X-12")) < 1e-6
-    note = next(n for n in on["notes"] if n.startswith("assembly"))
+    note = next(n for n in on["notes"] if n.startswith("moved off a grazing joint"))    # a note of its own, after the assembly
     moved = note.split("moved off a grazing joint (`move grazing bands`): ")[1]
     assert re.search(r"X-12 -\d+\.\d mm, its line with \w-\d ran 1\d\d mm along \w-\d's wall", moved), moved
     assert set(re.findall(r"(\w-\d+) [+-]\d", moved)) == {"X-1", "X-12"}             # nothing else grazes
@@ -124,7 +124,7 @@ def test_a_band_whose_line_runs_along_a_wall_is_moved_off_it():
 def test_a_band_moved_by_hand_stays_where_it_is_put():
     plan = build(CUBE, "bands", {**GRAZING, "offset": {"X-12": 0.5}})
     assert x_of(plan, "X-12") == 83.0 and x_of(plan, "X-1") > -82.5               # its mirror image is moved
-    note = next(n for n in plan["notes"] if n.startswith("assembly"))
+    note = next(n for n in plan["notes"] if n.startswith("moved off a grazing joint"))
     assert "X-1 +" in note and "X-12 " not in note and not shape(plan, "X-12")[1]["note"]
 
 

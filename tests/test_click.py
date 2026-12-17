@@ -1,5 +1,5 @@
 """The click joint of printed folded panels: a tooth on the inside of one panel and a bar bridged between two posts on
-the inside of the other, no part of its own. Real core.plan.build() and core.solid runs on the bundled printed box,
+the inside of the other, no part of its own. Real lamina.core.plan.build() and lamina.core.solid runs on the bundled printed box,
 and the joint's own geometry put together the way a shut seam puts it."""
 import json
 import math
@@ -13,10 +13,10 @@ from shapely.geometry import Polygon
 from shapely.geometry.polygon import orient
 from shapely.ops import unary_union
 
-import core.modes.folded as F
-from core.labels import mark_box
-from core.plan import build
-from core.solid import has_boolean, proto_set
+import lamina.core.modes.folded as F
+from lamina.core.labels import mark_box
+from lamina.core.plan import build
+from lamina.core.solid import has_boolean, proto_set
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 PRESET = json.loads((ROOT / "examples" / "presets.json").read_text(encoding="utf-8"))["fold_box"]["params"]

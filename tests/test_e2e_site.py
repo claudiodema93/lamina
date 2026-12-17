@@ -35,173 +35,96 @@ def site():
     srv.shutdown()
 
 
+# the status line once a slice is in ("312 parts on 4 sheets in 3.1 s"), and not `before`, the slice it replaces
+READY = r"""before => {
+    const s = document.querySelector('[role=status][aria-busy]')
+    return s && s.getAttribute('aria-busy') === 'false' && / on \d+ sheets? in [\d.]+ s$/.test(s.innerText.trim()) && s.innerText.trim() !== before
+}"""
+# window.open noted instead of opened: the issue form and the mail program stay out of the test
+NO_TABS = "localStorage.setItem('lang', 'en'); localStorage.setItem('lamina_tour_offered', '1'); window.__opened = []; window.open = u => { window.__opened.push(String(u)); return null }"
+
+
+def open_app(p, site):
+    page = p.chromium.launch(args=["--use-angle=swiftshader", "--enable-unsafe-swiftshader"]).new_page(
+        viewport={"width": 1440, "height": 900}, accept_downloads=True)
+    page.errors = []
+    page.on("pageerror", lambda e: page.errors.append(str(e)))
+    page.add_init_script(NO_TABS)
+    page.goto(site + "/app/")
+    page.get_by_role("dialog").wait_for()
+    page.keyboard.press("Escape")                       # the start dialog: no model picked opens the bunny
+    return page
+
+
+def sliced(page, before=""):
+    page.wait_for_function(READY, arg=before, timeout=300_000)
+    return page.locator("[role=status][aria-busy]").first.inner_text().strip()
+
+
 @pytest.mark.timeout(1200)                                   # the Python runtime downloads and every technique slices in Pyodide: minutes, not the suite's 180 s
-def test_the_site_slices_in_the_browser(site):
+def test_the_site_slices_in_the_browser(site, tmp_path):
     from playwright.sync_api import sync_playwright
     with sync_playwright() as p:
-        page = p.chromium.launch().new_page()
-        errors = []
-        page.on("pageerror", lambda e: errors.append(str(e)))
-        page.goto(site + "/app/")
-
-        def sliced(what):                                    # nothing scheduled or running, the status "ready · …" or "error: …"
-            page.wait_for_function("() => window.__t?.idle() && /^(ready|error)/.test(document.getElementById('status').textContent)", timeout=300_000)
-            status = page.text_content("#status")
-            assert status.startswith("ready"), (what, status)
-            return status
-
-        sliced("first load")                                 # the runtime download happens here
-        # the first page most people see opens clean, its slices' own warnings counted as the page counts them (bug 079)
-        assert page.evaluate("__t.plan().counts.warnings") == 0, page.evaluate("__t.plan().slices.flatMap(s => s.warnings)")
-        # the examples live in the library, each with its picture, served from the site like the rest of the page
+        page = open_app(p, site)
+        line = sliced(page)                                  # the runtime download happens here
+        assert page.evaluate("location.hash") == "#stacked", "the bunny opens stacked"
+        # the examples' pictures, served from the site like the rest of the page
         assert page.request.get(site + "/app/static/examples/blob.webp").status == 200
-        page.click("#exopen")
-        page.wait_for_function("() => [...document.querySelectorAll('#libexamples img')].filter(i => i.naturalWidth === 320).length > 10")
-        page.click("#libclose")
-        # every example opens on its preset — the browser build must ship and load examples/presets.json too
-        active = lambda: page.eval_on_selector("#modes button.on", "b => b.dataset.m")
-        presets = json.loads((ROOT / "examples" / "presets.json").read_text(encoding="utf-8"))
-        first = page.evaluate("__t.project().then(p => p.example)")    # whichever the page opens on (blob today)
-        assert active() == presets[first]["mode"], (first, active())
-        page.evaluate("__t.openExample('bunny')"); sliced("bunny")
-        assert active() == "stacked", ("bunny opens stacked, standing up", active())
-        page.click('nav button[data-t="technique"]')         # the buttons live in tabs: open each before clicking
-        for mode in page.eval_on_selector_all("#modes button", "bs => bs.map(b => b.dataset.m)"):
-            page.click(f'#modes button[data-m="{mode}"]')
-            sliced(mode)
-        page.click('nav button[data-t="model"]')
-        page.set_input_files("#file", str(ROOT / "examples" / "pear.stl"))
-        assert "parts" in sliced("upload")
-        page.click('nav button[data-t="export"]')
+        assert page.request.get(site + "/app/changelog.md").status == 200
+
+        # every technique slices, the buttons named as the browser build's api/modes names them
+        techniques = page.get_by_role("group", name="Technique").first.get_by_role("radio")
+        for i in range(techniques.count()):
+            if techniques.nth(i).get_attribute("aria-checked") != "true":
+                techniques.nth(i).click()
+                line = sliced(page, line)
+
+        # an upload slices, and the export panel's files come down; the DXF and PDF writers load with the first
+        # export, not with Python: each still writes its file
+        page.get_by_role("button", name="Change…", exact=True).click()
+        page.get_by_role("dialog").locator("input[type=file]").set_input_files(ROOT / "examples" / "pear.stl")
+        line = sliced(page, line)
+        page.get_by_role("button", name="Download SVG + DXF (.zip)").click()
+        files = page.locator("a[href*='/export?']").first
         with page.expect_download() as dl:
-            page.click("#dl a")
+            files.click()
         assert dl.value.suggested_filename.endswith(".zip")
-        # the DXF and PDF writers load with the first export, not with Python: each still writes its file
-        href = page.get_attribute("#dl a", "href")
+        href = files.get_attribute("href")
         for fmt, magic in (("dxf", b"SECTION"), ("pdf", b"%PDF")):
             raw = page.evaluate("async u => Array.from(new Uint8Array(await (await fetch(u)).arrayBuffer()))", href.replace("fmt=svg,dxf", f"fmt={fmt}"))
             zf = zipfile.ZipFile(io.BytesIO(bytes(raw)))
             made = zf.read(next(n for n in zf.namelist() if n.endswith("." + fmt)))
             assert magic in made[:64] and len(made) > 1000, (fmt, made[:64])
+        page.keyboard.press("Escape")
 
-        # One change after the upload, so the report has a step of the reporter's own to carry.
-        page.click('nav button[data-t="sheet"]')
-        page.fill("#p_slot_offset", "0.2")
-        sliced("slot offset")
-        page.click("#psave2")                                    # a saved project is the design alone: no steps
-        page.wait_for_function("() => !!__t.lib.inHand()?.file")
-        kept = page.evaluate("async () => (await import(new URL('static/js/store.js', document.baseURI))).browserStore().read(__t.lib.inHand().file)")
-        assert "trail" not in json.loads(kept)
-
-        # A bug report carries the data model, and its tick box is the only promise the dialog makes about the
-        # model itself: ticked, the project file holds the uploaded mesh; unticked, not a byte of it travels.
-        page.click("details.menu:has([data-feedback]) > summary"); page.click("header [data-feedback]")   # in the help menu
+        # A bug report: what the reporter typed, the file to attach, and a technique the issue form's dropdown has
+        page.get_by_role("button", name="Help and feedback").click()
+        page.get_by_role("menuitem", name="Report a problem").click()
         said = "part X-3 has a slot cut through the outline"
-        page.fill("#fb_what", said)
-        carried = lambda: page.evaluate("""async () => {
-            const p = (await window.__feedback.build()).get('project');
-            return [p.size, JSON.parse(await p.text()).model?.name || ''];
-        }""")
-        ticked = carried()
-        page.uncheck("#fb_tick")
-        plain = carried()
-        assert ticked[1] == "pear.stl", ticked                     # the mesh that was uploaded, by name
-        assert plain[1] == "", plain
-        assert ticked[0] > 2 * plain[0], (ticked, plain)           # and it is the mesh that makes up the size
-
-        # ...and how the reporter got there: every step since the upload, in the report's file and the last of them in
-        # its text. Before the upload is another model's story, so none of it; a saved project carries no steps at all.
-        trail = page.evaluate("async () => JSON.parse(await (await window.__feedback.build()).get('project').text()).trail")
-        steps = [s for _, s in trail]
-        assert steps[0].startswith("uploaded pear.stl ("), steps
-        assert any(s.startswith("slot_offset ") and s.endswith("→ 0.2") for s in steps), steps
-        assert any(s.startswith("sliced in ") for s in steps), steps
-        assert not any("bunny" in s or s.startswith("technique ") for s in steps), steps
-        assert "slot_offset" in page.evaluate("async () => (await window.__feedback.build()).get('summary')")
-        page.click("#fb_see summary")                             # what the reporter sees before sending
-        page.wait_for_function("() => /steps since the model loaded/.test(document.getElementById('fb_pre').textContent)")
-
-        # both ways out, built from that same report: a prefilled email and a prefilled issue form
-        page.check("#fb_tick")
-        routes = page.evaluate("""async () => {
-            const fd = await window.__feedback.build(), file = fd.get('project');
-            return [window.__feedback.mailto(fd, file), window.__feedback.issueUrl(fd, file)];
-        }""")
-        mail, issue = (urllib.parse.urlsplit(u) for u in routes)
-        mq, iq = (urllib.parse.parse_qs(u.query) for u in (mail, issue))
-        assert mail.path == "lamina.3d.app@gmail.com", mail.path
-        assert said in mq["body"][0] and said in iq["what"][0]                 # what the reporter typed, both ways
-        assert "pear_v1.0.lamina.json" in mq["body"][0], mq["body"][0]         # and which file to attach (the save named the project)
-        assert mq["body"][0].startswith(said) and "parts" in mq["body"][0]     # with the checks under it
-        assert len(routes[0]) < 2000, len(routes[0])                           # mail clients cut long ones
-        assert iq["template"] == ["bug_report.yml"]
-        assert iq["technique"][0] in TEMPLATE_TECHNIQUES, iq["technique"]      # must match an option of the dropdown
-        assert iq["report"][0].startswith("technique"), iq["report"][0][:80]
-        assert len(routes[1]) < 8000, len(routes[1])                           # GitHub refuses more
-        # pressing it saves the file to attach and leaves the dialog saying so
+        page.get_by_label("What went wrong").fill(said)
         with page.expect_download() as report_dl:
-            page.click("#fb_gh")
-        assert report_dl.value.suggested_filename.endswith(".lamina.json")
-        assert "attach" in page.text_content("#fb_note")
+            page.get_by_role("button", name="Open the GitHub issue form").click()
+        assert report_dl.value.suggested_filename == "pear_v1.0.lamina.json"
+        carried = json.loads(pathlib.Path(report_dl.value.path()).read_text(encoding="utf-8"))
+        assert carried["model"]["name"] == "pear.stl", "ticked, the project file holds the uploaded mesh"
+        issue = urllib.parse.urlsplit(page.evaluate("window.__opened[0]"))
+        iq = urllib.parse.parse_qs(issue.query)
+        assert iq["template"] == ["bug_report.yml"] and iq["what"] == [said], iq
+        assert iq["technique"][0] in TEMPLATE_TECHNIQUES, iq["technique"]      # must match an option of the dropdown
+        assert len(urllib.parse.urlunsplit(issue)) < 8000                      # GitHub refuses more
+        page.keyboard.press("Escape")
 
-        # The same dialog shares one machine or one material: no model, that one thing as JSON, into its own template.
-        page.click("#fb_no")
-        page.click('nav button[data-t="sheet"]')
-
-        def shared(kind, said):
-            page.click(f'[data-feedback="{kind}"]')
-            assert page.is_hidden("#fb_att")
-            page.fill("#fb_what", said)
-            routes = page.evaluate("""async () => {
-                const fd = await window.__feedback.build();
-                return [window.__feedback.mailto(fd, null), window.__feedback.issueUrl(fd, null), fd.has('project')];
-            }""")
-            assert routes[2] is False
-            mq, iq = (urllib.parse.parse_qs(urllib.parse.urlsplit(u).query) for u in routes[:2])
-            assert iq["template"] == ["preset.yml"] and iq["kind"] == [kind.capitalize()] and "repro" not in iq
-            assert mq["subject"][0].startswith(f"Lamina {kind}") and said in mq["body"][0]
-            page.click("#fb_no")
-            return json.loads(iq["settings"][0])
-
-        # a machine of your own: the numbers as they stand, kept under the name typed, shared under it, deleted again
-        page.fill("#p_slot_offset", "0.123")
-        page.once("dialog", lambda d: d.accept("my K40"))
-        page.click("#kadd")
-        assert page.eval_on_selector("#machine", "s => s.value") == "my K40"
-        m = shared("machine", "K40 with the stock lens")
-        assert m["name"] == "my K40" and abs(m["slot_offset"] - 0.123) < 1e-9 and {"kerf", "relief", "tool_d", "bed"} <= set(m), m
-        assert "material" not in m
-        page.click("#kdel")
-        assert "my K40" not in page.eval_on_selector_all("#machine option", "os => os.map(o => o.value)")
-        mat = shared("material", "3 mm birch from the yard")
-        assert mat["material"] == page.evaluate("window.__t.state().material") and {"thickness", "sheet", "thicknesses", "sheets"} <= set(mat), mat
-        assert "kerf" not in mat
-
-        # A photo for the gallery: no model, no settings, and the photo asked for in words — neither way out carries one.
-        page.click('nav button[data-t="export"]')
-        page.click('[data-feedback="made"]')
-        assert page.is_hidden("#fb_att") and "gallery" in page.text_content("#fb_warn")
-        page.fill("#fb_what", "a horse in 3 mm cardboard")
-        routes = page.evaluate("""async () => {
-            const fd = await window.__feedback.build();
-            return [window.__feedback.mailto(fd, null), window.__feedback.issueUrl(fd, null)];
-        }""")
-        mq, iq = (urllib.parse.parse_qs(urllib.parse.urlsplit(u).query) for u in routes)
-        assert iq["template"] == ["made.yml"] and "a horse in 3 mm cardboard" in iq["what"][0]
-        assert mq["subject"][0].startswith("Made with Lamina") and "Attach a photo" in mq["body"][0]
-        page.click("#fb_no")
-
-        # A project file is somebody else's text once a bug report is opened: markup in it must land as text, not run.
+        # A project file is somebody else's text: markup in it must land as text, not run.
         bad = '<img src=x onerror="window.__pwned=1">'
-        proj = json.dumps({"version": 3, "mode": "interlocked", "state": {"skip": [bad], "project": '"' + bad, "thick": {bad: 3}}, "example": "egg"})
-        page.evaluate("async t => (await import(new URL('static/js/project.js', document.baseURI))).openProjectText(t, 'evil.lamina.json')", proj)
-        sliced("crafted project")
+        evil = tmp_path / "evil.lamina.json"
+        evil.write_text(json.dumps({"version": 4, "name": bad, "mode": "interlocked", "state": {"project": bad}, "example": "egg"}), encoding="utf-8")
+        page.get_by_role("button", name="Project", exact=True).click()
+        page.locator("input[type=file][accept*='.json']").first.set_input_files(evil)
+        sliced(page, line)
         assert page.evaluate("window.__pwned") is None
-        assert page.evaluate("document.querySelectorAll('aside img').length") == 0
-        assert page.text_content("#g-slices .chip").startswith(bad)                   # shown as it was written
-        assert page.input_value("#pname") == '"' + bad
 
         # the landing page's gallery is gallery.json, one card per entry
+        errors = page.errors
         page.goto(site + "/")
         n = len(json.loads((ROOT / "docs" / "gallery.json").read_text(encoding="utf-8")))
         page.wait_for_function(f"() => document.querySelectorAll('#gallery figure').length === {n}")
@@ -211,43 +134,33 @@ def test_the_site_slices_in_the_browser(site):
 @pytest.mark.timeout(600)
 def test_a_download_that_fails_says_so_and_saves_nothing(site):
     """Bug 082: an export the worker could not make came down as a file, export.json, holding the traceback. Now the
-    status line says the download failed and why (the error's last line), and nothing is saved. The failure here is a
-    query the endpoint cannot read: it raises out of the export request, as the reporter's export did, and the worker
-    answers 500 with the traceback."""
+    page says the download failed and why (the error's first line), and nothing is saved. The failure here is a query
+    the endpoint cannot read: it raises out of the export request, and the worker answers 500 with the traceback."""
     from playwright.sync_api import sync_playwright
     with sync_playwright() as p:
-        page = p.chromium.launch().new_page()
+        page = open_app(p, site)
         saved = []
         page.on("download", lambda d: saved.append(d))
-        page.goto(site + "/app/")
-        page.wait_for_function("() => window.__t?.idle() && /^ready/.test(document.getElementById('status').textContent)", timeout=300_000)
-        page.click('nav button[data-t="export"]')
-        href = re.sub(r"labels=\d", "labels=x", page.get_attribute("#dl_other a[href*='fmt=pdf']", "href"))
-        page.evaluate("h => { const a = document.querySelector(\"#dl_other a[href*='fmt=pdf']\"); a.setAttribute('href', h); a.click() }", href)
-        for _ in range(240):                                  # whichever comes first: a saved file or the message
-            if saved or page.text_content("#status").startswith("error"):
-                break
-            page.wait_for_timeout(250)
+        sliced(page)
+        page.get_by_role("button", name="Download SVG + DXF (.zip)").click()
+        link = page.locator("a[href*='/export?']").first
+        href = re.sub(r"labels=\d", "labels=x", link.get_attribute("href"))
+        link.evaluate("(a, h) => a.setAttribute('href', h)", href)
+        link.click()
+        said = "ValueError: invalid literal for int() with base 10: 'x'"
+        page.get_by_text(f"Download failed: {said}").wait_for(timeout=120_000)
         page.wait_for_timeout(500)
         assert not saved, [d.suggested_filename for d in saved]   # before the fix: ['export.json']
-        said = "ValueError: invalid literal for int() with base 10: 'x'"
-        assert page.text_content("#status") == f"error: the download failed: {said}"
-        assert page.get_attribute("#dot", "class") == "err"
         # the answer names the error first, the traceback after it: a copy cut short still says what failed
         detail = page.evaluate("async u => (await (await fetch(u)).json()).detail", href)
         assert detail.startswith(said + "\n\n") and "Traceback" in detail, detail[:300]
-        # and a bug report carries it: the last step of the trail, in the report's text too
-        page.click("details.menu:has([data-feedback]) > summary"); page.click("header [data-feedback]")   # report a problem
-        report = page.evaluate("async () => { const fd = await window.__feedback.build(); return [JSON.parse(await fd.get('project').text()).trail, fd.get('summary')] }")
-        assert report[0][-1][1] == f"download failed: {said}", report[0]
-        assert f"download failed: {said}" in report[1], report[1]
 
 
 def test_every_guide_link_lands_where_it_says():
     """Each guide (docs/<slug>/index.html) in the built _site: every href, src and poster is a file there, every
     #anchor is an id on its page, and every link into the app names a real technique: the app opens on it, so a
-    guide's link opens the technique the guide is about (tests/ui/test_misc.py checks the opening)."""
-    from core.modes import load_all
+    guide's link opens the technique the guide is about (tests/ui/test_project.py checks the opening)."""
+    from lamina.core.modes import load_all
     techniques, site = set(load_all()), ROOT / "_site"
     guides = sorted(p.parent.name for p in (ROOT / "docs").glob("*/index.html"))
     assert len(guides) >= 6, guides
