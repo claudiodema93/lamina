@@ -693,8 +693,6 @@
     "version": "Versione {{v}}",
     "report": "Segnala un problema",
     "made": "Mostra cosa hai fatto",
-    "discord": "Discord",
-    "reddit": "Reddit · r/Lamina3D",
     "github": "Codice sorgente su GitHub",
     "tour": "Tour della pagina"
   },
@@ -732,21 +730,19 @@
       "page": "Con la segnalazione vanno: la tua descrizione, l'indirizzo di questa pagina e la versione del browser. Nessun modello e nessuna impostazione.",
       "machine": "Con essa va: la macchina scelta — nome, kerf, gioco degli incastri, raccordo degli angoli, diametro dell'utensile e piano. Nessun modello, materiale o altra impostazione.",
       "material": "Con esso va: il materiale scelto — nome, densità, lo spessore e il foglio in uso e quelli che hai aggiunto. Nessun modello, macchina o altra impostazione.",
-      "made": "Con essa vanno: la tua descrizione, l'indirizzo di questa pagina, la versione del browser e le foto che alleghi tu. Inviarla è il tuo consenso a mostrare foto e descrizione nella galleria della pagina di presentazione di Lamina, con il credito che hai scritto; dillo se preferisci che resti tra noi."
+      "made": "Con essa vanno: la tua descrizione, l'indirizzo di questa pagina, la versione del browser e le foto che alleghi tu. Inviarla è il tuo consenso a mostrare foto e descrizione nella galleria della pagina di presentazione di Lamina, con il credito che hai scritto."
     },
-    "sent": "Questa pagina non invia nulla: si apre il tuo programma di posta o il modulo di GitHub già compilato, e sei tu a inviare. Una issue su GitHub è pubblica; un'email no.",
-    "sentAll": "Questa pagina non invia nulla: si apre il tuo programma di posta o il modulo di GitHub con tutto compilato, e sei tu a inviare. Una issue su GitHub è pubblica; un'email no.",
-    "sentPhotos": "Questa pagina non invia nulla: si apre il tuo programma di posta o il modulo di GitHub già compilato, alleghi le foto e invii tu. Una issue su GitHub è pubblica; un'email no.",
+    "sent": "Questa pagina non invia nulla: si apre il modulo issue di GitHub già compilato, e sei tu a inviare. Una issue su GitHub è pubblica.",
+    "sentAll": "Questa pagina non invia nulla: si apre il modulo issue di GitHub con tutto compilato, e sei tu a inviare. Una issue su GitHub è pubblica.",
+    "sentPhotos": "Questa pagina non invia nulla: si apre il modulo issue di GitHub già compilato, alleghi le foto e invii tu. Una issue su GitHub è pubblica.",
     "attach": "Allega il modello e ogni impostazione",
     "see": "Guarda cosa viene inviato",
     "gathering": "Raccolgo la segnalazione…",
     "unreadable": "Non è stato possibile leggere il modello: {{why}}",
     "attachFile": "Allega {{name}}: è appena stato salvato nei download.",
     "attachPhotos": "Allega una o due foto prima di inviare.",
-    "mailOpening": "Il tuo programma di posta dovrebbe aprirsi.",
     "issueOpen": "Il modulo della issue è aperto in un'altra scheda.",
-    "github": "Apri il modulo issue su GitHub",
-    "email": "Invia per email"
+    "github": "Apri il modulo issue su GitHub"
   },
   "tour": {
     "title": "Tour della pagina",

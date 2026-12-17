@@ -661,8 +661,6 @@
     "version": "Version {{v}}",
     "report": "Report a problem",
     "made": "Show what you made",
-    "discord": "Discord",
-    "reddit": "Reddit · r/Lamina3D",
     "github": "Source code on GitHub",
     "tour": "Tour of the page"
   },
@@ -700,21 +698,19 @@
       "page": "What goes with your report: your description, the address of this page and your browser version. No model and no settings.",
       "machine": "What goes with it: the machine as selected — its name, kerf, slot offset, corner relief, tool diameter and bed size. No model, no material, no other settings.",
       "material": "What goes with it: the material as selected — its name, density, the thickness and sheet size in use and the ones you added. No model, no machine, no other settings.",
-      "made": "What goes with it: your description, the address of this page and your browser version, and the photos you attach yourself. Sending it is your OK to show the photos and the description in the gallery on the Lamina landing page, credited as you wrote above; say so if you would rather it stayed between us."
+      "made": "What goes with it: your description, the address of this page and your browser version, and the photos you attach yourself. Sending it is your OK to show the photos and the description in the gallery on the Lamina landing page, credited as you wrote above."
     },
-    "sent": "Nothing is sent by this page: your mail program or the GitHub form opens with it filled in, and you press send. An issue on GitHub is public; an email is not.",
-    "sentAll": "Nothing is sent by this page: your mail program or the GitHub form opens with everything filled in, and you press send. An issue on GitHub is public; an email is not.",
-    "sentPhotos": "Nothing is sent by this page: your mail program or the GitHub form opens with it filled in, you attach the photos and press send. An issue on GitHub is public; an email is not.",
+    "sent": "Nothing is sent by this page: the GitHub issue form opens with it filled in, and you press send. An issue on GitHub is public.",
+    "sentAll": "Nothing is sent by this page: the GitHub issue form opens with everything filled in, and you press send. An issue on GitHub is public.",
+    "sentPhotos": "Nothing is sent by this page: the GitHub issue form opens with it filled in, you attach the photos and press send. An issue on GitHub is public.",
     "attach": "Attach the model and every setting",
     "see": "See what is sent",
     "gathering": "Gathering the report…",
     "unreadable": "Could not read the model: {{why}}",
     "attachFile": "Please attach {{name}}: it was just saved to your downloads.",
     "attachPhotos": "Attach a photo or two before you send it.",
-    "mailOpening": "Your mail program should be opening.",
     "issueOpen": "The issue form is open in another tab.",
-    "github": "Open the GitHub issue form",
-    "email": "Email it"
+    "github": "Open the GitHub issue form"
   },
   "tour": {
     "title": "Tour of the page",

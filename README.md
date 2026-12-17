@@ -1,14 +1,12 @@
 # Lamina
 
-[![test](https://github.com/marcelfarres/lamina/actions/workflows/test.yml/badge.svg)](https://github.com/marcelfarres/lamina/actions/workflows/test.yml)
-[![docker](https://github.com/marcelfarres/lamina/actions/workflows/docker.yml/badge.svg)](https://github.com/marcelfarres/lamina/actions/workflows/docker.yml)
-[![pages](https://github.com/marcelfarres/lamina/actions/workflows/pages.yml/badge.svg)](https://marcelfarres.github.io/lamina/app/)
+[![test](https://github.com/claudiodema93/lamina/actions/workflows/test.yml/badge.svg)](https://github.com/claudiodema93/lamina/actions/workflows/test.yml)
+[![docker](https://github.com/claudiodema93/lamina/actions/workflows/docker.yml/badge.svg)](https://github.com/claudiodema93/lamina/actions/workflows/docker.yml)
+[![pages](https://github.com/claudiodema93/lamina/actions/workflows/pages.yml/badge.svg)](https://marcelfarres.github.io/lamina/app/)
 [![status](https://img.shields.io/badge/status-early%20alpha-f5b642)](docs/roadmap.md)
 [![python](https://img.shields.io/badge/python-3.11%2B-4f8cff)](https://www.python.org/downloads/)
-[![image](https://img.shields.io/badge/ghcr.io-lamina%3Alatest-4f8cff?logo=docker&logoColor=white)](https://github.com/marcelfarres/lamina/pkgs/container/lamina)
+[![image](https://img.shields.io/badge/ghcr.io-lamina%3Alatest-4f8cff?logo=docker&logoColor=white)](https://github.com/claudiodema93/lamina/pkgs/container/lamina)
 [![licence](https://img.shields.io/badge/licence-AGPL--3.0-5fcf80)](LICENSE)
-[![discord](https://img.shields.io/badge/Discord-join-5865f2?logo=discord&logoColor=white)](https://discord.gg/N66bCQxmt3)
-[![reddit](https://img.shields.io/badge/Reddit-r%2FLamina3D-ff4500?logo=reddit&logoColor=white)](https://www.reddit.com/r/Lamina3D)
 
 [![Support me on Ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/marcelfarres)
 
@@ -66,11 +64,10 @@ those. So far it has been a pleasure to use: projects that sat in my backlog for
 the part between the model and the cut files no longer fights back.
 
 I hope it is useful to you too. If you make something with it, share it — **show what you made** on the Export
-tab or the landing page sends a photo by email (or the
-[gallery issue form](https://github.com/marcelfarres/lamina/issues/new?template=made.yml)), and with your OK it
+tab or the landing page opens the
+[gallery issue form](https://github.com/claudiodema93/lamina/issues/new?template=made.yml) with a photo, and with your OK it
 goes in the [gallery](https://marcelfarres.github.io/lamina/#made), credited as you like. Or post it on Instagram
-or X with **#lamina3dapp**, in [r/Lamina3D](https://www.reddit.com/r/Lamina3D) on Reddit, or in **#show-what-you-made** on the
-[Lamina Discord](https://discord.gg/N66bCQxmt3).
+or X with **#lamina3dapp**.
 
 **About how it was made.** A large part of this code was written with AI assistance, directed and reviewed by
 me. I am conscious of what that costs, in energy and in its wider effects on people and nature, and I try to use
@@ -96,22 +93,20 @@ sheet before you commit expensive material.
 - **report a problem**, in the app's *help* menu and on the landing page. Write a sentence and it fills in the rest:
   the technique, every setting, what the checks said, and — unless you untick the box — the model itself, saved
   ready to attach, which is what makes a report reproducible. It shows you exactly what it has gathered, then
-  opens either a prefilled email to `lamina.3d.app@gmail.com` or the prefilled GitHub issue form, and you press
-  send. **Email needs no account anywhere**; an issue is public, an email is not.
-- **[The issue form](https://github.com/marcelfarres/lamina/issues/new?template=bug_report.yml)**, filled in by
+  opens the prefilled GitHub issue form, and you press send. An issue is public.
+- **[The issue form](https://github.com/claudiodema93/lamina/issues/new?template=bug_report.yml)**, filled in by
   hand. It asks for the model and the settings that reproduce the problem; the quickest way to give both is
   **export** on the revision in the library (**library**, then **N revisions ▾** on the project's card), which
   downloads one `.lamina.json` file with the model embedded and every parameter in it — the same file the button
   attaches.
 
-**A question, an idea, or stuck on a build?** Ask in [r/Lamina3D](https://www.reddit.com/r/Lamina3D) on Reddit or on the
-[Lamina Discord](https://discord.gg/N66bCQxmt3), where
-other people cutting with it can answer too. A bug is still best sent one of the two ways above: the model and
-settings that come with it are what let it be fixed.
+**A question, an idea, or stuck on a build?** Open an
+[issue](https://github.com/claudiodema93/lamina/issues/new). A bug is still best sent one of the two ways above: the
+model and settings that come with it are what let it be fixed.
 
 **A machine or material that cuts well for you?** Each has a **share** button beside it on the Sheet & fit tab
-that sends that one thing the same two ways (email, or the
-[machine or material issue form](https://github.com/marcelfarres/lamina/issues/new?template=preset.yml)): a
+that sends that one thing to the
+[machine or material issue form](https://github.com/claudiodema93/lamina/issues/new?template=preset.yml): a
 machine's kerf, slot offset, corner relief, tool diameter and bed; a material's thickness and sheet sizes. Nothing
 else travels. A machine that is not on the list: set the numbers, press **+** beside the machine to keep it under
 its own name, then share it. They are added to the built-in lists by hand, so the next person with the same one
@@ -120,7 +115,7 @@ starts from your numbers.
 ## Quick start
 
 **Never used a terminal? You do not need one.**
-[Download the ZIP](https://github.com/marcelfarres/lamina/archive/refs/heads/main.zip), unzip it, and double-click
+[Download the ZIP](https://github.com/claudiodema93/lamina/archive/refs/heads/main.zip), unzip it, and double-click
 the starter for your computer in the folder that appears:
 
 | your computer | double-click this |
@@ -154,7 +149,7 @@ open a new terminal, or start it with `uv tool run lamina3d`.
 **To work on Lamina itself**, from a clone:
 
 ```bash
-git clone https://github.com/marcelfarres/lamina.git
+git clone https://github.com/claudiodema93/lamina.git
 cd lamina
 uv sync                                          # add --extra cad for STEP / BREP import
 (cd frontend && npm ci && npm run build)         # the page (needs Node 24), into lamina/web/app
@@ -169,7 +164,7 @@ the server above for everything else.
 The image on GitHub Container Registry carries everything; the machine that runs it never needs the source.
 
 ```bash
-docker run -d -p 8000:8000 -v lamina-jobs:/app/working-files ghcr.io/marcelfarres/lamina:latest
+docker run -d -p 8000:8000 -v lamina-jobs:/app/working-files ghcr.io/claudiodema93/lamina:latest
 ```
 
 ### Keep your projects in a folder (Docker)
@@ -195,16 +190,16 @@ Firefox and Safari too, and each project is a file that you can copy. Docker run
 4. Download the file `docker-compose.yml` into this folder. It tells Docker what to start. Windows:
 
    ```powershell
-   curl.exe -O https://raw.githubusercontent.com/marcelfarres/lamina/main/docker-compose.yml
+   curl.exe -O https://raw.githubusercontent.com/claudiodema93/lamina/main/docker-compose.yml
    ```
 
    macOS and Linux:
 
    ```bash
-   curl -O https://raw.githubusercontent.com/marcelfarres/lamina/main/docker-compose.yml
+   curl -O https://raw.githubusercontent.com/claudiodema93/lamina/main/docker-compose.yml
    ```
 
-   Or open [docker-compose.yml](https://raw.githubusercontent.com/marcelfarres/lamina/main/docker-compose.yml) in
+   Or open [docker-compose.yml](https://raw.githubusercontent.com/claudiodema93/lamina/main/docker-compose.yml) in
    your browser and save it as `docker-compose.yml` in the `lamina` folder.
 5. Linux only: make the projects folder yourself before the first start, so that it is yours and not the system's:
 
@@ -278,7 +273,7 @@ The same without the compose file, in one command. `-v` connects a folder on you
 container, and `-e` gives Lamina a setting. Run it in the folder where `lamina-projects` must go:
 
 ```bash
-docker run -d -p 8000:8000 -v lamina-jobs:/app/working-files -v "$PWD/lamina-projects:/library" -e LAMINA_LIBRARY=/library ghcr.io/marcelfarres/lamina:latest
+docker run -d -p 8000:8000 -v lamina-jobs:/app/working-files -v "$PWD/lamina-projects:/library" -e LAMINA_LIBRARY=/library ghcr.io/claudiodema93/lamina:latest
 ```
 
 Without Docker, set `LAMINA_LIBRARY` to the folder before Lamina starts; the folder is made if it is not there. From
@@ -303,7 +298,7 @@ and made to slice before it is published:
 |---|---|
 | the double-click starter | by itself: every start runs `uv tool install --upgrade --python 3.14 lamina3d`; offline it starts the version you have |
 | `uv tool install` | `uv tool upgrade lamina3d` |
-| Docker | `docker pull ghcr.io/marcelfarres/lamina:latest`, then start it again (`docker compose pull && docker compose up -d`) |
+| Docker | `docker pull ghcr.io/claudiodema93/lamina:latest`, then start it again (`docker compose pull && docker compose up -d`) |
 | a clone | `git pull && uv sync` |
 
 The what's-new dialog opens by itself on the first start after an update. An older starter (one that says `uv sync` inside) never updates
@@ -820,10 +815,10 @@ The `.md` files next to it (`roadmap.md`, `folded-panels.md`) are read on GitHub
 in the browser. Its one optional repository variable, set in the `pages` workflow, is `COUNT_URL`, the GoatCounter
 endpoint; unset means nothing is counted anywhere.
 
-**report a problem** needs no configuration at all: the page gathers the report and opens a prefilled email or
-the GitHub issue form, so it behaves identically published, in Docker and offline. Where it writes to is two
-constants at the top of `frontend/src/lib/feedback.ts` (the landing page's copy: `web/static/feedback.js`); a fork
-changes those lines.
+**report a problem** needs no configuration at all: the page gathers the report and opens the prefilled
+GitHub issue form, so it behaves identically published, in Docker and offline. Where it writes to is the `ISSUE`
+constant at the top of `frontend/src/lib/feedback.ts` (the landing page's copy: `web/static/feedback.js`); a fork
+changes that line.
 
 ## Contributing
 

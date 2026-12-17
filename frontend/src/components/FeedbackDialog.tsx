@@ -1,24 +1,18 @@
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { ExternalLink, Mail } from 'lucide-react'
+import { ExternalLink } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Label } from '@/components/ui/label'
 import { Switch } from '@/components/ui/switch'
 import { Textarea } from '@/components/ui/textarea'
-import { asText, issueUrl, type Kind, mailto, type Report } from '@/lib/feedback'
+import { asText, issueUrl, type Kind, type Report } from '@/lib/feedback'
 
 // What the page can attach to a report of each kind: the bug, with the model or without it; the machine or material
 // in use, as JSON and nothing else. null: nothing to attach (the description alone goes)
 export type Gather = (kind: Kind, withModel: boolean) => Promise<Pick<Report, 'technique' | 'summary' | 'file'> | null>
 
 const save = (f: File) => { const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = f.name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 60000) }
-// a mailto: in this tab is not safe: with a web mail handler the tab goes to the compose page and the job is gone. A
-// new tab instead; a desktop mail program leaves it blank, and the blank one is closed again
-function sendMail(url: string) {
-  const w = window.open(url, '_blank', 'noopener')
-  setTimeout(() => { try { if (w && w.location.href === 'about:blank') w.close() } catch { /* gone to a web mail: not ours to close */ } }, 2000)
-}
 
 export function FeedbackDialog({ kind, onClose, gather }: { kind: Kind | null; onClose: () => void; gather: Gather }) {
   const { t } = useTranslation()
@@ -39,21 +33,21 @@ export function FeedbackDialog({ kind, onClose, gather }: { kind: Kind | null; o
     const got = await gather(k, k === 'bug' && withModel)
     return { what: what.trim(), page: location.origin + location.pathname, agent: navigator.userAgent, ...got }
   }
-  const hand = async (via: 'email' | 'github') => {
+  const hand = async () => {
     if (!form.current?.reportValidity()) return
     setNote(t('feedback.gathering'))
     let r: Report
     try { r = await build() } catch (e) { setNote(t('feedback.unreadable', { why: (e as Error).message })); return }
-    if (r.file) save(r.file)                                   // neither way out can carry it: it lands in Downloads
+    if (r.file) save(r.file)                                   // the issue link cannot carry it: it lands in Downloads
     const attach = r.file ? t('feedback.attachFile', { name: r.file.name }) : k === 'made' ? t('feedback.attachPhotos') : ''
-    if (via === 'email') sendMail(mailto(k, r, attach)); else window.open(issueUrl(k, r), '_blank', 'noopener')
-    setNote([t(via === 'email' ? 'feedback.mailOpening' : 'feedback.issueOpen'), attach].filter(Boolean).join(' '))
+    window.open(issueUrl(k, r), '_blank', 'noopener')
+    setNote([t('feedback.issueOpen'), attach].filter(Boolean).join(' '))
   }
   const warn = k === 'made' ? 'made' : attachable ? k : 'page'
   return (
     <Dialog open={!!kind} onOpenChange={o => { if (!o) onClose() }}>
       <DialogContent className="sm:max-w-xl">
-        <form ref={form} className="grid gap-4" onSubmit={e => { e.preventDefault(); hand('email') }}>
+        <form ref={form} className="grid gap-4" onSubmit={e => { e.preventDefault(); hand() }}>
           <DialogHeader>
             <DialogTitle>{t(`feedback.${k}.title`)}</DialogTitle>
             <DialogDescription>{t(`feedback.${k}.lead`)}</DialogDescription>
@@ -80,8 +74,7 @@ export function FeedbackDialog({ kind, onClose, gather }: { kind: Kind | null; o
           {note && <p role="status" className="text-sm">{note}</p>}
           <DialogFooter className="gap-2">
             <Button type="button" variant="ghost" className="cursor-pointer" onClick={onClose}>{t('library.cancel')}</Button>
-            <Button type="button" variant="outline" className="cursor-pointer" onClick={() => hand('github')}><ExternalLink />{t('feedback.github')}</Button>
-            <Button type="submit" className="cursor-pointer"><Mail />{t('feedback.email')}</Button>
+            <Button type="submit" className="cursor-pointer"><ExternalLink />{t('feedback.github')}</Button>
           </DialogFooter>
         </form>
       </DialogContent>
