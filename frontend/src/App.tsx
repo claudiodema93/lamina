@@ -42,7 +42,7 @@ import { cn } from '@/lib/utils'
 // three.js is most of the page's weight: the 3D view and its tools come in their own file, after the page shows
 const Editor = lazy(() => import('@/components/Editor'))
 
-type Step = { mode: string; values: Values }   // what undo goes back to
+type Step = { mode: string; values: Values; lamp?: Lamp }   // what undo goes back to: the lights too, which never slice
 
 export default function App() {
   const { t, i18n } = useTranslation()
@@ -58,6 +58,12 @@ export default function App() {
   const [problem, setProblem] = useState('')                         // what went wrong opening a project
   const memo = useRef<Record<string, Values>>({})                    // each technique's settings as they were left
   const [lamp, setLamp] = useState<Lamp>({})                         // the lights of the 3D view, saved with the project (lib/light.ts)
+  const lampNow = useRef(lamp)
+  useEffect(() => {                                    // a change of the lights is a step of its own, a slider drag one step
+    lampNow.current = lamp
+    const id = setTimeout(() => setHist(h => (h.now ? record(h, { ...h.now, lamp }) : h)), 400)
+    return () => clearTimeout(id)
+  }, [lamp])
   const [hist, setHist] = useState(empty<Step>)
   const model = source && ('example' in source ? source.example : source.file)
   useEffect(() => { setHist(empty<Step>()) }, [model])   // another model: its steps start over
@@ -100,7 +106,7 @@ export default function App() {
     if (!mode || !source) return
     const my = ++seq.current
     const timer = setTimeout(async () => {
-      setHist(h => record(h, { mode: mode.name, values }))   // what is sliced is a step to come back to
+      setHist(h => record(h, { mode: mode.name, values, lamp: lampNow.current }))   // what is sliced is a step to come back to
       const fd = new FormData()
       // the project's name and revision name the files the job exports; the other techniques' settings go in its zips
       fd.append('client', CLIENT); fd.append('mode', mode.name); fd.append('params', JSON.stringify({ ...values, project: project.name, rev: project.rev }))
@@ -224,7 +230,9 @@ export default function App() {
   const go = useCallback((move: typeof undo) => {
     const next = move(hist)
     if (next === hist || !next.now) return
-    setHist(next); setModeName(next.now.mode); setValues(next.now.values)
+    const to = next.now
+    setHist(next); setModeName(to.mode); setLamp(to.lamp ?? {})
+    setValues(v => (JSON.stringify(v) === JSON.stringify(to.values) ? v : to.values))   // a step of the lights alone slices nothing
   }, [hist])
   // Ctrl+Z, Ctrl+Y or Ctrl+Shift+Z; a box being typed in keeps its own undo
   useEffect(() => {

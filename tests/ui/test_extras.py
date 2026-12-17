@@ -3,7 +3,7 @@ and what's new."""
 import re
 from urllib.parse import parse_qs, urlparse
 
-from .conftest import sliced
+from .conftest import sliced, status
 
 # window.open noted instead of opened: the issue form and the mail program stay out of the test
 NO_TABS = "window.__opened = []; window.open = u => { window.__opened.push(String(u)); return null }"
@@ -94,3 +94,21 @@ def test_the_view_options_stay_between_visits(bunny):
     bunny.get_by_role("button", name="View", exact=True).click()
     assert bunny.get_by_role("switch", name="One colour").get_attribute("aria-checked") == "true"
     assert bunny.get_by_role("switch", name="Orthographic").get_attribute("aria-checked") == "true"
+
+
+def test_the_lights_are_steps_of_undo_and_slice_nothing(bunny):
+    line = status(bunny).inner_text().strip()
+    light = bunny.get_by_role("button", name="Light the model")
+    light.click()
+    bunny.wait_for_timeout(700)                          # a change of the lights is a step once it rests
+    bunny.get_by_role("button", name="Add a light").click()
+    bunny.get_by_role("switch", name="Light 2 on").wait_for()
+    bunny.wait_for_timeout(700)
+    bunny.locator("canvas").first.click(position={"x": 5, "y": 5}, button="middle")   # the keys go to the page, not a box
+    bunny.keyboard.press("Control+z")
+    bunny.get_by_role("switch", name="Light 2 on").wait_for(state="detached")
+    bunny.keyboard.press("Control+z")
+    bunny.wait_for_function("() => document.querySelector('[aria-label=\"Light the model\"]').getAttribute('aria-pressed') === 'false'")
+    bunny.keyboard.press("Control+y")
+    bunny.wait_for_function("() => document.querySelector('[aria-label=\"Light the model\"]').getAttribute('aria-pressed') === 'true'")
+    assert status(bunny).inner_text().strip() == line, "no slice again"
