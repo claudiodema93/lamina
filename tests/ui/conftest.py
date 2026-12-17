@@ -58,6 +58,7 @@ def open_page(server, browser):
 
     def go(at="/", tour=False, init=""):
         ctx = browser.new_context(viewport={"width": 1440, "height": 900}, accept_downloads=True)
+        ctx.set_default_timeout(120_000)   # WebGL in software on a CI runner's two cores: a lit view takes its time
         ctx.add_init_script("localStorage.setItem('lang', 'en')" + ("" if tour else "; localStorage.setItem('lamina_tour_offered', '1')"))
         if init:
             ctx.add_init_script(init)
