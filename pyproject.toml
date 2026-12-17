@@ -3,6 +3,7 @@ name = "lamina3d"           # "lamina" on PyPI is somebody else's
 version = "0.4.3"
 readme = "README.md"
 license = "AGPL-3.0-or-later"
+authors = [{ name = "Marcel Farrés" }, { name = "Claudio De Martino" }]
 description = "Lamina: free laser and CNC slicer, a Slicer for Fusion 360 alternative. Turns 3D models into flat parts (stacked, interlocked, radial, ribbed, band lattice, plaque, folded panels) to cut on a laser, CNC router, plasma or vinyl cutter, or to print on a 3D printer"
 requires-python = ">=3.11"
 # PyPI search and libraries.io match on these; they name what people type, including the tools Lamina replaces.
@@ -51,9 +52,9 @@ dependencies = [
 lamina3d = "lamina.web.app:main"   # uvx lamina3d — what the starters run
 
 [project.urls]
-Homepage = "https://marcelfarres.github.io/lamina/"
+Homepage = "https://claudiodema93.github.io/lamina/"
 Source = "https://github.com/claudiodema93/lamina"
-"Try it in your browser" = "https://marcelfarres.github.io/lamina/app/?ref=pypi"
+"Try it in your browser" = "https://claudiodema93.github.io/lamina/app/?ref=pypi"
 Changelog = "https://github.com/claudiodema93/lamina/blob/main/CHANGELOG.md"
 Issues = "https://github.com/claudiodema93/lamina/issues"
 
@@ -92,7 +93,7 @@ timeout = 180               # a hang is a failure, not a wait: pytest-timeout st
 # code, not ours, and users never see it. Only that message from that module; drop this once scikit-image fixes it.
 filterwarnings = ["ignore:Setting the shape on a NumPy array:DeprecationWarning:skimage.measure._marching_cubes_lewiner"]
 
-# The PyPI package (.github/workflows/pypi.yml publishes it on every release tag): lamina/web/ carries the page, the
+# The package (`uv build`): lamina/web/ carries the page, the
 # examples and the changelog, so an installed copy finds them where lamina/web/app.py's bundled() looks.
 [build-system]
 requires = ["hatchling"]
@@ -100,7 +101,7 @@ build-backend = "hatchling.build"
 
 [tool.hatch.build.targets.wheel]
 packages = ["lamina"]
-# the React page, built by `npm run build` in frontend/ (pypi.yml does, before uv build): git ignores it, the wheel
+# the React page, built by `npm run build` in frontend/ (before uv build): git ignores it, the wheel
 # carries it when it is there, and an editable install does not need it
 artifacts = ["lamina/web/app/**"]
 

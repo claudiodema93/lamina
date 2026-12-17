@@ -2,7 +2,7 @@
 
 [![test](https://github.com/claudiodema93/lamina/actions/workflows/test.yml/badge.svg)](https://github.com/claudiodema93/lamina/actions/workflows/test.yml)
 [![docker](https://github.com/claudiodema93/lamina/actions/workflows/docker.yml/badge.svg)](https://github.com/claudiodema93/lamina/actions/workflows/docker.yml)
-[![pages](https://github.com/claudiodema93/lamina/actions/workflows/pages.yml/badge.svg)](https://marcelfarres.github.io/lamina/app/)
+[![pages](https://github.com/claudiodema93/lamina/actions/workflows/pages.yml/badge.svg)](https://claudiodema93.github.io/lamina/app/)
 [![status](https://img.shields.io/badge/status-early%20alpha-f5b642)](docs/roadmap.md)
 [![python](https://img.shields.io/badge/python-3.11%2B-4f8cff)](https://www.python.org/downloads/)
 [![image](https://img.shields.io/badge/ghcr.io-lamina%3Alatest-4f8cff?logo=docker&logoColor=white)](https://github.com/claudiodema93/lamina/pkgs/container/lamina)
@@ -19,30 +19,30 @@ Lamina works out the flat pieces — layers, stacked slices, egg-crate slots, ri
 that you cut from plywood, acrylic, cardboard, paper or steel, or print flat, and then put back together into the shape.
 For a print it does not make G-code: it gives your printer's own slicer one 3MF per plate.
 
-**Guides:** [start here: 3D model to laser-cut, CNC or 3D-printed parts](https://marcelfarres.github.io/lamina/3d-model-to-laser-cut/?ref=github-readme) · machines: [laser, CNC router or 3D printer](https://marcelfarres.github.io/lamina/laser-cnc-or-3d-printer/?ref=github-readme), [3D print flat parts](https://marcelfarres.github.io/lamina/3d-print-flat-parts/?ref=github-readme) · techniques: [stacked slices](https://marcelfarres.github.io/lamina/stacked-slices/?ref=github-readme), [interlocking slices](https://marcelfarres.github.io/lamina/interlocking-slices/?ref=github-readme), [papercraft](https://marcelfarres.github.io/lamina/papercraft/?ref=github-readme), [radial slices](https://marcelfarres.github.io/lamina/radial-slices/?ref=github-readme), [ribs along a curve](https://marcelfarres.github.io/lamina/curve-ribs/?ref=github-readme), [wall plaque](https://marcelfarres.github.io/lamina/plaque/?ref=github-readme), [band lattice](https://marcelfarres.github.io/lamina/band-lattice/?ref=github-readme) · [compared with Slicer for Fusion 360](https://marcelfarres.github.io/lamina/slicer-for-fusion-360-alternative/?ref=github-readme)
+**Guides:** [start here: 3D model to laser-cut, CNC or 3D-printed parts](https://claudiodema93.github.io/lamina/3d-model-to-laser-cut/?ref=github-readme) · machines: [laser, CNC router or 3D printer](https://claudiodema93.github.io/lamina/laser-cnc-or-3d-printer/?ref=github-readme), [3D print flat parts](https://claudiodema93.github.io/lamina/3d-print-flat-parts/?ref=github-readme) · techniques: [stacked slices](https://claudiodema93.github.io/lamina/stacked-slices/?ref=github-readme), [interlocking slices](https://claudiodema93.github.io/lamina/interlocking-slices/?ref=github-readme), [papercraft](https://claudiodema93.github.io/lamina/papercraft/?ref=github-readme), [radial slices](https://claudiodema93.github.io/lamina/radial-slices/?ref=github-readme), [ribs along a curve](https://claudiodema93.github.io/lamina/curve-ribs/?ref=github-readme), [wall plaque](https://claudiodema93.github.io/lamina/plaque/?ref=github-readme), [band lattice](https://claudiodema93.github.io/lamina/band-lattice/?ref=github-readme) · [compared with Slicer for Fusion 360](https://claudiodema93.github.io/lamina/slicer-for-fusion-360-alternative/?ref=github-readme)
 
-## ▶ [Try it in your browser now](https://marcelfarres.github.io/lamina/app/?ref=github-readme)
+## ▶ [Try it in your browser now](https://claudiodema93.github.io/lamina/app/?ref=github-readme)
 
 No install, no account, nothing uploaded — the Python runs in your own browser.
 
-[![The Lamina interface: parameters on the left, a 3D preview of a radially sliced head, cut sheets below](docs/media/hero.jpg)](https://marcelfarres.github.io/lamina/app/?ref=github-readme)
+[![The Lamina interface: parameters on the left, a 3D preview of a radially sliced head, cut sheets below](docs/media/hero.jpg)](https://claudiodema93.github.io/lamina/app/?ref=github-readme)
 
-**[Landing page with screenshots and clips](https://marcelfarres.github.io/lamina/?ref=github-readme)** ·
+**[Landing page with screenshots and clips](https://claudiodema93.github.io/lamina/?ref=github-readme)** ·
 [parity with the original, option by option](docs/roadmap.md) · [how the unfolding works](docs/folded-panels.md)
 
 ## The seven ways to build a model
 
-Each one is a clip on the [landing page](https://marcelfarres.github.io/lamina/?ref=github-readme#techniques);
+Each one is a clip on the [landing page](https://claudiodema93.github.io/lamina/?ref=github-readme#techniques);
 the stills below are the same scenes.
 
 | | |
 |---|---|
-| [![Stacked: parallel slices with dowels](docs/media/stacked_poster.jpg)](https://marcelfarres.github.io/lamina/?ref=github-readme#techniques)<br>**Stacked** — parallel sections, touching or spaced, held by dowels, pegs or spacers | [![Interlocked: two slotted families forming an egg-crate](docs/media/interlocked_poster.jpg)](https://marcelfarres.github.io/lamina/?ref=github-readme#techniques)<br>**Interlocked** — two slotted families, egg-crate |
-| [![Radial: half-slices fanned around an axis with locking rings](docs/media/radial_poster.jpg)](https://marcelfarres.github.io/lamina/?ref=github-readme#techniques)<br>**Radial** — half-slices around an axis, locked by rings | [![Curve: ribs following a curve through the model](docs/media/curve_poster.jpg)](https://marcelfarres.github.io/lamina/?ref=github-readme#techniques)<br>**Curve** — ribs that follow a bend, not the grid |
-| [![Folded: a surface unfolded into flat panels with score lines](docs/media/folded_poster.jpg)](https://marcelfarres.github.io/lamina/?ref=github-readme#folded)<br>**Folded** — the surface unfolded flat, papercraft nets as Pepakura makes them, with 15 joint types | [![A cube net cut with the tongue joint](docs/media/joint_tongue.png)](https://marcelfarres.github.io/lamina/?ref=github-readme#folded)<br>**Fifteen joints** — seam, tab, gear, tongue, puzzle, laced… |
-| [![Plaque: a bonsai in slices standing on a flat back plate](docs/media/plaque_poster.jpg)](https://marcelfarres.github.io/lamina/?ref=github-readme#techniques)<br>**Plaque** — for the wall: the model cut off at a back plate, its slices standing on the plate, held by teeth through plate slots | [![Band lattice: a sphere as rings across x, y and z, half-lapped where they cross](docs/media/bands_poster.jpg)](https://marcelfarres.github.io/lamina/?ref=github-readme#techniques)<br>**Band lattice** — rings across x, y and z, slotted together; Lamina gives the order the pieces slide in |
-| [![Stacked ring slices: a scanned head as a stack of rings on dowels](docs/media/rings_poster.jpg)](https://marcelfarres.github.io/lamina/?ref=github-readme#techniques)<br>**Ring slices** — a stacked slice keeps only a wall: a shell on dowels, about a quarter of the material | [![The sphere's band lattice built up piece by piece](docs/media/bands_build_poster.jpg)](https://marcelfarres.github.io/lamina/?ref=github-readme#techniques)<br>**Band lattice, piece by piece** — the first family whole, then every piece slid in along its slots |
-| [![Radial with an axis through each ball of a dumbbell, at right angles to each other, and the plane between them at the neck](docs/media/axes_poster.jpg)](https://marcelfarres.github.io/lamina/?ref=github-readme#techniques)<br>**Radial, an axis per lobe** — a fan per ball, one spine through all of them | [![The plane between two lobes of the snowman selected and tilted](docs/media/lobes_poster.jpg)](https://marcelfarres.github.io/lamina/?ref=github-readme#editing)<br>**Where lobes meet** — a plane you select, move and tilt like any slice |
+| [![Stacked: parallel slices with dowels](docs/media/stacked_poster.jpg)](https://claudiodema93.github.io/lamina/?ref=github-readme#techniques)<br>**Stacked** — parallel sections, touching or spaced, held by dowels, pegs or spacers | [![Interlocked: two slotted families forming an egg-crate](docs/media/interlocked_poster.jpg)](https://claudiodema93.github.io/lamina/?ref=github-readme#techniques)<br>**Interlocked** — two slotted families, egg-crate |
+| [![Radial: half-slices fanned around an axis with locking rings](docs/media/radial_poster.jpg)](https://claudiodema93.github.io/lamina/?ref=github-readme#techniques)<br>**Radial** — half-slices around an axis, locked by rings | [![Curve: ribs following a curve through the model](docs/media/curve_poster.jpg)](https://claudiodema93.github.io/lamina/?ref=github-readme#techniques)<br>**Curve** — ribs that follow a bend, not the grid |
+| [![Folded: a surface unfolded into flat panels with score lines](docs/media/folded_poster.jpg)](https://claudiodema93.github.io/lamina/?ref=github-readme#folded)<br>**Folded** — the surface unfolded flat, papercraft nets as Pepakura makes them, with 15 joint types | [![A cube net cut with the tongue joint](docs/media/joint_tongue.png)](https://claudiodema93.github.io/lamina/?ref=github-readme#folded)<br>**Fifteen joints** — seam, tab, gear, tongue, puzzle, laced… |
+| [![Plaque: a bonsai in slices standing on a flat back plate](docs/media/plaque_poster.jpg)](https://claudiodema93.github.io/lamina/?ref=github-readme#techniques)<br>**Plaque** — for the wall: the model cut off at a back plate, its slices standing on the plate, held by teeth through plate slots | [![Band lattice: a sphere as rings across x, y and z, half-lapped where they cross](docs/media/bands_poster.jpg)](https://claudiodema93.github.io/lamina/?ref=github-readme#techniques)<br>**Band lattice** — rings across x, y and z, slotted together; Lamina gives the order the pieces slide in |
+| [![Stacked ring slices: a scanned head as a stack of rings on dowels](docs/media/rings_poster.jpg)](https://claudiodema93.github.io/lamina/?ref=github-readme#techniques)<br>**Ring slices** — a stacked slice keeps only a wall: a shell on dowels, about a quarter of the material | [![The sphere's band lattice built up piece by piece](docs/media/bands_build_poster.jpg)](https://claudiodema93.github.io/lamina/?ref=github-readme#techniques)<br>**Band lattice, piece by piece** — the first family whole, then every piece slid in along its slots |
+| [![Radial with an axis through each ball of a dumbbell, at right angles to each other, and the plane between them at the neck](docs/media/axes_poster.jpg)](https://claudiodema93.github.io/lamina/?ref=github-readme#techniques)<br>**Radial, an axis per lobe** — a fan per ball, one spine through all of them | [![The plane between two lobes of the snowman selected and tilted](docs/media/lobes_poster.jpg)](https://claudiodema93.github.io/lamina/?ref=github-readme#editing)<br>**Where lobes meet** — a plane you select, move and tilt like any slice |
 
 ## What it checks, and what you get
 
@@ -52,7 +52,7 @@ the stills below are the same scenes.
 | **Before you cut**, every part is checked as a physical object: too thin, severed by a slot, held by nothing, larger than your sheet — most with a one-click fix. | **Nesting and cut files**: parts packed against each other's outlines, engraved labels, and SVG, DXF, PDF or EPS with the usual cut / score / engrave layers, or 3MF print plates for a 3D printer. |
 
 *(GitHub renders stills only. The moving versions of all of these are on the
-[landing page](https://marcelfarres.github.io/lamina/?ref=github-readme).)*
+[landing page](https://claudiodema93.github.io/lamina/?ref=github-readme).)*
 
 ## Why it exists
 
@@ -66,7 +66,7 @@ the part between the model and the cut files no longer fights back.
 I hope it is useful to you too. If you make something with it, share it — **show what you made** on the Export
 tab or the landing page opens the
 [gallery issue form](https://github.com/claudiodema93/lamina/issues/new?template=made.yml) with a photo, and with your OK it
-goes in the [gallery](https://marcelfarres.github.io/lamina/#made), credited as you like. Or post it on Instagram
+goes in the [gallery](https://claudiodema93.github.io/lamina/#made), credited as you like. Or post it on Instagram
 or X with **#lamina3dapp**.
 
 **About how it was made.** A large part of this code was written with AI assistance, directed and reviewed by
@@ -305,11 +305,10 @@ The what's-new dialog opens by itself on the first start after an update. An old
 — download the ZIP once more and use the new one; your jobs are in the old folder's `working-files/`.
 
 **No server at all:** the same page runs its Python in a web worker (Pyodide) when nothing answers `api/`. That is
-the public demo, at [marcelfarres.github.io/lamina/app](https://marcelfarres.github.io/lamina/app/?ref=github-readme) and on
-[Hugging Face](https://marcelfarres-lamina.static.hf.space/app/index.html). [deploy/build_site.py](deploy/build_site.py)
+the public demo, at [claudiodema93.github.io/lamina/app](https://claudiodema93.github.io/lamina/app/?ref=github-readme).
+[deploy/build_site.py](deploy/build_site.py)
 assembles that site — landing page, app, core + web zipped, the bundled models, the pure-Python packages pinned to
-`uv.lock` — and the `pages` workflow publishes it to GitHub Pages, and to the Hugging Face static Space when the
-`HF_TOKEN` secret is set, on every push to `main`; the deploy only goes out after
+`uv.lock` — and the `pages` workflow publishes it to GitHub Pages on every push to `main`; the deploy only goes out after
 [tests/test_e2e_site.py](tests/test_e2e_site.py) has loaded the built site in a real browser and sliced with every
 technique. The first visit downloads about 60 MB of Python (cached afterwards, then it starts in a few seconds);
 slicing runs at roughly native speed and your models never leave the browser. What differs from the local version:
@@ -436,9 +435,9 @@ does not slip through. It carries the most signal for stacked and folded work; d
   span the model, or keep the gaps and the count follows. The `vase`, `ripple`, `berry` and `hook` examples open
   with one.
 
-  [![The spacing graph, step by step: the box ticked, a starting shape picked, a point dragged, the curve drawn from the model](docs/media/spacing_poster.jpg)](https://marcelfarres.github.io/lamina/?ref=github-readme#spacing)
+  [![The spacing graph, step by step: the box ticked, a starting shape picked, a point dragged, the curve drawn from the model](docs/media/spacing_poster.jpg)](https://claudiodema93.github.io/lamina/?ref=github-readme#spacing)
 
-  [Watch the walk-through](https://marcelfarres.github.io/lamina/?ref=github-readme#spacing).
+  [Watch the walk-through](https://claudiodema93.github.io/lamina/?ref=github-readme#spacing).
 - **Dowels** can stay out of sight on a stacked model. With `hide_dowels` on, a dowel goes only where the layer
   below its pair of layers and the layer above it cover the hole. The dowels still sit as far apart as that covered
   area allows. On a model that tapers they are closer together than with the setting off, so a wide layer is held
@@ -802,7 +801,7 @@ tests/       pytest suite, ui/ (the page in a browser), test_unfold.py, run_matr
 
 ### Serving the docs
 
-[The landing page](https://marcelfarres.github.io/lamina/) is `docs/`, served by GitHub Pages from `main` — plain
+[The landing page](https://claudiodema93.github.io/lamina/) is `docs/`, served by GitHub Pages from `main` — plain
 HTML with no build step, so any static server shows exactly what Pages will:
 
 ```bash
