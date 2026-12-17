@@ -6,7 +6,7 @@ import pathlib
 import subprocess
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-BASE = "https://marcelfarres.github.io/lamina/"
+BASE = "https://claudiodema93.github.io/lamina/"
 
 
 def pages():

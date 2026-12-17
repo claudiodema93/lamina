@@ -23,7 +23,7 @@ ticks in place of dowel numbers.
 - **Four new examples.** A Band Lattice sphere and lantern, and a ring-slice vase and lantern. The Band Lattice
   guide opens the sphere, and the Stacked guide the vase.
 
-  [![The Band Lattice sphere and the ring-slice vase in the 3D view ▶](web/static/news/0.4.3-new-examples.jpg)](https://marcelfarres.github.io/lamina/media/sphere_lattice.mp4)
+  [![The Band Lattice sphere and the ring-slice vase in the 3D view ▶](web/static/news/0.4.3-new-examples.jpg)](https://claudiodema93.github.io/lamina/media/sphere_lattice.mp4)
 
 - **See the model without perspective.** The new *orthographic* box in the 3D view draws parallel edges, so a part is
   the same size near or far. Lamina remembers your choice.
@@ -241,12 +241,12 @@ layers. New too: the band lattice, a library for your projects, masks, paper lan
 - **Band lattice.** A new technique: rings across x, y and z that slot together, best on round or boxy shapes.
   Lamina names any piece that cannot slide in. Thanks to @DaveLauber: adapted from his fork.
 
-  [![The band sphere: three families of rings, each with its own colour and pattern. The clip builds it ▶](web/static/news/0.4.0-bands.jpg)](https://marcelfarres.github.io/lamina/media/bands_build.mp4)
+  [![The band sphere: three families of rings, each with its own colour and pattern. The clip builds it ▶](web/static/news/0.4.0-bands.jpg)](https://claudiodema93.github.io/lamina/media/bands_build.mp4)
 
 - **Ring slices.** Tick *ring slices* on Stacked: each slice keeps only a wall, about a quarter of the material.
   *Max piece length* cuts long rings to fit small sheets. Thanks to @DaveLauber: adapted from his fork.
 
-  [![The scanned head as a stack of rings on dowels ▶](web/static/news/0.4.0-rings.jpg)](https://marcelfarres.github.io/lamina/media/rings.mp4)
+  [![The scanned head as a stack of rings on dowels ▶](web/static/news/0.4.0-rings.jpg)](https://claudiodema93.github.io/lamina/media/rings.mp4)
 
 - **Paper lamps.** On Folded Panels, set *windows are* to *closed with paper*: a paper part for each window, or
   a thin printed layer. *Merge* makes faces one flat face. Try *paper_lamp*, a lantern of twelve dodecahedra.
@@ -261,7 +261,7 @@ layers. New too: the band lattice, a library for your projects, masks, paper lan
 - **Make a mask from a model.** In Folded Panels, use the *select faces* tool: click, drag, *grow* or *connected*,
   then *remove*. *Smallest face* merges faces under a size and keeps the rest. Try both on the new *lion_head*.
 
-  [![A lion head made into a mask: the face and the whole mane kept, the back removed ▶](web/static/news/0.4.0-mask.jpg)](https://marcelfarres.github.io/lamina/media/mask.mp4)
+  [![A lion head made into a mask: the face and the whole mane kept, the back removed ▶](web/static/news/0.4.0-mask.jpg)](https://claudiodema93.github.io/lamina/media/mask.mp4)
 
 - **Put the seams where you want.** Use the *put a seam* tool of the 3D view: click an edge, or drag along edges.
   The sheet is cut apart there, and the panels are laid out round your seams.
@@ -298,7 +298,7 @@ layers. New too: the band lattice, a library for your projects, masks, paper lan
 - **The spacing graph, under its tick.** Start the curve from a shape, add or move points with buttons, and see
   every slice under the curve.
 
-  [![The spacing graph, open under vary the spacing ▶](web/static/news/0.4.0-spacing.jpg)](https://marcelfarres.github.io/lamina/media/spacing.mp4)
+  [![The spacing graph, open under vary the spacing ▶](web/static/news/0.4.0-spacing.jpg)](https://claudiodema93.github.io/lamina/media/spacing.mp4)
 
 - **Tool buttons in the 3D view.** Add a dowel, a curve point or an axis, or tilt a slice, with a button. They also
   work on a tablet.
@@ -323,7 +323,7 @@ layers. New too: the band lattice, a library for your projects, masks, paper lan
 - **Watch it fold up.** On a folded job, the steps slider ends by folding the panels from flat to the model.
   Folded settings show only where they apply, and a fin thinner than two sheets gets a warning.
 
-  [![The steps slider folding the lamp shade ▶](web/static/news/0.4.0-fold.jpg)](https://marcelfarres.github.io/lamina/media/fold.mp4)
+  [![The steps slider folding the lamp shade ▶](web/static/news/0.4.0-fold.jpg)](https://claudiodema93.github.io/lamina/media/fold.mp4)
 
 - **An easier lamp, and a lantern.** *fold_lamp* has 30 bigger triangles and 12 seams to close, not 72 and 32. It
   still prints on one plate. The new *fold_lantern* is a plywood lantern of 72 pieces.
@@ -383,7 +383,7 @@ on a 3D printer and fold up by hand.
 - **Plaque: a piece for the wall.** The model is cut off at a flat back plate. Its slices stand on the plate, with
   teeth through slots, like a trophy on a shield.
 
-  [![The bonsai example as a plaque ▶](web/static/news/0.3.3-plaque.jpg)](https://marcelfarres.github.io/lamina/media/plaque.mp4)
+  [![The bonsai example as a plaque ▶](web/static/news/0.3.3-plaque.jpg)](https://claudiodema93.github.io/lamina/media/plaque.mp4)
 
 - **Three looks, three examples.** Slices side by side (a bonsai), a fan round a centre (the rings a drop leaves on
   water), or crossed slices (a dancer).
@@ -397,7 +397,7 @@ on a 3D printer and fold up by hand.
 - **Printed panels that fold.** Folded panels in PLA or PETG print flat, with a groove at every fold. Fold them by
   hand. The *fold* slider shows it before you print.
 
-  [![The fold slider folding the lamp shade ▶](web/static/news/0.3.3-fold.jpg)](https://marcelfarres.github.io/lamina/media/fold.mp4)
+  [![The fold slider folding the lamp shade ▶](web/static/news/0.3.3-fold.jpg)](https://claudiodema93.github.io/lamina/media/fold.mp4)
 
 - **Windows for lamp shades.** The *window* setting opens every face with a hole. The new *fold_lamp* example is a
   lamp shade that prints on one plate.
