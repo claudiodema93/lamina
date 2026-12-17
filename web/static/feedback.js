@@ -15,7 +15,7 @@
 // model itself only when withModel — and the other two to {summary}, that one thing as JSON and nothing else. The
 // landing page registers nothing, so there the dialog is the description alone.
 (() => {
-const ISSUE = 'https://github.com/marcelfarres/lamina/issues/new';
+const ISSUE = 'https://github.com/claudiodema93/lamina/issues/new';
 const MAIL = 'lamina.3d.app@gmail.com';        // the project's own address: a report never depends on holding an account
 // the promise every warning ends on; `how` is what the reporter still does before it goes
 const SENT = (how = 'it filled in, and you press send') => `Nothing is sent by this page: your mail program or the GitHub form opens with ${how}. An issue on GitHub is public; an email is not.`;

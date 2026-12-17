@@ -2,9 +2,9 @@
 // static/feedback.js). It hosts nothing and posts nowhere: the report is gathered here and handed to the way out the
 // reporter prefers — an email, or the GitHub issue form — both opened prefilled, both sent by them. A machine or a
 // material goes the same two ways and is added to the built-in list by hand: the numbers are read, never run.
-export const ISSUE = 'https://github.com/marcelfarres/lamina/issues/new'
+export const ISSUE = 'https://github.com/claudiodema93/lamina/issues/new'
 export const MAIL = 'lamina.3d.app@gmail.com'   // the project's own address: a report never depends on holding an account
-export const LINKS = { discord: 'https://discord.gg/N66bCQxmt3', reddit: 'https://www.reddit.com/r/Lamina3D', github: 'https://github.com/marcelfarres/lamina' }
+export const LINKS = { discord: 'https://discord.gg/N66bCQxmt3', reddit: 'https://www.reddit.com/r/Lamina3D', github: 'https://github.com/claudiodema93/lamina' }
 
 export type Kind = 'bug' | 'machine' | 'material' | 'made'
 // the issue template each one lands in, with its field ids
