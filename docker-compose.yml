@@ -7,7 +7,7 @@
 # computer, write `127.0.0.1:8000:8000` in place of `8000:8000` below.
 services:
   lamina:
-    image: ghcr.io/marcelfarres/lamina:latest
+    image: ghcr.io/claudiodema93/lamina:latest
     container_name: lamina
     restart: unless-stopped
     mem_limit: 2g                        # a slice is bounded (see WEB_CONCURRENCY); this keeps one bad request from taking the host with it

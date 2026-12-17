@@ -1,4 +1,4 @@
-# Lamina as a service:  docker run -p 8000:8000 -v lamina-jobs:/app/working-files ghcr.io/marcelfarres/lamina
+# Lamina as a service:  docker run -p 8000:8000 -v lamina-jobs:/app/working-files ghcr.io/claudiodema93/lamina
 # Every dependency ships a manylinux wheel, so there is nothing to compile and no apt package to install.
 # The Python the starters ask for (027), and the uv that goes with it: bump both together.
 # the React page, built with Node and copied in: the image itself carries no Node

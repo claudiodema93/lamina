@@ -52,10 +52,10 @@ lamina3d = "lamina.web.app:main"   # uvx lamina3d — what the starters run
 
 [project.urls]
 Homepage = "https://marcelfarres.github.io/lamina/"
-Source = "https://github.com/marcelfarres/lamina"
+Source = "https://github.com/claudiodema93/lamina"
 "Try it in your browser" = "https://marcelfarres.github.io/lamina/app/?ref=pypi"
-Changelog = "https://github.com/marcelfarres/lamina/blob/main/CHANGELOG.md"
-Issues = "https://github.com/marcelfarres/lamina/issues"
+Changelog = "https://github.com/claudiodema93/lamina/blob/main/CHANGELOG.md"
+Issues = "https://github.com/claudiodema93/lamina/issues"
 
 [project.optional-dependencies]
 cad = ["cadquery"]          # STEP / IGES / BREP import:  uv sync --extra cad

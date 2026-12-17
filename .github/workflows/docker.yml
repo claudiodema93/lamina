@@ -1,6 +1,6 @@
 name: docker
 
-# Builds ghcr.io/marcelfarres/lamina on every push to main and every v* tag, so the server only ever pulls an image.
+# Builds ghcr.io/claudiodema93/lamina on every push to main and every v* tag, so the server only ever pulls an image.
 # Pull requests (Dependabot's base-image bumps included) build it without pushing, so a broken image fails before it can merge.
 on:
   push:
