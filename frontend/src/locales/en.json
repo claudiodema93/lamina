@@ -1,4 +1,5 @@
 {
+  "downloadFailed": "Download failed: {{why}}",
   "technique": "Technique",
   "example": "Example",
   "model": "Your model",

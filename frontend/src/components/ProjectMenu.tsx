@@ -21,19 +21,19 @@ export function ProjectMenu({ name, placeholder, rev, onName, onBump, onSave, on
   return (
     <Popover>
       <PopoverTrigger asChild>
-        <Button variant="ghost" size="sm" className="max-w-56 min-w-0 cursor-pointer gap-1.5" aria-label={t('project.menu')} data-tour="project">
-          <FolderKanban aria-hidden /><span className="truncate">{name || placeholder}</span><span className="font-mono text-xs text-muted-foreground">v{rev}</span>
+        <Button variant="outline" size="sm" className="w-full min-w-0 cursor-pointer justify-start gap-1.5" aria-label={t('project.menu')} data-tour="project">
+          <FolderKanban aria-hidden /><span className="truncate">{name || placeholder}</span><span className="ms-auto font-mono text-xs text-muted-foreground">v{rev}</span>
           {unsaved && <span className="size-2 rounded-full bg-amber-500" title={t('library.unsaved')}><span className="sr-only">{t('library.unsaved')}</span></span>}
         </Button>
       </PopoverTrigger>
-      <PopoverContent align="start" className="grid w-80 gap-3">
+      <PopoverContent align="start" className="grid w-(--radix-popover-trigger-width) min-w-80 grid-cols-[minmax(0,1fr)] gap-3">
         <div className="grid gap-1.5">
           <Label htmlFor="project_name">{t('project.name')}</Label>
           <Input id="project_name" value={name} placeholder={placeholder} onChange={e => onName(e.target.value)} />
         </div>
         <div className="grid gap-1.5">
           <span className="text-sm font-medium">{t('project.rev')}</span>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <span className="font-mono text-sm tabular-nums">v{rev}</span>
             <Button variant="outline" size="sm" className="cursor-pointer" onClick={() => onBump(false)}>{t('project.minor')}</Button>
             <Button variant="outline" size="sm" className="cursor-pointer" onClick={() => onBump(true)}>{t('project.major')}</Button>

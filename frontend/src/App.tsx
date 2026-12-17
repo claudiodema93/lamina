@@ -69,6 +69,11 @@ export default function App() {
   // what the slice under way has finished with, before the rest of it: its model, then its parts before nesting
   const [early, setEarly] = useState<{ model?: string; plan?: Plan }>({})
   useEffect(() => { if (!state.busy) setEarly({}) }, [state.busy])
+  useEffect(() => {   // a download web/static/browser.js could not make (no server here): said, nothing saved
+    const failed = (e: Event) => setProblem(t('downloadFailed', { why: (e as CustomEvent<string>).detail }))
+    window.addEventListener('lamina-download-failed', failed)
+    return () => window.removeEventListener('lamina-download-failed', failed)
+  }, [t])
   useEffect(() => { if (stage?.model) setEarly(e => (e.model === stage.model ? e : { ...e, model: stage.model! })) }, [stage?.model])
   useEffect(() => {
     const url = stage?.parts, my = seq.current
@@ -162,7 +167,8 @@ export default function App() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [loaded])
   // the technique in the address, so a reload or a shared link keeps it; a link to an example opens it in this tab too
-  useEffect(() => { if (started.current && modeName) history.replaceState(null, '', '#' + modeName) }, [modeName])
+  // (and when the start dialog opens or closes: dismissed, it opens the bunny on the technique already in hand)
+  useEffect(() => { if (started.current && modeName) history.replaceState(null, '', '#' + modeName) }, [modeName, choosing])
   useEffect(() => {
     const f = () => { if (location.hash.includes('/')) location.reload() }
     addEventListener('hashchange', f); return () => removeEventListener('hashchange', f)
@@ -332,7 +338,10 @@ export default function App() {
     <UnitContext.Provider value={unit}>
     <SidebarProvider style={{ '--sidebar-width': '24rem' } as React.CSSProperties} className="h-svh">
       <SettingsSidebar modes={modes} mode={mode} onMode={pickMode} source={source} plan={plan} onChoose={() => setChoosing(true)}
-        values={values} set={setOne} />
+        values={values} set={setOne} project={
+          <ProjectMenu name={project.name} placeholder={modelName || t('project.untitled')} rev={project.rev} canSave={!!source && !!mode}
+            onName={name => setProject(p => ({ ...p, name }))} onBump={major => setProject(p => ({ ...p, rev: nextFree([], p.rev, major) }))}
+            onSave={saveProject} onOpen={openProject} onKeep={keep} onLibrary={() => setLibrary(true)} unsaved={unsaved} />} />
       <ModelDialog open={choosing} examples={examples} presets={presets} modes={modes} source={source}
         onExample={pickExample} onFile={f => { if (/\.json$/i.test(f.name)) openProject(f); else { setSource({ file: f }); setLamp(l => ({ ...l, light: false })) } }}
         onOpenChange={setChoosing} onDismiss={() => { if (!source) pickExample('bunny') }} />
@@ -355,9 +364,6 @@ export default function App() {
               <TooltipContent>{t(k)} <kbd className="ml-1 opacity-70">{keys}</kbd></TooltipContent>
             </Tooltip>
           ))}
-          <ProjectMenu name={project.name} placeholder={modelName || t('project.untitled')} rev={project.rev} canSave={!!source && !!mode}
-            onName={name => setProject(p => ({ ...p, name }))} onBump={major => setProject(p => ({ ...p, rev: nextFree([], p.rev, major) }))}
-            onSave={saveProject} onOpen={openProject} onKeep={keep} onLibrary={() => setLibrary(true)} unsaved={unsaved} />
           <div className="min-w-0 flex-1">
             <SliceStatus busy={state.busy} stage={stage} done={state.error || !plan ? '' : t('ready', {
               parts: t('nParts', { count: plan.counts.parts }), sheets: t('nSheets', { count: plan.sheets }), took: result!.took })} />

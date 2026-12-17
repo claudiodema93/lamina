@@ -1,5 +1,5 @@
 import { ChevronDown, Search } from 'lucide-react'
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { Mode, Param } from '@/api/client'
 import { ModelPanel } from '@/components/ModelPanel'
@@ -41,13 +41,14 @@ export const changed = (p: Param, values: Values) => p.name in values && JSON.st
 type Props = {
   modes: Mode[]; mode?: Mode; onMode: (name: string) => void
   source: Source | null; plan?: Plan; onChoose: () => void
+  project: ReactNode   // the project menu, above the groups
   values: Values; set: (name: string, v: unknown) => void
 }
 
 // what each kind has no use for (the original page's NOT_FOR, from the working-files inventory of 2026-11-23)
 const NOT_FOR: Record<string, string[]> = { printer: ['scale_check', 'grain', 'one_sheet', 'compensate', 'kerf', 'relief', 'tool_d', 'perforate'], laser: ['relief', 'tool_d'], mix: ['relief', 'tool_d'] }
 
-export function SettingsSidebar({ modes, mode, onMode, source, plan, onChoose, values, set }: Props) {
+export function SettingsSidebar({ modes, mode, onMode, source, plan, onChoose, values, set, project }: Props) {
   const { t } = useTranslation()
   const [all, setAll] = useState(false)
   const [find, setFind] = useState('')
@@ -128,6 +129,7 @@ export function SettingsSidebar({ modes, mode, onMode, source, plan, onChoose, v
             <SidebarInput value={find} onChange={e => setFind(e.target.value)} placeholder={t('findSetting')} aria-label={t('findSetting')} className="pl-8" />
           </div>
         </div>
+        <div className="px-3 pt-2 pb-1">{project}</div>
         {!groups.length && <p className="p-4 text-sm text-muted-foreground">{t('noSetting')}</p>}
         {groups.map(([g, list]) => {
           const n = inGroup(g).filter(p => changed(p, values)).length, isOpen = words.length > 0 || !!open[g]
