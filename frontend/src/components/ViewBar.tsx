@@ -1,4 +1,7 @@
-import { Expand, FoldVertical, Lightbulb, ListOrdered, RotateCcw, SlidersHorizontal, SquareSplitVertical } from 'lucide-react'
+import { Expand, FoldVertical, Lightbulb, ListOrdered, Palette, RotateCcw, SlidersHorizontal, SquareSplitVertical } from 'lucide-react'
+import { Label } from '@/components/ui/label'
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
+import { Switch } from '@/components/ui/switch'
 import { Toggle } from '@/components/ui/toggle'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
@@ -55,6 +58,33 @@ export function ViewBar({ plan, look, setLook, lit, onLit, onLighting }: { plan:
           <span className="w-9 text-right font-mono text-xs tabular-nums text-muted-foreground">{Math.round(look.fold * 100)}%</span>
         </div>
       )}
+      <Popover>
+        <PopoverTrigger asChild>
+          <Button variant="outline" size="sm" className="h-7 cursor-pointer gap-1.5 px-2 text-xs"><Palette aria-hidden />{t('look.view')}</Button>
+        </PopoverTrigger>
+        <PopoverContent side="top" collisionPadding={12} className="grid w-72 gap-3">
+          {([['one', 'look.one', 'look.oneHelp'], ['ortho', 'look.ortho', 'look.orthoHelp']] as const).map(([k, name, help]) => (
+            <div key={k} className="grid gap-1">
+              <div className="flex items-center justify-between gap-3">
+                <Label htmlFor={`look_${k}`}>{t(name)}</Label>
+                <Switch id={`look_${k}`} checked={look[k]} onCheckedChange={v => setLook({ ...look, [k]: v })} />
+              </div>
+              <p className="text-xs text-muted-foreground">{t(help)}</p>
+            </div>
+          ))}
+          {folds && (
+            <div className="grid gap-1.5">
+              <div className="flex items-center justify-between gap-3">
+                <span className="text-sm font-medium">{t('look.panels')}</span>
+                <span className="font-mono text-xs tabular-nums text-muted-foreground">{Math.round(look.panels * 100)}%</span>
+              </div>
+              <Slider min={10} max={100} step={5} value={[Math.round(look.panels * 100)]} aria-label={t('look.panels')}
+                onValueChange={([v]) => setLook({ ...look, panels: v / 100 })} />
+              <p className="text-xs text-muted-foreground">{t('look.panelsHelp')}</p>
+            </div>
+          )}
+        </PopoverContent>
+      </Popover>
       <div className="flex items-center gap-1">
         <Tooltip>
           <TooltipTrigger asChild>
@@ -73,7 +103,7 @@ export function ViewBar({ plan, look, setLook, lit, onLit, onLighting }: { plan:
       </div>
       <Tooltip>
         <TooltipTrigger asChild>
-          <Button variant="ghost" size="icon" className="size-7 cursor-pointer" aria-label={t('look.reset')} disabled={JSON.stringify(look) === JSON.stringify(LOOK)} onClick={() => setLook(LOOK)}>
+          <Button variant="ghost" size="icon" className="size-7 cursor-pointer" aria-label={t('look.reset')} disabled={JSON.stringify(look) === JSON.stringify({ ...LOOK, ortho: look.ortho, one: look.one })} onClick={() => setLook({ ...LOOK, ortho: look.ortho, one: look.one })}>
             <RotateCcw aria-hidden />
           </Button>
         </TooltipTrigger>

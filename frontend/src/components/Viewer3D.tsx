@@ -18,8 +18,11 @@ export { EDGE }
 // How the parts are looked at, never what is cut: pulled apart from the middle (explode, 1 = in place), cut open by a
 // plane square to an axis (section, 0 = off, 100 = all of it gone), and only the first `steps` parts of the build
 // order (null = all of them); folded panels from flat (fold 0) to folded (1). The original page's view bar (js/scene.js applyExplode, applySection).
-export type Look = { explode: number; section: { axis: 0 | 1 | 2; pct: number }; steps: number | null; fold: number }
-export const LOOK: Look = { explode: 1, section: { axis: 2, pct: 0 }, steps: null, fold: 1 }
+// one: every part in one plain colour, no stripes; panels: how opaque folded panels are, to see the connectors inside;
+// ortho: no perspective, a part the same size near or far (remembered in this browser, as the original page did)
+export type Look = { explode: number; section: { axis: 0 | 1 | 2; pct: number }; steps: number | null; fold: number; one: boolean; panels: number; ortho: boolean }
+export const LOOK: Look = { explode: 1, section: { axis: 2, pct: 0 }, steps: null, fold: 1, one: false, panels: 1, ortho: false }
+const ONE = 0xc8c8c2   // the one colour: a light neutral
 const SECTION = new THREE.Plane()   // one plane for every part's material: moved, never made again
 
 // a family's colour (the old page's, js/catalog.js); the families in STRIPED are striped too, so two families differ
@@ -152,10 +155,11 @@ function Parts({ plan, lit, handlers, moved, look, shadows }: { plan: Plan; lit:
         <mesh key={p.key} geometry={geometryOf(p)} userData={{ slice: p.slice }} position={at(p)} castShadow={shadows && p.i >= 0} receiveShadow={shadows && p.i >= 0}
           visible={look.steps === null || p.i < look.steps}
           matrixAutoUpdate={!(shift && p.slice === moved?.label)} matrix={shift && p.slice === moved?.label ? shift : undefined}>
-          <meshStandardMaterial color={p.bad ? BAD : COLORS[p.group] ?? 0xaaaaaa} roughness={0.7} metalness={0.05}
+          <meshStandardMaterial color={p.bad ? BAD : look.one && p.group !== 'B' ? ONE : COLORS[p.group] ?? 0xaaaaaa} roughness={0.7} metalness={0.05}
+            transparent={p.group === 'F' && look.panels < 1} opacity={p.group === 'F' ? look.panels : 1} depthWrite={!(p.group === 'F' && look.panels < 1)}
             clippingPlanes={cut && p.i >= 0 ? [SECTION] : null} side={cut ? THREE.DoubleSide : THREE.FrontSide}
             emissive={p.slice === lit ? 0x664400 : 0x000000}
-            map={p.bad ? null : p.group === 'Z' ? ACROSS : STRIPED.includes(p.group) ? STRIPES : null}
+            map={p.bad || look.one ? null : p.group === 'Z' ? ACROSS : STRIPED.includes(p.group) ? STRIPES : null}
             polygonOffset={p.bad} polygonOffsetFactor={1} polygonOffsetUnits={1} />
           {/* a part with errors is red and netted: red alone is lost on a colour-blind eye */}
           {p.bad && <mesh geometry={geometryOf(p)} raycast={() => null}><meshBasicMaterial color={0x111111} wireframe /></mesh>}
@@ -341,7 +345,9 @@ function Scene({ plan, tool, edits, look, lamp }: { plan: Plan; tool: Tool; edit
   const [painting, setPainting] = useState<Pt[][] | null>(null)   // the seams a stroke has put so far: one re-slice for the whole stroke
   const stroke = useRef<Pt[][] | null>(null)                     // the same, for the pointer's handlers
   const from = useRef<[number, number] | null>(null)             // where a drag began
-  const mmPerPx = (dist: number) => (2 * dist * Math.tan(((camera as THREE.PerspectiveCamera).fov * Math.PI) / 360)) / size.height
+  const mmPerPx = (dist: number) => camera instanceof THREE.OrthographicCamera
+    ? (camera.top - camera.bottom) / camera.zoom / size.height
+    : (2 * dist * Math.tan(((camera as THREE.PerspectiveCamera).fov * Math.PI) / 360)) / size.height
   const lines = useMemo(() => {
     const out = lift(plan)
     return new Map((plan.edges3d ?? []).map(e => {
@@ -453,8 +459,9 @@ export const Viewer3D = memo(function Viewer3D({ plan, model, showModel, tool, e
     ? { LEFT: THREE.MOUSE.ROTATE, MIDDLE: THREE.MOUSE.DOLLY, RIGHT: THREE.MOUSE.PAN }
     : { LEFT: -1 as THREE.MOUSE, MIDDLE: THREE.MOUSE.PAN, RIGHT: THREE.MOUSE.ROTATE }
   return (
-    <Canvas frameloop="demand" resize={{ debounce: { scroll: 50, resize: 220 } }} dpr={[1, 2]} gl={{ antialias: true, localClippingEnabled: true }} aria-label={t('view3d')} role="img"
-      camera={{ up: [0, 0, 1], position: [300, -400, 250], fov: 40, near: 1, far: 100000 }}
+    // another camera is another canvas: the view is framed again
+    <Canvas key={look?.ortho ? 'ortho' : 'persp'} orthographic={!!look?.ortho} frameloop="demand" resize={{ debounce: { scroll: 50, resize: 220 } }} dpr={[1, 2]} gl={{ antialias: true, localClippingEnabled: true }} aria-label={t('view3d')} role="img"
+      camera={look?.ortho ? { up: [0, 0, 1], position: [3000, -4000, 2500], near: 1, far: 100000 } : { up: [0, 0, 1], position: [300, -400, 250], fov: 40, near: 1, far: 100000 }}
       onCreated={st => setDraw(() => { const { gl, scene, camera } = st.get(); gl.render(scene, camera); return gl.domElement })}
       onPointerMissed={e => { if (live === 'select' && e.button === 0) edits.onSelect(null) }}>
       <color attach="background" args={[bg]} />

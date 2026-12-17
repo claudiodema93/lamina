@@ -42,7 +42,9 @@ function Editor({ plan, model, showModel, mode, params, values, set, messages, s
   const slice = plan?.slices.find(s => s.label === selected)
 
   // a new plan numbers its faces again; a part that is gone is not selected; a tool without its data puts itself away
-  const [look, setLook] = useState<Look>(LOOK)   // how the parts are looked at (ViewBar)
+  // how the parts are looked at (ViewBar); orthographic and one colour stay between visits, under the original page's keys
+  const [look, setLook] = useState<Look>(() => ({ ...LOOK, ortho: stored('slicer_ortho'), one: stored('slicer_onecolour') }))
+  useEffect(() => { localStorage.setItem('slicer_ortho', JSON.stringify(look.ortho)); localStorage.setItem('slicer_onecolour', JSON.stringify(look.one)) }, [look.ortho, look.one])
   const [moved, setMoved] = useState<Edits['moved']>(null)   // a part being slid, until the plan cut with it arrives
   useEffect(() => { setFaces(new Set()); setMoved(null) }, [plan])
   useEffect(() => { if (plan && !plan.partial && selected && !plan.slices.some(s => s.label === selected)) setSelected(null) }, [plan, selected])
@@ -324,3 +326,5 @@ function FacePanel({ plan, values, set, faces, setFaces, onDone }: {
 
 // the page re-renders as a slice progresses and as dialogs open: the 3D view only when what it shows changes
 export default memo(Editor)
+
+const stored = (key: string) => { try { return JSON.parse(localStorage.getItem(key) ?? 'false') === true } catch { return false } }

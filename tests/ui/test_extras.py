@@ -82,3 +82,15 @@ def test_whats_new_shows_once_for_a_version_not_seen(open_page):
     pg.reload()
     sliced(pg)                       # the last session comes back, without a dialog
     assert news.count() == 0, "seen once, not again"
+
+
+def test_the_view_options_stay_between_visits(bunny):
+    bunny.get_by_role("button", name="View", exact=True).click()
+    bunny.get_by_role("switch", name="One colour").click()
+    bunny.get_by_role("switch", name="Orthographic").click()
+    bunny.keyboard.press("Escape")
+    bunny.reload()
+    sliced(bunny)
+    bunny.get_by_role("button", name="View", exact=True).click()
+    assert bunny.get_by_role("switch", name="One colour").get_attribute("aria-checked") == "true"
+    assert bunny.get_by_role("switch", name="Orthographic").get_attribute("aria-checked") == "true"

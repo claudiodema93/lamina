@@ -209,7 +209,14 @@
     "stepsHelp": "The parts one at a time, in the order they are put together.",
     "reset": "Back",
     "fold": "Fold",
-    "foldHelp": "From the flat sheet (0 %) to the panel folded up (100 %), each face turning about its fold line. The view only."
+    "foldHelp": "From the flat sheet (0 %) to the panel folded up (100 %), each face turning about its fold line. The view only.",
+    "view": "View",
+    "one": "One colour",
+    "oneHelp": "Every part in one plain colour: no colour per family and no stripes.",
+    "ortho": "Orthographic",
+    "orthoHelp": "No perspective: parallel edges stay parallel and a part is the same size near or far.",
+    "panels": "Panels",
+    "panelsHelp": "How opaque the folded panels are, to see the connectors inside."
   },
   "sheetSeams": "Seams",
   "sheetSeamsHelp": "Click an edge of a panel to make it a seam, or click one of yours to give it back",
