@@ -490,9 +490,8 @@ its folds cannot close in an 8 mm sheet but not in a 1.5 mm one.
 
 In tests/test_seams.py: a chosen seam is never a fold and the net still folds back; a chosen seam across a flat face
 stays a seam; the plan marks every fold once and every seam twice on the sheets, a fold on its score line and a seam
-on the cut outline, with the net mirrored and not; a seam on no edge is reported and left out. The previous page's
-browser test (a seam chosen on the model, another on a sheet, one given back, both views marking the same edges) is
-still to be written for the new page.
+on the cut outline, with the net mirrored and not; a seam on no edge is reported and left out. In tests/ui/test_fixes.py:
+a seam is chosen on a sheet, marked on both panels it joins, and given back.
 
 Run: `uv run python tests/test_unfold.py`.
 
