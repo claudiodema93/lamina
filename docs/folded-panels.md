@@ -430,7 +430,7 @@ Limit: where the surface folds over itself within half an edge length and both l
 curls of a carved mane), a face under a removed one can be at the same place and go with it. On the lion head
 at face size 25 mm, one selection of 617 faces removed 618.
 
-On the page (`web/static/js/faces.js`) the `select faces` tool of the 3D view makes the list. The plan gives the
+On the page (`frontend/src/components/Editor.tsx`) the `select faces` tool of the 3D view makes the list. The plan gives the
 faces that are left (`faces3d`: the corners, the faces, and the two faces across each edge, numbered as `edges3d`).
 A click or a drag selects faces. `grow` adds the faces across an edge of the selection, `connected` goes on until
 nothing is added; both stop at a seam the user chose, and so at a removed face and at the rim, where there is no
@@ -490,8 +490,9 @@ its folds cannot close in an 8 mm sheet but not in a 1.5 mm one.
 
 In tests/test_seams.py: a chosen seam is never a fold and the net still folds back; a chosen seam across a flat face
 stays a seam; the plan marks every fold once and every seam twice on the sheets, a fold on its score line and a seam
-on the cut outline, with the net mirrored and not; a seam on no edge is reported and left out. In tests/ui/test_edit3d.py:
-a seam is chosen on the model, another on a sheet, one is given back, and both views mark the same edges.
+on the cut outline, with the net mirrored and not; a seam on no edge is reported and left out. The previous page's
+browser test (a seam chosen on the model, another on a sheet, one given back, both views marking the same edges) is
+still to be written for the new page.
 
 Run: `uv run python tests/test_unfold.py`.
 

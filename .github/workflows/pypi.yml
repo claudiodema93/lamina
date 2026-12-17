@@ -34,7 +34,7 @@ jobs:
             done
             echo "::error title=Not released::no green $1 run on this code — push the release branch and run /lamina-predeploy first"; return 1
           }
-          green test.yml push && green media.yml workflow_dispatch
+          green test.yml push
       - uses: astral-sh/setup-uv@v7
       - name: the tag is the version in pyproject.toml
         run: grep -q "^version = \"${GITHUB_REF_NAME#v}\"" pyproject.toml
@@ -64,7 +64,7 @@ jobs:
           for i in $(seq 60); do curl -sf localhost:8000/api/modes >/dev/null && break; sleep 1; done
           curl -sf localhost:8000/changelog.md | grep -q "^## ${GITHUB_REF_NAME#v}$"
           curl -sf localhost:8000/ | grep -q "<title>"
-          curl -sf localhost:8000/next.html | grep -q "<title>"
+          curl -sf localhost:8000/ | grep -q "<title>"
           curl -sf -F client=ci_smoke_0123456789 -F mode=stacked -F example=egg localhost:8000/api/slice | grep -q '"parts"'
           test -d working-files/jobs/ci_smoke_0123456789
       - run: uv publish

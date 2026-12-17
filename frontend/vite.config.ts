@@ -5,7 +5,7 @@ import { defineConfig } from 'vite'
 
 // The page asks `api/…` and `static/…` relative to where it is served: FastAPI in development (`uv run lamina`, port
 // 8000), or the Pyodide worker of static/browser.js where there is no server. Built, it is lamina/web/app/: its index.html is
-// served as next.html beside the classic page's, its files under assets/, so every relative path resolves the same.
+// served at /, its files under assets/, beside api/, jobs/ and static/, so every relative path resolves the same.
 const server = 'http://127.0.0.1:8000'
 
 export default defineConfig({

@@ -564,7 +564,7 @@ export interface components {
         };
         /**
          * Param
-         * @description One setting of a technique: the form draws a field from it (web/static/js/form.js).
+         * @description One setting of a technique: the form draws a field from it (frontend/src/components/ParamField.tsx).
          */
         Param: {
             /** Name */

@@ -181,8 +181,8 @@ What makes more models buildable comes first; polish and speed after.
      0.8 target exists for: a 200 mm sphere layer came out at 1.12 (the test wants 1.0 or better, it was 2.2 before
      0.2.2), and the horse's ear fix gave 1.26 for a promised 1.0. The way through is probably a rule for when a
      dowel someone placed may move the automatic ones near it, at every layer it passes, and not a threshold.
-     `tests/test_modify.py::test_a_bunched_piece_is_offered_the_dowel_that_holds_it` and
-     `tests/ui/test_edit3d.py::test_the_dowel_the_spread_check_offers_lands_where_it_says` are the cases to keep passing,
+     `tests/test_modify.py::test_a_bunched_piece_is_offered_the_dowel_that_holds_it` is the case to keep passing (the
+     previous page's browser test of the dowel the spread check offers is to be written again for the new page),
      plus a hole count for the hoof.
    - **Tab connectors are not measured.** `connect=tab` uses the same placement, but the spread check only looks at
      dowels; pegs and spacers bunched in the middle of a big layer are not said.

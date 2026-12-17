@@ -7,18 +7,18 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 site = ROOT / "_site"; shutil.rmtree(site, ignore_errors=True)
 shutil.copytree(ROOT / "docs", site)
 app = site / "app"
+# the page (frontend/, `npm run build`), laid out as the server serves it: app/index.html, its files in app/assets/, and
+# app/static/… (the Python-in-the-browser shim, its worker, the examples' pictures, the news pictures)
+built = ROOT / "lamina" / "web" / "app"
+if not (built / "index.html").is_file():
+    raise SystemExit("frontend/ is not built: run `npm ci && npm run build` there first")
+shutil.copytree(built, app)
 shutil.copytree(ROOT / "web" / "static", app / "static")
-shutil.move(app / "static" / "index.html", app / "index.html")        # app/index.html + app/static/… = the server's layout
-# Bing Webmaster Tools ownership of /lamina/app/, added here rather than in web/static so self-hosted copies carry no
+# Bing Webmaster Tools ownership of /lamina/app/, added here rather than in the page so self-hosted copies carry no
 # one's verification tag (the landing page has its own, beside Google's, in docs/index.html)
 (app / "index.html").write_text((app / "index.html").read_text(encoding="utf-8").replace(
     "</head>", '<meta name="msvalidate.01" content="F8EC4D714F52ECD10BD892D51E98CFD2"></head>', 1), encoding="utf-8")
 shutil.copy(ROOT / "CHANGELOG.md", app / "changelog.md")              # what's new, beside the page that fetches it
-# the new React page (frontend/, `npm run build`), as the server has it: next.html beside index.html, its files in assets/
-built = ROOT / "lamina" / "web" / "app"
-if (built / "index.html").is_file():
-    shutil.copy(built / "index.html", app / "next.html")
-    shutil.copytree(built / "assets", app / "assets")
 from sitemap import sitemap                                           # deploy/sitemap.py, beside this script
 (site / "sitemap.xml").write_text(sitemap(), encoding="utf-8")
 py = app / "static" / "py"; py.mkdir()
@@ -50,7 +50,7 @@ reqs = wheels("trimesh", "python-multipart", "rectpack")
 (py / "export-requirements.txt").write_text("\n".join(wheels("ezdxf", "reportlab")) + "\n")
 
 # Counting visits to the published landing page only — never in the app people self-host, and never in the app at
-# all unless its reader opts in (web/static/index.html asks first and defaults to off).
+# all unless its reader opts in.
 #
 # GoatCounter sets no cookies, keeps no IP address and builds no cross-site profile, so under GDPR/ePrivacy it
 # needs no consent banner: there is nothing stored on the reader's device to ask permission for. That matters here
@@ -64,10 +64,6 @@ if count := os.environ.get("COUNT_URL"):
     tag = f'<script data-goatcounter="{count}" async src="//gc.zgo.at/count.js"></script>'
     (site / "index.html").write_text(
         (site / "index.html").read_text(encoding="utf-8").replace("</head>", tag + "</head>", 1), encoding="utf-8")
-    # The app gets the endpoint but not the script: it loads the script itself, beside a box that switches usage off.
-    (app / "index.html").write_text(
-        (app / "index.html").read_text(encoding="utf-8")
-        .replace("</head>", f'<meta name="count-url" content="{count}"></head>', 1), encoding="utf-8")
 
 # The "report a problem" dialog is one file, shared by the landing page and the app. It posts nowhere — it opens a
 # prefilled email or the GitHub issue form — so there is nothing to configure and it behaves the same here as in a

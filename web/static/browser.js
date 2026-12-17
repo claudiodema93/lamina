@@ -81,6 +81,6 @@
       if (!r.ok) throw new Error(String((await r.json().catch(() => ({}))).detail || r.status).trim().split('\n')[0]);   // the error comes first (bug 082)
       const name = /filename="([^"]+)"/.exec(r.headers.get('content-disposition') || '')?.[1] || a.getAttribute('download') || a.href.split('/').pop().split('?')[0];
       Object.assign(document.createElement('a'), {href: URL.createObjectURL(await r.blob()), download: name}).click();
-    }).catch(err => window.dispatchEvent(new CustomEvent('lamina-download-failed', {detail: err.message})));   // said on the page (js/slice.js), nothing saved
+    }).catch(err => window.dispatchEvent(new CustomEvent('lamina-download-failed', {detail: err.message})));   // said on the page (frontend/src/App.tsx), nothing saved
   });
 })();

@@ -55,7 +55,7 @@ ROOT = HERE.parent.parent  # the repo, the Docker image's /app, the browser buil
 
 
 def bundled(name):
-    """examples/, CHANGELOG.md and the page (web/static) sit at the repo's root; the installed package (uvx lamina3d)
+    """examples/, CHANGELOG.md and the page's static files (web/static) sit at the repo's root; the installed package (uvx lamina3d)
     carries them inside lamina/web/, beside this file."""
     return HERE / pathlib.Path(name).name if (HERE / pathlib.Path(name).name).exists() else ROOT / name
 
@@ -259,15 +259,12 @@ if (APP / "assets").is_dir():
 
 
 @app.get("/", include_in_schema=False)
+@app.get("/index.html", include_in_schema=False)
 def index():
-    return FileResponse(STATIC / "index.html")
-
-
-@app.get("/next.html", include_in_schema=False)
-def next_page():
-    """The new page, beside the classic one so that api/, jobs/ and static/ resolve from it the same."""
+    """The page (frontend/, built into lamina/web/app): its files under assets/, and api/, jobs/ and static/ beside it,
+    as the published build lays them out. A checkout has no page until it is built; the installed package has it."""
     if not (APP / "index.html").is_file():
-        return JSONResponse({"detail": "The new page is not built: run `npm ci && npm run build` in frontend/."}, 404)
+        return JSONResponse({"detail": "The page is not built: run `npm ci && npm run build` in frontend/."}, 404)
     return FileResponse(APP / "index.html")
 
 
@@ -286,7 +283,7 @@ def modes():
 # The project file's layout version. The page writes it when it saves, this server writes it into every export zip, and
 # the page reads it back to tell an old project from a current one (before 4 a `size` ran along the view's axes, from
 # 4 on along the model's): one number, here, so no writer can claim a layout it does not write. Bump it when the layout
-# changes, and give the page's openProjectText (web/static/js/project.js) the migration for the version below.
+# changes, and give the page's valuesOf (frontend/src/lib/project.ts) the migration for the version below.
 PROJECT_VERSION = 4
 
 
@@ -303,7 +300,7 @@ def project():
 
 
 # ---------------------------------------------------------------- the library kept by this server (LAMINA_LIBRARY)
-# What the page's serverStore (web/static/js/store.js) calls: the same list, read, write, remove and conditional remove
+# What the page's serverStore (frontend/src/lib/library/store.ts) calls: the same list, read, write, remove and conditional remove
 # the browser's own store answers. The folder is flat, one <name>_v<rev>.lamina.json per revision, as a linked folder.
 # What library.js's legal() leaves in a file name; lib_path checks the ending every project file has and where it leads.
 # One class and no ending in the pattern: nothing to backtrack over, however long the name

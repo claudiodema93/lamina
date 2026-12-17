@@ -22,7 +22,7 @@ class ApiError(Model):
 
 
 class Param(Model):
-    """One setting of a technique: the form draws a field from it (web/static/js/form.js)."""
+    """One setting of a technique: the form draws a field from it (frontend/src/components/ParamField.tsx)."""
     name: str
     type: str                     # number | int | bool | choice | text | vec2 | vec3 | points | … (lamina/core/modes)
     default: Any

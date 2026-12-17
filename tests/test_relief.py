@@ -10,7 +10,7 @@ from shapely.geometry import MultiPolygon, Polygon
 from lamina.core.plan import _closer_than, build
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-BIT = 3.175                                                    # the router presets' bit (web/static/js/catalog.js)
+BIT = 3.175                                                    # the router presets' bit (frontend/src/lib/catalog.ts)
 ROUTER = {"slot_offset": 0.2, "kerf": BIT, "tool_d": BIT, "autofix": "off"}
 
 

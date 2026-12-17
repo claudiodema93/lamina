@@ -77,11 +77,12 @@ def test_the_parts_are_announced_before_the_sheets_are_nested(api, monkeypatch):
 def test_the_page_gets_what_it_reads_of_each_part(api):
     """The answer leaves out what only the cut files read (page_plan): every part field the page's script reads is in it,
     none it left out is read, and the plan the downloads are made from keeps them all."""
-    static = webapp.STATIC
-    js = "".join(f.read_text(encoding="utf-8") for f in [*static.glob("js/*.js"), *static.glob("*.js")])
+    src = webapp.ROOT / "frontend" / "src"
+    js = "".join(f.read_text(encoding="utf-8") for f in [*src.rglob("*.ts"), *src.rglob("*.tsx")]
+                 if f.name != "schema.d.ts" and ".test." not in f.name).replace("...", " ")   # a spread is no field
     read = set(re.findall(r"\bpc\??\.(\w+)", js))
-    anywhere = {n for owner, n in re.findall(r"(\w*)\??\.(\w+)", js) if owner != "state"} | set(re.findall(r"\[['\"](\w+)['\"]\]", js))
-    assert read and not anywhere & webapp.NOT_FOR_PAGE, anywhere & webapp.NOT_FOR_PAGE   # state.lines: the dowel lines the form holds
+    anywhere = {n for owner, n in re.findall(r"(\w*)\??\.(\w+)", js) if owner != "pointsHelp"} | set(re.findall(r"\[['\"](\w+)['\"]\]", js))
+    assert read and not anywhere & webapp.NOT_FOR_PAGE, anywhere & webapp.NOT_FOR_PAGE   # pointsHelp.lines: a text's key
     r = api.post("/api/slice", data={"client": MINE, **CUBE}).json()
     got = {k for s in r["plan"]["slices"] for pc in s["pieces"] for k in pc}
     assert not got & (webapp.NOT_FOR_PAGE | {"kerfed"}), got                   # no kerf: the outline is the part's facet

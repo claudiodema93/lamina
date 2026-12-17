@@ -157,8 +157,12 @@ open a new terminal, or start it with `uv tool run lamina3d`.
 git clone https://github.com/marcelfarres/lamina.git
 cd lamina
 uv sync                                          # add --extra cad for STEP / BREP import
+(cd frontend && npm ci && npm run build)         # the page (needs Node 24), into lamina/web/app
 uv run uvicorn lamina.web.app:app --reload --port 8000  # then open http://localhost:8000
 ```
+
+While working on the page, `npm run dev` in frontend/ serves it at <http://localhost:5173> with live reload, asking
+the server above for everything else.
 
 ### Or run it as a server
 
@@ -225,8 +229,8 @@ Firefox and Safari too, and each project is a file that you can copy. Docker run
    computer, write `127.0.0.1:8000:8000` in place of `8000:8000` in `docker-compose.yml`, then run
    `docker compose up -d` again.
 
-7. Open <http://localhost:8000>. Press **library** in the top bar: the line at the top of the library reads
-   "📁 kept in the folder library on the server".
+7. Open <http://localhost:8000>. Open the project menu at the top of the sidebar and press **Library…**: the line at
+   the top of the library reads "Kept in the folder library on the server".
 
 **Your projects** are in the folder `lamina-projects`, in the `lamina` folder. Each revision is one file,
 `<name>_v<rev>.lamina.json`. A project file that you copy into this folder shows in the library.
@@ -632,9 +636,9 @@ sheets are always the same plan.
 
 ### Your projects
 
-A project is a model with its technique, every setting, a name and a revision. **save** in the top bar puts the
-project you are working on into the library; until then "● unsaved changes" shows beside the button. **library**
-opens a page with a card for each project, newest first: a picture of the model, the name, the revision and the
+A project is a model with its technique, every setting, a name and a revision. Its menu sits at the top of the
+sidebar: **Save to library** (Ctrl S) puts the project you are working on into the library; until then an amber dot
+shows on the menu. **Library…** opens a window with a card for each project, newest first: a picture of the model, the name, the revision and the
 date. Click a card to open the newest revision. The **N revisions ▾** button on a card lists every revision, each
 with **open**, **export** and **✕ delete**, and under them **export all N** and **✕ delete project** for the whole
 project. A find box filters the cards by name. Opening a project or an example while there are unsaved changes asks
@@ -686,7 +690,7 @@ and in the browser version.
 flowchart LR
     subgraph IN["1 – 4 · slice and check"]
         direction TB
-        APP["web/static/index.html: the form and the live three.js view<br/>→ lamina/web/app.py (FastAPI), or the CLI: python -m lamina.core.plan<br/>→ lamina/core/plan.py · build()"]
+        APP["frontend/: the page (React) and its live 3D view<br/>→ lamina/web/app.py (FastAPI), or the CLI: python -m lamina.core.plan<br/>→ lamina/core/plan.py · build()"]
         S1["1 · Load the model<br/>lamina/core/mesh.py: load, size, mend, keep for the next slice<br/>lamina/core/remesh.py: modify form"]
         S2["2 · Place slices and slots<br/>lamina/core/modes/*.py: one file per technique<br/>→ Slice objects: a frame + cuts (+ facets)"]
         S3["3 · Section<br/>lamina/core/geometry.py: mesh section → shapely polygons<br/>cuts taken out, slivers left out"]
@@ -753,14 +757,15 @@ a few degrees off square (the Model tab offers **square it up**). Every message 
 ## Tests
 
 The `test` workflow runs the suite on every push and pull request: on Linux with Python 3.11, 3.12 and 3.14, on
-Windows, and the browser tests in 4 parts, all at the same time. `docker` and `pages` publish from `main` only,
+Windows, and the browser tests, all at the same time. `docker` and `pages` publish from `main` only,
 and `pages` deploys nothing until the built site has sliced with every technique in a real browser.
 
 Two of them drive a real browser, because that is where the bugs people report actually live:
-[tests/ui](tests/ui) runs the app against a real server and does what a person does — fills every
-box of every technique and checks each value reached the plan, walks the undo history end to end and back, uploads
-a broken model, saves and reopens a project, downloads the cut files — and fails on any uncaught JavaScript error
-or a status line that never settles. [tests/test_e2e_site.py](tests/test_e2e_site.py) does the same for the
+[tests/ui](tests/ui) runs the page against a real server and does what a person does — picks an example,
+switches technique, downloads the cut files, saves and reopens a project, keeps revisions in the library, reloads
+into the last session, opens the assembly guide, lights the model, reports a problem, walks the tour — and fails on
+any uncaught JavaScript error or a status line that never settles. The page's own logic has unit tests in
+frontend/ (`npm test`). [tests/test_e2e_site.py](tests/test_e2e_site.py) does the same for the
 published browser build. Both need `LAMINA_UI=1` / `LAMINA_E2E=1` and Playwright's Chromium, so they stay out of
 the quick run.
 Playwright is a development dependency and `uv.lock` fixes its version, so the Chromium the suites run in changes
@@ -776,28 +781,28 @@ uv run pytest tests -n auto             # pipeline, nesting, checks, export, the
 uv run --with pytest-cov pytest --cov=lamina --cov-report=term-missing   # coverage: 88 % of lamina/
 uv run python tests/browser_env.py working-files/jobs   # the whole matrix without the compiled extras Pyodide lacks
 uv run playwright install chromium
-LAMINA_UI=1 uv run pytest tests/ui   # the app itself, driven like a person: every parameter, undo, no number cut off (20 min)
-LAMINA_UI=1 LAMINA_UI_PART=1/4 uv run pytest tests/ui   # part 1 of the 4 the test workflow runs (then 2/4, 3/4, 4/4)
+(cd frontend && npm ci && npm run build)   # the page, into lamina/web/app: the server and the site serve it from there
+(cd frontend && npm test)               # the page's own logic
+LAMINA_UI=1 uv run pytest tests/ui   # the page itself, driven like a person (a few minutes)
 python deploy/build_site.py
 LAMINA_E2E=1 uv run pytest tests/test_e2e_site.py   # the built site, end to end, in Chromium
 uv run python tests/test_unfold.py      # folded-panel correctness: refold, area, seams, joints (a few minutes)
 uv run python tests/run_matrix.py       # regression matrix of model × mode × feature → working-files/matrix/contact.png
 uv run python -m lamina.core.testmodels examples/   # regenerate the synthetic example shapes
-uv run python scripts/media/record.py [scene …]   # re-record the landing-page stills and clips (needs node + ffmpeg)
 ```
 
-The landing-page media are re-recorded on every release tag by `.github/workflows/media.yml` (or by hand from the
-Actions tab), in 6 groups of scenes at the same time, and committed back to main in one commit, so they always show
-the version people download.
+The landing-page stills and clips in docs/media were recorded from the previous page; the scripts that re-recorded
+them on every release are to be rewritten for the new one.
 
 ## Folder layout
 
 ```text
 lamina/core/        planner, modes, unfold, notch, checks, nest, split, export, solid
-web/         FastAPI app + single-page UI: static/index.html (markup), static/js/ (one module per concern), static/app.css; vendored three.js
+frontend/    the page: React, shadcn/ui, Tailwind, i18next (English, Italian), three.js through react-three-fiber
+web/static/  what the page loads beside it: the Python-in-the-browser shim and its worker, the examples' pictures, the logo
 examples/    38 test models: synthetic shapes, a scanned head, a porcelain horse statue, animals and the bunny (terms in examples/README.md)
 docs/        index.html + media/ (the GitHub Pages site), roadmap.md, folded-panels.md, original-slicer-reference.md
-tests/       pytest suite, ui/ (the app in a browser), test_unfold.py, run_matrix.py
+tests/       pytest suite, ui/ (the page in a browser), test_unfold.py, run_matrix.py
 ```
 
 ### Serving the docs
@@ -815,9 +820,10 @@ The `.md` files next to it (`roadmap.md`, `folded-panels.md`) are read on GitHub
 in the browser. Its one optional repository variable, set in the `pages` workflow, is `COUNT_URL`, the GoatCounter
 endpoint; unset means nothing is counted anywhere.
 
-**report a problem** needs no configuration at all: `web/static/feedback.js` gathers the report and opens a
-prefilled email or the GitHub issue form, so it behaves identically published, in Docker and offline. The address
-it writes to is one constant at the top of that file; a fork changes that line.
+**report a problem** needs no configuration at all: the page gathers the report and opens a prefilled email or
+the GitHub issue form, so it behaves identically published, in Docker and offline. Where it writes to is two
+constants at the top of `frontend/src/lib/feedback.ts` (the landing page's copy: `web/static/feedback.js`); a fork
+changes those lines.
 
 ## Contributing
 

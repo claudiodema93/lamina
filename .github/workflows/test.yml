@@ -56,32 +56,25 @@ jobs:
       - run: npx oxlint src
       - run: npm run build
 
-  # The app in a real browser: every parameter driving the slicer, the tables, undo, and nothing on screen cut off
-  # (tests/ui, skipped by the job above because it needs Chromium). 41 min in one process, so 4 parts of about the
-  # same time by the times in scripts/shards.json (whole test files; only a file longer than a part is cut), each with
-  # its own server and browser, as one run has. Each part's JUnit report is kept: `scripts/shards.py record` makes
-  # shards.json from them when the parts drift.
+  # The page in a real browser against a real server (tests/ui, skipped by the job above because it needs Chromium):
+  # what a person does, start to export, the library, the project file, the guide, the light, the tour.
   ui:
-    strategy:
-      fail-fast: false
-      matrix:
-        part: [1, 2, 3, 4]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
       - uses: astral-sh/setup-uv@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci && npm run build
+        working-directory: frontend
       - run: uv sync --frozen
       - run: uv run playwright install --with-deps chromium
-      - run: uv run pytest tests/ui -q --junitxml=ui-times-${{ matrix.part }}.xml
+      - run: uv run pytest tests/ui -q
         env:
           LAMINA_UI: "1"
-          LAMINA_UI_PART: ${{ matrix.part }}/4
-      - uses: actions/upload-artifact@v7
-        if: always()
-        with:
-          name: ui-times-${{ matrix.part }}
-          path: ui-times-${{ matrix.part }}.xml
-          retention-days: 30
 
   # The published site, end to end: the static build loads its Python in a real browser and slices every technique
   # (tests/test_e2e_site.py). The pages workflow runs the same test before it deploys; here it runs on every pull
@@ -92,6 +85,13 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - uses: astral-sh/setup-uv@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci && npm run build
+        working-directory: frontend
       - run: python deploy/build_site.py
       - run: uv run playwright install --with-deps chromium
       - run: uv run pytest tests/test_e2e_site.py -q

@@ -1,5 +1,5 @@
 """The site's guides (docs/<slug>/index.html) as they are written: no build, no browser. What the built site serves is
-tests/test_e2e_site.py's; that the pictures show the running app is scripts/media/guides.py's, which makes them."""
+tests/test_e2e_site.py's."""
 import pathlib
 import re
 

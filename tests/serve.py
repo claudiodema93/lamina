@@ -1,5 +1,4 @@
-"""Start the app on a free port and wait until it answers: the one copy, used by the UI tests (tests/ui/conftest.py)
-and by the landing-page recorder (scripts/media/record.py)."""
+"""Start the app on a free port and wait until it answers: used by the UI tests (tests/ui/conftest.py)."""
 import contextlib
 import os
 import pathlib

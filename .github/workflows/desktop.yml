@@ -67,7 +67,7 @@ jobs:
           for i in $(seq 90); do grep -q LAMINA_PORT port.txt && break; sleep 1; done
           port=$(sed 's/.*=//' port.txt | tr -d '\r\n')
           curl -sf "http://127.0.0.1:$port/" | grep -q "<title>"
-          curl -sf "http://127.0.0.1:$port/next.html" | grep -q "<title>"
+          curl -sf "http://127.0.0.1:$port/" | grep -q "<title>"
           curl -sf -F client=ci_smoke_0123456789 -F mode=stacked -F example=egg "http://127.0.0.1:$port/api/slice" | grep -q '"parts"'
       - uses: actions/upload-artifact@v7
         with:
